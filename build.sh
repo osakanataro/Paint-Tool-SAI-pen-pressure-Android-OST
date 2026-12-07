@@ -281,7 +281,11 @@ if [ "$ABI" != arm64-v8a ]; then
     zstd -q -dc "$APP/main/assets/rootfs.tzst" | tar -xf - -C "$X64/rootfs-arm"
     python3 -I "$HERE/tools/make_rootfs_x64.py" "$X64/rootfs-arm" "$X64/termux-stage" "$X64/rootfs-x64" "$PATCHELF" \
       "$X64/overlay.tar" "$X64/remove-$xkey.txt.part" | sed 's/^/  /'
-    zstd -q -19 -T0 -f "$X64/overlay.tar" -o "$X64/overlay-$xkey.tzst" && rm -f "$X64/overlay.tar"
+    # both under their final names only when both are whole
+    zstd -q -19 -T0 -f "$X64/overlay.tar" -o "$X64/overlay-$xkey.tzst.part" \
+      || { echo "  FAIL the overlay did not compress"; exit 1; }
+    rm -f "$X64/overlay.tar"
+    mv "$X64/overlay-$xkey.tzst.part" "$X64/overlay-$xkey.tzst"
     mv "$X64/remove-$xkey.txt.part" "$X64/remove-$xkey.txt"
   fi
   mkdir -p "$APP/main/assets/saipen/x86_64" "$APP/main/jniLibs/x86_64"

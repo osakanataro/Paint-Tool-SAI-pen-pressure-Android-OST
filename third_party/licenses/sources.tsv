@@ -36,6 +36,7 @@ wine-lib-zlib-license.txt	Inside Wine: zlib (Wine's copy)	https://raw.githubuser
 glibc.txt	GNU C Library: what is under which licence	https://sourceware.org/git/?p=glibc.git;a=blob_plain;f=LICENSES;hb=glibc-2.39
 glibc-2.44.txt	GNU C Library 2.44 (x86_64 APKs): what is under which licence	https://sourceware.org/git/?p=glibc.git;a=blob_plain;f=LICENSES;hb=glibc-2.44
 libxcrypt.txt	libxcrypt (x86_64 APKs): what is under which licence	https://raw.githubusercontent.com/besser82/libxcrypt/v4.5.2/LICENSING
+libxcrypt-notices.txt	libxcrypt (x86_64 APKs): the copyright notices and BSD terms in its source files	-
 ffmpeg.txt	FFmpeg	https://raw.githubusercontent.com/FFmpeg/FFmpeg/n7.1/LICENSE.md
 box64.txt	Box64	https://raw.githubusercontent.com/ptitSeb/box64/v0.4.4/LICENSE
 mesa.txt	Mesa	https://gitlab.freedesktop.org/mesa/mesa/-/raw/mesa-26.2.0/docs/license.rst
@@ -63,7 +64,17 @@ expat.txt	Expat	https://raw.githubusercontent.com/libexpat/libexpat/master/expat
 libffi.txt	libffi	https://raw.githubusercontent.com/libffi/libffi/master/LICENSE
 fontconfig.txt	Fontconfig	https://gitlab.freedesktop.org/fontconfig/fontconfig/-/raw/main/COPYING
 libdrm.txt	libdrm	-
-libx11.txt	X11 libraries (libX11 and the libXau, libXext and other X.Org libraries)	https://gitlab.freedesktop.org/xorg/lib/libx11/-/raw/master/COPYING
+libx11.txt	libX11, and the X.Org libraries with no file of their own below	https://gitlab.freedesktop.org/xorg/lib/libx11/-/raw/master/COPYING
+libxau.txt	libXau	https://gitlab.freedesktop.org/xorg/lib/libxau/-/raw/libXau-1.0.12/COPYING
+libxcomposite.txt	libXcomposite	https://gitlab.freedesktop.org/xorg/lib/libxcomposite/-/raw/libXcomposite-0.4.6/COPYING
+libxcursor.txt	libXcursor	https://gitlab.freedesktop.org/xorg/lib/libxcursor/-/raw/libXcursor-1.2.3/COPYING
+libxdmcp.txt	libXdmcp	https://gitlab.freedesktop.org/xorg/lib/libxdmcp/-/raw/libXdmcp-1.1.5/COPYING
+libxext.txt	libXext	https://gitlab.freedesktop.org/xorg/lib/libxext/-/raw/libXext-1.3.6/COPYING
+libxfixes.txt	libXfixes	https://gitlab.freedesktop.org/xorg/lib/libxfixes/-/raw/libXfixes-6.0.1/COPYING
+libxi.txt	libXi	https://gitlab.freedesktop.org/xorg/lib/libxi/-/raw/libXi-1.8.2/COPYING
+libxrandr.txt	libXrandr	https://gitlab.freedesktop.org/xorg/lib/libxrandr/-/raw/libXrandr-1.5.4/COPYING
+libxrender.txt	libXrender	https://gitlab.freedesktop.org/xorg/lib/libxrender/-/raw/libXrender-0.9.12/COPYING
+libxxf86vm.txt	libXxf86vm	https://gitlab.freedesktop.org/xorg/lib/libxxf86vm/-/raw/libXxf86vm-1.1.6/COPYING
 libxcb.txt	XCB libraries	https://gitlab.freedesktop.org/xorg/lib/libxcb/-/raw/master/COPYING
 libverto.txt	libverto	https://raw.githubusercontent.com/latchset/libverto/master/COPYING
 krb5.txt	MIT Kerberos	https://raw.githubusercontent.com/krb5/krb5/master/NOTICE

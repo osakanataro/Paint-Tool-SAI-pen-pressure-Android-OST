@@ -74,11 +74,16 @@ static long raw(long n, long a, long b, long c, long d, long e, long f);
 static int make_anonymous(void *addr, size_t len, int prot) {
     if (raw(SYS_mprotect, (long)addr, (long)len, PROT_READ, 0, 0, 0) < 0) return -1;
     long copy = raw(SYS_mmap, 0, (long)len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (copy < 0 && copy > -4096) return -1;
+    if (copy < 0 && copy > -4096) {
+        /* as it was: the caller is told no and goes on writing there */
+        raw(SYS_mprotect, (long)addr, (long)len, PROT_READ | PROT_WRITE, 0, 0, 0);
+        return -1;
+    }
     memcpy((void *)copy, addr, len);
     long p = raw(SYS_mmap, (long)addr, (long)len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     if (p != (long)addr) {
         raw(SYS_munmap, copy, (long)len, 0, 0, 0, 0);
+        raw(SYS_mprotect, (long)addr, (long)len, PROT_READ | PROT_WRITE, 0, 0, 0);
         return -1;
     }
     memcpy(addr, (void *)copy, len);
@@ -241,7 +246,10 @@ static void install(void) {
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_sigaction = on_sigsys;
-    sa.sa_flags = SA_SIGINFO | SA_NODEFER | SA_RESTART;
+    /* SA_ONSTACK: Wine's own handlers run on the signal stack it gives each
+     * thread, and its SIGSYS handler is called from ours; without a signal
+     * stack the kernel uses the current one, as before */
+    sa.sa_flags = SA_SIGINFO | SA_NODEFER | SA_RESTART | SA_ONSTACK;
     sigemptyset(&sa.sa_mask);
     /* the kernel's sigaction itself: ours below would only note it down */
     struct { void *handler; unsigned long flags; void *restorer; unsigned long mask; } ksa;

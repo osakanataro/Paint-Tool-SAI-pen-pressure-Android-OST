@@ -9,7 +9,7 @@ Termux's repository keeps the current version of a package only: when a file
 is gone from it, the list has to move to the versions there now (and the
 result be tried on a device), or the cache be kept.
 """
-import hashlib, io, os, subprocess, sys, tarfile
+import hashlib, io, os, shutil, subprocess, sys, tarfile, tempfile
 
 def rows(tsv):
     base = None
@@ -40,6 +40,22 @@ def main(tsv, cache, stage):
         print("  ok   Termux packages already unpacked")
         return
     if os.path.exists(stage): sys.exit(stage + " is from another package list: delete it")
+    # unpacked beside it and renamed when every package is in: a download that
+    # fails half way leaves no stage, and the next run starts over
+    parent = os.path.dirname(os.path.abspath(stage))
+    os.makedirs(parent, exist_ok=True)
+    final, stage = stage, tempfile.mkdtemp(prefix=os.path.basename(stage) + ".part-", dir=parent)
+    os.chmod(stage, 0o755)
+    try:
+        n = unpack_all(tsv, cache, stage)
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)
+        raise
+    with open(os.path.join(stage, ".packages-sha256"), "w") as o: o.write(key + "\n")
+    os.rename(stage, final)
+    print("  ok   %d Termux glibc package(s), each with the SHA-256 in %s" % (n, os.path.relpath(tsv)))
+
+def unpack_all(tsv, cache, stage):
     n = 0
     for base, name, version, path, sha in rows(tsv):
         if not base: sys.exit(tsv + ": no '# BASE url' line")
@@ -60,7 +76,6 @@ def main(tsv, cache, stage):
                 if m.isdev(): continue
             t.extractall(stage, filter="tar") if hasattr(tarfile, "tar_filter") else t.extractall(stage)
         n += 1
-    with open(stamp, "w") as o: o.write(key + "\n")
-    print("  ok   %d Termux glibc package(s), each with the SHA-256 in %s" % (n, os.path.relpath(tsv)))
+    return n
 
 main(*sys.argv[1:4])

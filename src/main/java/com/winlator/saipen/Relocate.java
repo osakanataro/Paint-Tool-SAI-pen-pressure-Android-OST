@@ -106,9 +106,10 @@ public final class Relocate {
         }
     }
 
-    private static void patch(File f, byte[][] pairs, int[] totals) {
+    /** False when the file could not be read or written: it is then as it was, or half done. */
+    private static boolean patch(File f, byte[][] pairs, int[] totals) {
         long length = f.length();
-        if (!f.isFile() || length < 16 || length > (256L << 20)) return;
+        if (!f.isFile() || length < 16 || length > (256L << 20)) return true;
         boolean writable = f.canWrite();
         try {
             if (!writable) f.setWritable(true, true);
@@ -124,18 +125,21 @@ public final class Relocate {
                     totals[1] += n;
                 }
             }
+            return true;
         }
         catch (Exception e) {
             Log.e(TAG, "relocate: " + f, e);
+            return false;
         }
         finally {
             if (!writable) f.setWritable(false, true);
         }
     }
 
-    private static void walk(File dir, File except, byte[][] pairs, int[] totals) {
+    private static boolean walk(File dir, File except, byte[][] pairs, int[] totals) {
         File[] files = dir.listFiles();
-        if (files == null) return;
+        if (files == null) return false;
+        boolean all = true;
         for (File f : files) {
             try {
                 if (android.system.OsConstants.S_ISLNK(Os.lstat(f.getPath()).st_mode)) continue;
@@ -143,9 +147,10 @@ public final class Relocate {
             catch (Exception e) {
                 continue;
             }
-            if (f.isDirectory()) walk(f, except, pairs, totals);
-            else if (!f.equals(except)) patch(f, pairs, totals);
+            if (f.isDirectory()) all &= walk(f, except, pairs, totals);
+            else if (!f.equals(except)) all &= patch(f, pairs, totals);
         }
+        return all;
     }
 
     /** Before Wine starts. rootDir: files/rootfs, as the app's context names it. */
@@ -167,7 +172,12 @@ public final class Relocate {
         long t0 = android.os.SystemClock.uptimeMillis();
         /* Wine's own program last: it is the mark that this was done */
         int[] totals = new int[2];
-        walk(rootDir, wine, pairs, totals);
+        if (!walk(rootDir, wine, pairs, totals)) {
+            /* the mark stays: the next start does the files again (those
+             * done hold no old path any more and are left as they are) */
+            Log.e(TAG, "relocate: not every file could be changed (see above); tried again at the next start");
+            return;
+        }
         patch(wine, pairs, totals);
         Log.i(TAG, "relocate: to " + files + ", " + totals[1] + " path(s) in " + totals[0] + " file(s), "
                 + (android.os.SystemClock.uptimeMillis() - t0) + " ms");

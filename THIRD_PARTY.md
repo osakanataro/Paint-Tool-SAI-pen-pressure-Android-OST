@@ -82,8 +82,9 @@ Only in an APK built with `SAIPEN_ABI=x86_64` or `universal`. On an x86_64 devic
 libraries of Winlator's rootfs (and Box64) give way to these: Termux's glibc packages, as
 built by Termux from the recipes at <https://github.com/termux-pacman/glibc-packages>, taken
 unchanged but for their install path, the loader's name in Wine's programs, and one system
-call in `ld-linux-x86-64.so.2` (`tools/make_rootfs_x64.py` says what and why). The exact
-files and their SHA-256 are in `third_party/termux-glibc/packages.tsv`.
+call in `ld-linux-x86-64.so.2` (`tools/make_rootfs_x64.py` says what and why). The packages
+(`.deb` files) and the SHA-256 of each are in `third_party/termux-glibc/packages.tsv`; the
+files in the overlay are made from them at build time and so have no hashes of their own there.
 
 The source of the GPL and LGPL parts (glibc, the GCC runtime, alsa-lib, libxcrypt) and
 Termux's recipes and patches are in `third_party/sources.tsv`, at the versions and the commit
