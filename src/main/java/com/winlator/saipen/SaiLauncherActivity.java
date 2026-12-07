@@ -3062,7 +3062,9 @@ public class SaiLauncherActivity extends AppCompatActivity {
          * nothing (the owner, 2026-11-23). D: (Downloads) proves the app
          * reads the device's storage by path. */
         File storage = android.os.Environment.getExternalStorageDirectory();
-        File gallery = new File(new File(AppUtils.INTERNAL_STORAGE).getParentFile(), "gallery");
+        /* the app's own data folder, wherever this Android user has it
+         * (/data/user/10/... on Googlebook OS, not /data/data/...) */
+        File gallery = new File(getApplicationInfo().dataDir, "gallery");
         try {
             SaiLocator.galleryLinks(gallery, storage);
         }

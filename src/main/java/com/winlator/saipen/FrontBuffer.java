@@ -127,6 +127,9 @@ public final class FrontBuffer {
             if (wanted != Mode.STANDARD) c = pick(egl, display, EGL10.EGL_WINDOW_BIT | EGL_MUTABLE_RENDER_BUFFER_BIT_KHR);
             mutableConfig = c != null;
             if (c == null) c = pick(egl, display, EGL10.EGL_WINDOW_BIT);
+            /* some EGL drivers (the Android emulator's) have no config
+             * without depth: any RGBA 8888 one then, as Winlator's chooser took */
+            if (c == null) c = pickAny(egl, display);
             if (c == null) throw new IllegalArgumentException("no RGBA 8888 config");
             return c;
         };
@@ -152,6 +155,18 @@ public final class FrontBuffer {
                 return c;
         }
         return null;
+    }
+
+    private static EGLConfig pickAny(EGL10 egl, javax.microedition.khronos.egl.EGLDisplay display) {
+        int[] attribs = {
+            EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_ALPHA_SIZE, 8,
+            EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT,
+            EGL10.EGL_NONE
+        };
+        int[] n = new int[1];
+        EGLConfig[] configs = new EGLConfig[1];
+        if (!egl.eglChooseConfig(display, attribs, configs, 1, n) || n[0] <= 0) return null;
+        return configs[0];
     }
 
     private static int size(EGL10 egl, javax.microedition.khronos.egl.EGLDisplay d, EGLConfig c, int what, int[] v) {
