@@ -85,14 +85,14 @@ unchanged but for their install path, the loader's name in Wine's programs, and 
 call in `ld-linux-x86-64.so.2` (`tools/make_rootfs_x64.py` says what and why). The exact
 files and their SHA-256 are in `third_party/termux-glibc/packages.tsv`.
 
-**Not done yet:** their source archives are not in `third_party/sources.tsv` and their
-licence texts are not in `LICENSES.txt`. Both have to be added before an x86_64 or
-universal APK is given to others.
+The source of the GPL and LGPL parts (glibc, the GCC runtime, alsa-lib, libxcrypt) and
+Termux's recipes and patches are in `third_party/sources.tsv`, at the versions and the commit
+those recipes name; the licence texts are in `LICENSES.txt`.
 
 | Part | Version | Licence | Source |
 |---|---|---|---|
 | GNU C Library | 2.44 | LGPL-2.1 or later | <https://www.gnu.org/software/libc/> |
-| GCC runtime (`libgcc_s`, `libstdc++`) | 14.2.1 | GPL-3.0 or later with the GCC Runtime Library Exception | <https://gcc.gnu.org> |
+| GCC runtime (`libgcc_s`, `libstdc++`, `libatomic`) | 14.2.1, commit `a8ee522c5923` | GPL-3.0 or later with the GCC Runtime Library Exception | <https://gcc.gnu.org> |
 | ALSA library | 1.2.16.1 | LGPL-2.1 or later | <https://www.alsa-project.org> |
 | libxcrypt | 4.5.2 | LGPL-2.1 or later | <https://github.com/besser82/libxcrypt> |
 | FreeType | 2.14.3 | FreeType License or GPL-2.0 | <https://freetype.org> |

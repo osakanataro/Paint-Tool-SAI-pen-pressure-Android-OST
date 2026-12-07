@@ -5,7 +5,7 @@
 #
 # The licence texts themselves
 GPL-3.0.txt	GNU General Public License 3: SAI Pen, wintab32.dll, the app as a whole, libgnutls-openssl, the GCC runtime	-
-LGPL-2.1.txt	GNU Lesser General Public License 2.1: Winlator, Vortek, Gladio, Wine, glibc, GLib, GStreamer, FFmpeg, FluidSynth, libinstpatch, libsndfile, PulseAudio, alsa-lib, mpg123, GnuTLS, VKD3D-Proton	-
+LGPL-2.1.txt	GNU Lesser General Public License 2.1: Winlator, Vortek, Gladio, Wine, glibc, GLib, GStreamer, FFmpeg, FluidSynth, libinstpatch, libsndfile, PulseAudio, alsa-lib, mpg123, GnuTLS, VKD3D-Proton, libxcrypt	-
 GPL-2.0.txt	GNU General Public License 2: libmpeg2, the programs of glibc, Nettle (taken under GPL 2 or later)	https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt
 gcc-exception-3.1.txt	GCC Runtime Library Exception 3.1: libgcc_s, libstdc++	https://raw.githubusercontent.com/gcc-mirror/gcc/master/COPYING.RUNTIME
 Apache-2.0.txt	Apache License 2.0: AndroidX, Material Components, Kotlin, kotlinx.coroutines, Apache Commons, Oboe, Vulkan loader, SONiVOX sound font	https://www.apache.org/licenses/LICENSE-2.0.txt
@@ -34,6 +34,8 @@ wine-lib-xml2-copying.txt	Inside Wine: libxml2	https://raw.githubusercontent.com
 wine-lib-xslt-copying.txt	Inside Wine: libxslt	https://raw.githubusercontent.com/brunodev85/wine-10.10-custom/2b9afc38d953/libs/xslt/COPYING
 wine-lib-zlib-license.txt	Inside Wine: zlib (Wine's copy)	https://raw.githubusercontent.com/brunodev85/wine-10.10-custom/2b9afc38d953/libs/zlib/LICENSE
 glibc.txt	GNU C Library: what is under which licence	https://sourceware.org/git/?p=glibc.git;a=blob_plain;f=LICENSES;hb=glibc-2.39
+glibc-2.44.txt	GNU C Library 2.44 (x86_64 APKs): what is under which licence	https://sourceware.org/git/?p=glibc.git;a=blob_plain;f=LICENSES;hb=glibc-2.44
+libxcrypt.txt	libxcrypt (x86_64 APKs): what is under which licence	https://raw.githubusercontent.com/besser82/libxcrypt/v4.5.2/LICENSING
 ffmpeg.txt	FFmpeg	https://raw.githubusercontent.com/FFmpeg/FFmpeg/n7.1/LICENSE.md
 box64.txt	Box64	https://raw.githubusercontent.com/ptitSeb/box64/v0.4.4/LICENSE
 mesa.txt	Mesa	https://gitlab.freedesktop.org/mesa/mesa/-/raw/mesa-26.2.0/docs/license.rst
@@ -79,5 +81,7 @@ commons-lang.txt	Apache Commons Lang: NOTICE	https://raw.githubusercontent.com/a
 commons-codec.txt	Apache Commons Codec: NOTICE	https://raw.githubusercontent.com/apache/commons-codec/master/NOTICE.txt
 kotlin.txt	Kotlin: NOTICE	https://raw.githubusercontent.com/JetBrains/kotlin/master/license/NOTICE.txt
 xz-java.txt	XZ for Java	https://raw.githubusercontent.com/tukaani-project/xz-java/master/COPYING
+xz.txt	XZ Utils: liblzma (x86_64 APKs) is under the BSD Zero Clause License	https://raw.githubusercontent.com/tukaani-project/xz/v5.8.3/COPYING
+xz-0bsd.txt	XZ Utils: the BSD Zero Clause License	https://raw.githubusercontent.com/tukaani-project/xz/v5.8.3/COPYING.0BSD
 sonivox.txt	SONiVOX EAS: NOTICE	-
 flaticon-pen.txt	The app icon: "Pen" by gravisio from Flaticon	-
