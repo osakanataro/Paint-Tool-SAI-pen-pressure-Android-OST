@@ -76,6 +76,37 @@ published). Versions are read from the files themselves.
 | DMZ cursor theme (`usr/share/icons/dmz`) | | CC BY-SA 3.0, Novell, Inc. | Novell's DMZ theme, packaged as `dmz-cursor-theme` in Linux distributions |
 | SONiVOX EAS GM wavetable (sound font) | | Apache-2.0 | Android Open Source Project |
 
+## x86_64 only: the Linux libraries under Wine (`saipen/x86_64/rootfs-overlay.tzst`)
+
+Only in an APK built with `SAIPEN_ABI=x86_64` or `universal`. On an x86_64 device the arm64
+libraries of Winlator's rootfs (and Box64) give way to these: Termux's glibc packages, as
+built by Termux from the recipes at <https://github.com/termux-pacman/glibc-packages>, taken
+unchanged but for their install path, the loader's name in Wine's programs, and one system
+call in `ld-linux-x86-64.so.2` (`tools/make_rootfs_x64.py` says what and why). The exact
+files and their SHA-256 are in `third_party/termux-glibc/packages.tsv`.
+
+**Not done yet:** their source archives are not in `third_party/sources.tsv` and their
+licence texts are not in `LICENSES.txt`. Both have to be added before an x86_64 or
+universal APK is given to others.
+
+| Part | Version | Licence | Source |
+|---|---|---|---|
+| GNU C Library | 2.44 | LGPL-2.1 or later | <https://www.gnu.org/software/libc/> |
+| GCC runtime (`libgcc_s`, `libstdc++`) | 14.2.1 | GPL-3.0 or later with the GCC Runtime Library Exception | <https://gcc.gnu.org> |
+| ALSA library | 1.2.16.1 | LGPL-2.1 or later | <https://www.alsa-project.org> |
+| libxcrypt | 4.5.2 | LGPL-2.1 or later | <https://github.com/besser82/libxcrypt> |
+| FreeType | 2.14.3 | FreeType License or GPL-2.0 | <https://freetype.org> |
+| Fontconfig | 2.18.3 | MIT-style (HPND) | <https://www.freedesktop.org/wiki/Software/fontconfig/> |
+| libpng | 1.6.58 | libpng-2.0 | <http://www.libpng.org/pub/png/libpng.html> |
+| zlib | 1.3.2 | Zlib | <https://zlib.net> |
+| bzip2 (`libbz2`) | 1.0.8 | bzip2-1.0.6 | <https://sourceware.org/bzip2/> |
+| XZ Utils (`liblzma`) | 5.8.3 | 0BSD | <https://tukaani.org/xz/> |
+| Brotli | 1.2.0 | MIT | <https://github.com/google/brotli> |
+| Expat | 2.8.4 | MIT | <https://libexpat.github.io> |
+| X.Org libraries: libX11, libXau, libxcb, libXcomposite, libXcursor, libXdmcp, libXext, libXfixes, libXi, libXrandr, libXrender, libXxf86vm | see `packages.tsv` | MIT (X11) | <https://www.x.org/releases/individual/lib/> |
+
+`lib/x86_64/libsaipen-preload.so` is ours (`x86_64/preload.c`, GPL-3.0 like the rest).
+
 ## Native libraries of the app (`lib/arm64-v8a`)
 
 | Part | Version | Licence | Source |

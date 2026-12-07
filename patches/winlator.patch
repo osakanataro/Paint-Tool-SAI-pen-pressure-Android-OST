@@ -1,5 +1,5 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..ea92262 100644
+index 5a2f248..16df88b 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
 @@ -5,20 +5,51 @@ android {
@@ -45,7 +45,7 @@ index 5a2f248..ea92262 100644
 +            if (releaseProps['storeFile']) signingConfig signingConfigs.release
 +
 +            ndk {
-+                abiFilters (project.findProperty('saipenAbi') ?: 'arm64-v8a')
++                abiFilters(*((project.findProperty('saipenAbi') ?: 'arm64-v8a').split(',')))
 +            }
 +        }
          debug {
@@ -54,7 +54,7 @@ index 5a2f248..ea92262 100644
  
              ndk {
 -                abiFilters 'arm64-v8a'
-+                abiFilters (project.findProperty('saipenAbi') ?: 'arm64-v8a')
++                abiFilters(*((project.findProperty('saipenAbi') ?: 'arm64-v8a').split(',')))
              }
          }
      }
@@ -2386,7 +2386,7 @@ index 3318b9f..ac52ec3 100644
                  int requestLength = receiveData.getInt();
                  boolean shouldExit = false;
 diff --git a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
-index 08fbf80..9d6fb43 100644
+index 08fbf80..b9728e3 100644
 --- a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
 +++ b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
 @@ -44,7 +44,14 @@ public abstract class RootFSInstaller {
@@ -2405,7 +2405,18 @@ index 08fbf80..9d6fb43 100644
          AppUtils.keepScreenOn(activity);
          RootFS rootFS = RootFS.find(activity);
          final File rootDir = rootFS.getRootDir();
-@@ -74,6 +81,7 @@ public abstract class RootFSInstaller {
+@@ -67,6 +74,10 @@ public abstract class RootFSInstaller {
+                 return file;
+             });
+ 
++            /* SAI Pen: on an x86_64 device the rootfs's arm64 libraries give
++             * way to x86_64 ones (X64Rootfs says how) */
++            success = success && com.winlator.saipen.X64Rootfs.apply(activity, rootDir);
++
+             if (success) {
+                 rootFS.createRFSVersionFile(LATEST_VERSION);
+                 resetContainerRFSVersions(activity);
+@@ -74,6 +85,7 @@ public abstract class RootFSInstaller {
              else AppUtils.showToast(activity, R.string.unable_to_install_system_files);
  
              dialog.closeOnUiThread();

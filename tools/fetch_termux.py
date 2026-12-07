@@ -1,24 +1,66 @@
 #!/usr/bin/env python3
-"""Resolve and download Termux-glibc x86_64 packages (with dependencies), verifying SHA256."""
-import sys, os, re, hashlib, subprocess
-BASE = "https://packages-cf.termux.dev/apt/termux-glibc/"
-idx, out, roots = sys.argv[1], sys.argv[2], sys.argv[3:]
-pk = {}
-for blk in open(idx, encoding="utf-8").read().split("\n\n"):
-    d = dict(l.split(": ", 1) for l in blk.splitlines() if ": " in l and not l.startswith(" "))
-    if "Package" in d: pk[d["Package"]] = d
-todo, seen = list(roots), []
-while todo:
-    p = todo.pop(0)
-    if p in seen: continue
-    if p not in pk: print("MISSING", p); continue
-    seen.append(p)
-    for dep in pk[p].get("Depends", "").split(","):
-        dep = re.sub(r"\(.*?\)", "", dep.split("|")[0]).strip()
-        if dep: todo.append(dep)
-for p in seen:
-    d = pk[p]; f = os.path.join(out, os.path.basename(d["Filename"]))
-    if not os.path.exists(f):
-        subprocess.run(["curl", "-sSfL", "-o", f, BASE + d["Filename"]], check=True)
-    h = hashlib.sha256(open(f, "rb").read()).hexdigest()
-    print(("ok  " if h == d["SHA256"] else "BAD ") + f"{p} {d['Version']} {os.path.getsize(f)}")
+"""The Termux glibc packages of third_party/termux-glibc/packages.tsv: download
+(once, into CACHE), check each against its SHA-256, unpack into STAGE.
+
+  fetch_termux.py PACKAGES.tsv CACHE STAGE
+
+A .deb is an ar archive holding data.tar.xz; read here, so no dpkg is needed.
+Termux's repository keeps the current version of a package only: when a file
+is gone from it, the list has to move to the versions there now (and the
+result be tried on a device), or the cache be kept.
+"""
+import hashlib, io, os, subprocess, sys, tarfile
+
+def rows(tsv):
+    base = None
+    for line in open(tsv, encoding="utf-8"):
+        line = line.rstrip("\n")
+        if line.startswith("# BASE "): base = line[7:].strip()
+        if not line or line.startswith("#"): continue
+        name, version, path, sha = line.split("\t")
+        yield base, name, version, path, sha
+
+def data_tar(deb):
+    """The bytes of data.tar.* inside the ar archive deb."""
+    with open(deb, "rb") as f:
+        if f.read(8) != b"!<arch>\n": sys.exit(deb + ": not an ar archive")
+        while True:
+            head = f.read(60)
+            if len(head) < 60: sys.exit(deb + ": no data.tar")
+            name = head[:16].decode().strip().rstrip("/")
+            size = int(head[48:58].decode().strip())
+            if name.startswith("data.tar"): return name, f.read(size)
+            f.seek(size + (size & 1), 1)
+
+def main(tsv, cache, stage):
+    os.makedirs(cache, exist_ok=True)
+    key = hashlib.sha256(open(tsv, "rb").read()).hexdigest()
+    stamp = os.path.join(stage, ".packages-sha256")
+    if os.path.exists(stamp) and open(stamp).read().strip() == key:
+        print("  ok   Termux packages already unpacked")
+        return
+    if os.path.exists(stage): sys.exit(stage + " is from another package list: delete it")
+    n = 0
+    for base, name, version, path, sha in rows(tsv):
+        if not base: sys.exit(tsv + ": no '# BASE url' line")
+        deb = os.path.join(cache, os.path.basename(path))
+        if not os.path.exists(deb):
+            r = subprocess.run(["curl", "-sSfL", "-o", deb + ".part", base + path])
+            if r.returncode != 0:
+                sys.exit("  FAIL %s %s is not at %s any more (see tools/fetch_termux.py)" % (name, version, base + path))
+            os.replace(deb + ".part", deb)
+        if hashlib.sha256(open(deb, "rb").read()).hexdigest() != sha:
+            sys.exit("  FAIL %s: SHA-256 is not the one in %s" % (deb, tsv))
+        member, data = data_tar(deb)
+        if not member.endswith((".xz", ".gz", ".tar")): sys.exit(deb + ": " + member + " is not xz or gz")
+        with tarfile.open(fileobj=io.BytesIO(data)) as t:
+            for m in t.getmembers():
+                # their own prefix only, nothing absolute or climbing out
+                if m.name.startswith("/") or ".." in m.name.split("/"): sys.exit(deb + ": path " + m.name)
+                if m.isdev(): continue
+            t.extractall(stage, filter="tar") if hasattr(tarfile, "tar_filter") else t.extractall(stage)
+        n += 1
+    with open(stamp, "w") as o: o.write(key + "\n")
+    print("  ok   %d Termux glibc package(s), each with the SHA-256 in %s" % (n, os.path.relpath(tsv)))
+
+main(*sys.argv[1:4])
