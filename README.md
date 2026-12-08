@@ -10,7 +10,7 @@
 > <details>
 > <summary><b>SYSTEMAX様へ、心からの敬意と感謝を込めて。</b></summary>
 >
-> 本プロジェクトは、約15年にわたりPaintTool SAIを愛用させていただいている一ファンが、SAIへの深い愛情から個人的に制作いたしました、非公式のファンプロジェクトでございます。SAIをAndroidやmacOSでも使わせていただけたら、というのが長年の夢であり、本プロジェクトはその夢を形にしようとした、ささやかな試みにすぎません。
+> 本プロジェクトは、約15年にわたりPaintTool SAIを愛用させていただいている一ファンが、SAIへの深い愛情から個人的に制作した、非公式のファンプロジェクトでございます。SAIをAndroidやmacOSでも使わせていただけたら、というのが長年の夢であり、本プロジェクトはその夢を形にしようとした、ささやかな試みにすぎません。
 >
 > 本プロジェクトには、PaintTool SAI本体およびライセンスは一切含まれておりません。ご利用の皆様には、SAIをSYSTEMAX様の公式サイトから入手し、正規のライセンスをご購入いただくようお願いしております。
 >
@@ -30,6 +30,12 @@ Run **PaintTool SAI Ver.2** on a Samsung tablet or phone with the **S Pen**, wit
 pressure** and **touch gestures**: pinch to zoom, two fingers to move and rotate the canvas, taps for
 right click and the keyboard. Record a **timelapse of your canvas** too (experimental). Free and
 open source.
+
+> [!WARNING]
+> **No guarantees that it will work for you.** SAI Pen is made by one person, for one tablet on
+> one version of Android. **Please don't buy an Android tablet or phone just to use SAI Pen.**
+> Even if it works for other people, even on the same device, it may not work for you. And
+> depending on your device, it can be slow.
 
 > [!TIP]
 > **Will it work on your tablet, phone or pen?** [Check it in a minute](https://ametrien.github.io/Paint-Tool-SAI-pen-pressure-Android/check/?lang=en):
@@ -715,6 +721,10 @@ change it a bit. The same single-core speed also decides how smoothly you draw: 
 
 <details>
 <summary><a id="which-device-should-i-use-so-that-sai-doesnt-lag"></a><b>Which device should I use so that SAI doesn't lag?</b></summary>
+
+**Please don't buy a device just for SAI Pen.** Nothing here is a promise: SAI Pen is made by
+one person on one tablet, and even a device that works for others may not work, or may be slow,
+for you.
 
 This is a rough guide, not a benchmark. It comes mostly from how SAI Pen works, plus a few
 reports from a small number of people ([Tested on](#tested-on)), so take it as a best guess.
@@ -1540,7 +1550,7 @@ SAI draws with pressure on all of them (22 models, sorted by company below).
 | Samsung Galaxy Tab S8, S Pen (Snapdragon 8 Gen 1) |  | 64bit Alpha | works, with a very slight lag. The 32bit SAI crashed after adding the licence | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t14tbgwe9kx/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t1papotytqb/) |
 | Samsung Galaxy Tab S8 Ultra |  | Preview.2026.07.02b | works | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t33xaqqyj9e/) |
 | Samsung Galaxy S25 Ultra (?) (a phone; probably the Ultra, the one with an S Pen) |  | 2024 build, then the newest | works. Brush settings stay once saved with SAI's own *save tool settings* button. Drawings found in Documents/SAI Drawings. Bluetooth keyboard works, shortcuts too; the perspective tools need Ctrl, so a keyboard. The APK did not install straight on the phone and was installed from a computer | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sx40z5pvegy/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxoy0rei2o2/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxxynt6o4qr/) |
-| Samsung Galaxy Tab S11, S Pen |  |  | works great, feels just like SAI on a PC (after the first 15 minutes). | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tao3vw01ssg/) |
+| Samsung Galaxy Tab S11, S Pen |  |  | works great, feels just like SAI on a PC (after the first 15 minutes). A second user: works, but zooming in on the canvas with two fingers lags a lot | user 1: [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tao3vw01ssg/); user 2: [1](https://www.youtube.com/watch?v=_JpLCZcVsYE&lc=UgwnOPE3K5qG5hewB0Z4AaABAg) |
 | Ugee UT2 |  | Alpha.2026.10.19 | the pen draws with pressure; the pen has no hover. Before 0.4.20 most strokes started with a dot at the full brush size; fixed in 0.4.20, confirmed by the user on the Ugee | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sw7m7yipvy9/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19swb9t3uq5fm/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sz9ycgcwwed/) |
 | Ugee Triopad UT3 |  |  | works | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t38feshcxz5/) |
 | Wacom MovinkPad 14 |  |  | works great. Tab and Shift+Tab work since 0.4.27 | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxp79n24g04/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxqydwuxeyt/) |
