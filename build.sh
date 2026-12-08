@@ -18,6 +18,8 @@
 #   x86_64               x86_64 Android (Googlebook OS, Android-x86);
 #                        dist/SAI-Pen-VERSION-x86_64.apk
 #   universal            both in one APK; dist/SAI-Pen-VERSION-universal.apk
+# The two with x86_64 carry -OST in their version, and SAIPEN_RELEASE after
+# it if given (0.7.0-OST.202612081): they are not the original's builds.
 # The x86_64 part (x86_64/preload.c says what it is) also needs: an x86_64
 # Linux host with cc (libsaipen-preload.so is glibc code, the NDK builds none),
 # patchelf ($PATCHELF or in PATH), curl, and the Termux packages of
@@ -46,6 +48,18 @@ case "$ABI" in
   universal) GRADLE_ABI=arm64-v8a,x86_64; SUFFIX=-universal ;;
   *) echo "SAIPEN_ABI=$ABI: arm64-v8a, x86_64 or universal"; exit 1 ;;
 esac
+# A build with the x86_64 part is not the original SAI Pen and says so in its
+# version: 0.7.0-OST, and 0.7.0-OST.202612081 with SAIPEN_RELEASE=202612081.
+# The app's first screen, Android's settings and bug reports all show it.
+VSUFFIX=
+if [ "$ABI" != arm64-v8a ]; then
+  VSUFFIX=-OST
+  case "${SAIPEN_RELEASE:-}" in
+    "") ;;
+    *[!A-Za-z0-9._]*) echo "SAIPEN_RELEASE=$SAIPEN_RELEASE: letters, digits, . and _ only"; exit 1 ;;
+    *) VSUFFIX=$VSUFFIX.$SAIPEN_RELEASE ;;
+  esac
+fi
 
 URL=$(sed -n 's/^url=//p' "$HERE/UPSTREAM")
 COMMIT=$(sed -n 's/^commit=//p' "$HERE/UPSTREAM")
@@ -328,7 +342,7 @@ no_forbidden "$APP/main/assets"
 cd "$TREE"
 if [ "$NO_TESTS" != 1 ]; then
 echo "== JVM unit tests =="
-./gradlew --no-daemon -q testDebugUnitTest -PsaipenAbi="$GRADLE_ABI"
+./gradlew --no-daemon -q testDebugUnitTest -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX"
 echo "  ok   JVM unit tests (report: $TREE/app/build/reports/tests/testDebugUnitTest/index.html)"
 else
   echo "== tests SKIPPED (SAIPEN_NO_TESTS=1) =="
@@ -338,8 +352,8 @@ fi
 if [ "$MODE" = release ]; then
   echo "== release APK =="
   [ -f "$RELEASE_KEY" ] || { echo "  FAIL no release key at $RELEASE_KEY"; exit 1; }
-  ./gradlew --no-daemon -q assembleRelease -PsaipenAbi="$GRADLE_ABI"
-  VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
+  ./gradlew --no-daemon -q assembleRelease -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX"
+  VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)$VSUFFIX
   mkdir -p "$HERE/dist/release"
   OUT=$HERE/dist/release/SAI-Pen-$VERSION$SUFFIX.apk
   cp app/build/outputs/apk/release/app-release.apk "$OUT"
@@ -363,8 +377,8 @@ if [ "$MODE" = release ]; then
 fi
 
 echo "== APK =="
-./gradlew --no-daemon -q assembleDebug -PsaipenAbi="$GRADLE_ABI"
-VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
+./gradlew --no-daemon -q assembleDebug -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX"
+VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)$VSUFFIX
 mkdir -p "$HERE/dist"
 OUT=$HERE/dist/SAI-Pen-$VERSION$SUFFIX.apk
 cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
