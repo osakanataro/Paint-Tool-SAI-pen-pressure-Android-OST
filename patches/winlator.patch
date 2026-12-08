@@ -1,8 +1,8 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..ae58933 100644
+index 5a2f248..16df88b 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
-@@ -5,14 +5,45 @@ android {
+@@ -5,20 +5,51 @@ android {
      compileSdk 35
  
      defaultConfig {
@@ -45,12 +45,19 @@ index 5a2f248..ae58933 100644
 +            if (releaseProps['storeFile']) signingConfig signingConfigs.release
 +
 +            ndk {
-+                abiFilters 'arm64-v8a'
++                abiFilters(*((project.findProperty('saipenAbi') ?: 'arm64-v8a').split(',')))
 +            }
 +        }
          debug {
              minifyEnabled true
              proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+ 
+             ndk {
+-                abiFilters 'arm64-v8a'
++                abiFilters(*((project.findProperty('saipenAbi') ?: 'arm64-v8a').split(',')))
+             }
+         }
+     }
 @@ -27,6 +58,15 @@ android {
          checkReleaseBuilds false
      }
@@ -67,6 +74,15 @@ index 5a2f248..ae58933 100644
      ndkVersion '24.0.8215888'
  
      externalNativeBuild {
+@@ -42,7 +82,7 @@ dependencies {
+     implementation 'androidx.appcompat:appcompat:1.4.0'
+     implementation 'androidx.preference:preference:1.2.1'
+     implementation 'com.google.android.material:material:1.4.0'
+-    implementation 'com.github.luben:zstd-jni:1.5.2-3@aar'
++    implementation 'com.github.luben:zstd-jni:1.5.7-4@aar'
+     implementation 'org.tukaani:xz:1.12'
+     implementation 'org.apache.commons:commons-compress:1.28.0'
+     implementation 'androidx.lifecycle:lifecycle-process:2.5.1'
 diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
 index 1262c0d..85b688e 100644
 --- a/app/src/main/AndroidManifest.xml
@@ -135,6 +151,33 @@ index 1262c0d..85b688e 100644
              android:exported="false"
              android:grantUriPermissions="true">
  
+diff --git a/app/src/main/cpp/CMakeLists.txt b/app/src/main/cpp/CMakeLists.txt
+index f9f3d66..2412145 100644
+--- a/app/src/main/cpp/CMakeLists.txt
++++ b/app/src/main/cpp/CMakeLists.txt
+@@ -1,8 +1,16 @@
+ cmake_minimum_required(VERSION 3.22.1)
+ 
++# SAI Pen: libraries laid out for 16 KB memory pages as well as 4 KB ones
++# (Android 15 and later warn about, or refuse, ones that are not)
++add_link_options("-Wl,-z,max-page-size=16384" "-Wl,-z,common-page-size=16384")
++
+ add_subdirectory(winlator)
+-add_subdirectory(vortekrenderer)
+ add_subdirectory(virglrenderer)
+-add_subdirectory(midihandler)
+-add_subdirectory(libadrenotools)
+-add_subdirectory(gladiorenderer)
+\ No newline at end of file
++add_subdirectory(gladiorenderer)
++# SAI Pen: Vortek (libadrenotools) and the MIDI handler (prebuilt arm64
++# libraries) exist for arm64 only; SAI needs neither
++if(${CMAKE_ANDROID_ARCH_ABI} STREQUAL arm64-v8a)
++    add_subdirectory(vortekrenderer)
++    add_subdirectory(midihandler)
++    add_subdirectory(libadrenotools)
++endif()
+\ No newline at end of file
 diff --git a/app/src/main/cpp/gladiorenderer/include/gladio.h b/app/src/main/cpp/gladiorenderer/include/gladio.h
 index 0bd9f0b..90ed3f0 100644
 --- a/app/src/main/cpp/gladiorenderer/include/gladio.h
@@ -148,6 +191,47 @@ index 0bd9f0b..90ed3f0 100644
  
  #define GL_STRING_VERSION "3.3"
  #define GL_STRING_RENDERER "Gladio"
+diff --git a/app/src/main/cpp/gladiorenderer/src/gl_context.c b/app/src/main/cpp/gladiorenderer/src/gl_context.c
+index 35e235f..3d5c5ef 100644
+--- a/app/src/main/cpp/gladiorenderer/src/gl_context.c
++++ b/app/src/main/cpp/gladiorenderer/src/gl_context.c
+@@ -365,11 +365,36 @@ static void internalReadVertexArrayElement(GLContext* context, int arrayIdx, int
+         }
+         case GL_HALF_FLOAT: {
+             const GLhalf* values = srcValues;
++#if defined(__x86_64__) || defined(__i386__)
++            /* SAI Pen: this NDK's x86_64 compiler has no _Float16; the same
++             * conversion by hand (IEEE 754 half to single) */
++            for (int i = 0; i < vertexAttrib->size; i++) {
++                uint16_t half;
++                memcpy(&half, &values[i], sizeof(half));
++                uint32_t sign = (uint32_t)(half & 0x8000) << 16;
++                uint32_t exponent = (half >> 10) & 0x1f;
++                uint32_t mantissa = half & 0x3ff;
++                uint32_t bits;
++                if (exponent == 0) {
++                    if (mantissa == 0) bits = sign;
++                    else {
++                        int shift = 0;
++                        while (!(mantissa & 0x400)) { mantissa <<= 1; shift++; }
++                        mantissa &= 0x3ff;
++                        bits = sign | ((uint32_t)(113 - shift) << 23) | (mantissa << 13);
++                    }
++                }
++                else if (exponent == 31) bits = sign | 0x7f800000u | (mantissa << 13);
++                else bits = sign | ((exponent + 112) << 23) | (mantissa << 13);
++                memcpy(&dstValues[i], &bits, sizeof(bits));
++            }
++#else
+             _Float16 value;
+             for (int i = 0; i < vertexAttrib->size; i++) {
+                 memcpy(&value, &values[i], sizeof(value));
+                 dstValues[i] = (float)value;
+             }
++#endif
+             break;
+         }
+         case GL_BYTE: {
 diff --git a/app/src/main/cpp/vortekrenderer/include/vortek.h b/app/src/main/cpp/vortekrenderer/include/vortek.h
 index e62c188..bbd379e 100644
 --- a/app/src/main/cpp/vortekrenderer/include/vortek.h
@@ -161,6 +245,23 @@ index e62c188..bbd379e 100644
  #define VK_HANDLE_BYTE_COUNT 8
  #define THREAD_POOL_NUM_THREADS 8
  #define SWAPCHAIN_STATUS_SUBOPTIMAL (1u<<3)
+diff --git a/app/src/main/cpp/winlator/include/events.h b/app/src/main/cpp/winlator/include/events.h
+index 88653b1..dfff768 100644
+--- a/app/src/main/cpp/winlator/include/events.h
++++ b/app/src/main/cpp/winlator/include/events.h
+@@ -91,7 +91,12 @@ static inline int waitForEvents(int* fds, int numFds, bool waitAll, int timeoutM
+ }
+ 
+ static inline uint32_t busyWait(uint32_t iter) {
++/* SAI Pen: x86_64 has "pause" where arm64 has "yield" */
++#if defined(__x86_64__) || defined(__i386__)
++#define CPU_PAUSE() __asm__ __volatile__("pause" : : : "memory")
++#else
+ #define CPU_PAUSE() __asm__ __volatile__("yield" : : : "memory")
++#endif
+     iter++;
+     if (iter < BUSY_WAIT_MAX_CPU_PAUSE_ITER) {
+         CPU_PAUSE();
 diff --git a/app/src/main/cpp/winlator/include/winlator.h b/app/src/main/cpp/winlator/include/winlator.h
 index 2314314..6affe92 100644
 --- a/app/src/main/cpp/winlator/include/winlator.h
@@ -175,10 +276,36 @@ index 2314314..6affe92 100644
  
  #define CLOSEFD(x) \
 diff --git a/app/src/main/cpp/winlator/src/gpu_helper.c b/app/src/main/cpp/winlator/src/gpu_helper.c
-index bc58f36..4d8ba43 100644
+index bc58f36..5b456a6 100644
 --- a/app/src/main/cpp/winlator/src/gpu_helper.c
 +++ b/app/src/main/cpp/winlator/src/gpu_helper.c
-@@ -168,4 +168,53 @@ Java_com_winlator_core_GPUHelper_destroyOffscreenEGLContext(JNIEnv *env, jclass
+@@ -35,9 +35,11 @@ Java_com_winlator_core_GPUHelper_vkGetDeviceExtensions(JNIEnv *env, jclass obj)
+     if (result != VK_SUCCESS) goto done;
+ 
+     uint32_t deviceCount = 1;
+-    VkPhysicalDevice physicalDevice;
++    VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+     result = vkEnumeratePhysicalDevices(instance, &deviceCount, &physicalDevice);
+     if (result != VK_SUCCESS && result != VK_INCOMPLETE) goto done;
++    /* SAI Pen: a device with no Vulkan GPU (the Android emulator) */
++    if (deviceCount == 0 || physicalDevice == VK_NULL_HANDLE) goto done;
+ 
+     uint32_t propertyCount = 0;
+     result = vkEnumerateDeviceExtensionProperties(physicalDevice, NULL, &propertyCount, NULL);
+@@ -91,9 +93,11 @@ Java_com_winlator_core_GPUHelper_vkGetApiVersion() {
+     if (result != VK_SUCCESS) goto done;
+ 
+     uint32_t deviceCount = 1;
+-    VkPhysicalDevice physicalDevice;
++    VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+     result = vkEnumeratePhysicalDevices(instance, &deviceCount, &physicalDevice);
+     if (result != VK_SUCCESS && result != VK_INCOMPLETE) goto done;
++    /* SAI Pen: a device with no Vulkan GPU (the Android emulator) */
++    if (deviceCount == 0 || physicalDevice == VK_NULL_HANDLE) goto done;
+ 
+     VkPhysicalDeviceProperties properties = {0};
+     vkGetPhysicalDeviceProperties(physicalDevice, &properties);
+@@ -168,4 +172,53 @@ Java_com_winlator_core_GPUHelper_destroyOffscreenEGLContext(JNIEnv *env, jclass
      EGLDisplay eglDisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY);
      eglMakeCurrent(eglDisplay, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
      eglDestroyContext(eglDisplay, (EGLContext)contextPtr);
@@ -278,7 +405,7 @@ index 3bb2d01..02d6a4f 100644
              cbEnableBackgroundWakelock.setVisibility(isChecked ? View.VISIBLE : View.GONE);
              if (!isChecked) cbEnableBackgroundWakelock.setChecked(false);
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 18acd68..d5ab1b0 100644
+index 18acd68..ec582cc 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
 @@ -110,11 +110,17 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
@@ -466,6 +593,15 @@ index 18acd68..d5ab1b0 100644
              if (container.getHUDMode() == FrameRating.Mode.FULL.ordinal()) envVars.put("X11_WND_GPU_INFO", "1");
  
              String desktopName = shortcut != null || getIntent().hasExtra("exec_path") ? "nogui" : "shell";
+@@ -546,7 +617,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+             environment.addComponent(pulseAudioComponent);
+         }
+ 
+-        if (graphicsDriver[0].equals(GraphicsDrivers.VORTEK)) {
++        if (graphicsDriver[0].equals(GraphicsDrivers.VORTEK) && !com.winlator.saipen.Arch.X86_64) {
+             VortekRendererComponent.Options options = VortekRendererComponent.Options.fromKeyValueSet(this, graphicsDriverConfig[0]);
+             VortekRendererComponent vortekRendererComponent = new VortekRendererComponent(xServer, UnixSocketConfig.create(rootPath, UnixSocketConfig.VORTEK_SERVER_PATH), options);
+             environment.addComponent(vortekRendererComponent);
 @@ -590,12 +661,27 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
          xServer.setRenderer(renderer);
@@ -530,13 +666,40 @@ index 18acd68..d5ab1b0 100644
      }
  
      private void showInputControlsDialog() {
-@@ -792,11 +906,32 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -721,6 +835,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+ 
+     private void extractGraphicsDriverFiles() {
+         envVars.put("vblank_mode", "0");
++        /* SAI Pen: Winlator's graphics drivers are arm64 libraries; SAI draws with GDI */
++        if (com.winlator.saipen.Arch.X86_64) return;
+ 
+         String cacheId = "";
+         if (graphicsDriver[0].equals(GraphicsDrivers.TURNIP)) {
+@@ -792,11 +908,49 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
      @Override
      public boolean dispatchGenericMotionEvent(MotionEvent event) {
+-        return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
 +        /* SAI Pen: a controller's D-pad set under Gestures (ControllerButtons) */
 +        if (controllerButtons != null && controllerButtons.onMotion(event)) return true;
-         return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
++        if (winHandler.onGenericMotionEvent(event)) return false;
++        /* SAI Pen: this event's position is in the window's coordinates,
++         * the touch view's own events (the pen on the glass) in the view's.
++         * They are the same on a tablet's full screen. In a desktop window
++         * (Googlebook OS, found 2026-12-07 on a Surface Pro 7) the view lies
++         * below the window's title bar, and the hovering pen's cursor was
++         * that far off the pen's tip. */
++        int[] at = new int[2];
++        touchpadView.getLocationInWindow(at);
++        boolean handled;
++        if (at[0] == 0 && at[1] == 0) handled = touchpadView.onExternalMouseEvent(event);
++        else {
++            MotionEvent inView = MotionEvent.obtain(event);
++            inView.offsetLocation(-at[0], -at[1]);
++            handled = touchpadView.onExternalMouseEvent(inView);
++            inView.recycle();
++        }
++        return !handled && super.dispatchGenericMotionEvent(event);
      }
  
      @Override
@@ -563,7 +726,7 @@ index 18acd68..d5ab1b0 100644
          return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
                 (!ExternalController.isGameController(event.getDevice()) && super.dispatchKeyEvent(event));
      }
-@@ -972,6 +1107,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -972,6 +1126,8 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                      execPath = null;
                  }
              }
@@ -691,6 +854,44 @@ index 014c54c..68f0bf4 100644
      }
  
      public static void setEnvVars(EnvVars envVars) {
+diff --git a/app/src/main/java/com/winlator/core/ProcessHelper.java b/app/src/main/java/com/winlator/core/ProcessHelper.java
+index 4651b83..b6e1394 100644
+--- a/app/src/main/java/com/winlator/core/ProcessHelper.java
++++ b/app/src/main/java/com/winlator/core/ProcessHelper.java
+@@ -71,7 +71,12 @@ public abstract class ProcessHelper {
+         int pid = -1;
+         try {
+             ProcessBuilder processBuilder = (new ProcessBuilder(splitCommand(command))).directory(workingDir);
+-            if (debugCallbacks.isEmpty()) processBuilder.redirectOutput(new File("/dev/null")).redirectErrorStream(true);
++            if (debugCallbacks.isEmpty()) {
++                /* SAI Pen: what the program prints (Wine's errors) is kept in
++                 * files/saipen-guest.log, the last start only, instead of thrown away */
++                File log = workingDir != null && workingDir.getParentFile() != null ? new File(workingDir.getParentFile(), "saipen-guest.log") : new File("/dev/null");
++                processBuilder.redirectOutput(log).redirectErrorStream(true);
++            }
+ 
+             Map<String, String> environment = processBuilder.environment();
+             for (String name : envVars) environment.put(name, envVars.get(name));
+@@ -89,7 +94,9 @@ public abstract class ProcessHelper {
+ 
+             if (terminationCallback != null) createWaitForThread(process, terminationCallback);
+         }
+-        catch (Exception e) {}
++        catch (Exception e) {
++            android.util.Log.e("SaiPen", "could not start: "+command, e);
++        }
+         return pid;
+     }
+ 
+@@ -98,6 +105,8 @@ public abstract class ProcessHelper {
+             try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
+                 String line;
+                 while ((line = reader.readLine()) != null) {
++                    /* SAI Pen: with Wine's debug output on (Winlator settings), also in logcat */
++                    android.util.Log.i("SaiPenGuest", line);
+                     synchronized (debugCallbacks) {
+                         if (!debugCallbacks.isEmpty()) {
+                             for (Callback<String> callback : debugCallbacks) callback.call(line);
 diff --git a/app/src/main/java/com/winlator/renderer/GLRenderer.java b/app/src/main/java/com/winlator/renderer/GLRenderer.java
 index b144c9f..4b8e63d 100644
 --- a/app/src/main/java/com/winlator/renderer/GLRenderer.java
@@ -1210,8 +1411,79 @@ index 0940581..888c6ad 100644
  
          sessionActive.set(false);
          isSessionInBackground = false;
+diff --git a/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java b/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
+index 8295591..7fba8d7 100644
+--- a/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
++++ b/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
+@@ -18,6 +18,12 @@ public class SysVSharedMemory {
+         private int fd;
+         private long size;
+         private ByteBuffer data;
++        /* SAI Pen: the program removed it (IPC_RMID) while the X server
++         * still has it mapped: kept until the X server detaches */
++        private boolean deleted;
++        /* SAI Pen: how many attaches hold the one mapping: it goes with
++         * the last detach, not with the first */
++        private int attached;
+     }
+ 
+     public int getFd(int shmid) {
+@@ -50,14 +56,25 @@ public class SysVSharedMemory {
+                     XConnectorEpoll.closeFd(shmemory.fd);
+                     shmemory.fd = -1;
+                 }
+-                shmemories.remove(shmid);
++                /* SAI Pen: Wine removes a segment right after the X server
++                 * attached it, as System V allows: the mapping lives on until
++                 * the last detach. Winlator forgot the segment here, so
++                 * detach() never found it and the mapping stayed for good,
++                 * one for every image Wine made. No descriptor any more, so
++                 * nobody new can attach; detach() unmaps and forgets it. */
++                if (shmemory.data != null) shmemory.deleted = true;
++                else shmemories.remove(shmid);
+             }
+         }
+     }
+ 
+     public void deleteAll() {
+         synchronized (shmemories) {
+-            for (int i = shmemories.size() - 1; i >= 0; i--) delete(shmemories.keyAt(i));
++            for (int i = shmemories.size() - 1; i >= 0; i--) {
++                int shmid = shmemories.keyAt(i);
++                delete(shmid);
++                shmemories.remove(shmid);
++            }
+         }
+     }
+ 
+@@ -65,7 +82,11 @@ public class SysVSharedMemory {
+         synchronized (shmemories) {
+             SHMemory shmemory = shmemories.get(shmid);
+             if (shmemory != null) {
+-                if (shmemory.data == null) shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
++                if (shmemory.data == null && !shmemory.deleted) {
++                    shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
++                    shmemory.attached = 0;
++                }
++                if (shmemory.data != null) shmemory.attached++;
+                 return shmemory.data;
+             }
+             else return null;
+@@ -77,10 +98,12 @@ public class SysVSharedMemory {
+             for (int i = 0; i < shmemories.size(); i++) {
+                 SHMemory shmemory = shmemories.valueAt(i);
+                 if (shmemory.data == data) {
++                    if (shmemory.data != null && --shmemory.attached > 0) break;
+                     if (shmemory.data != null) {
+                         unmapSHMSegment(shmemory.data, shmemory.size);
+                         shmemory.data = null;
+                     }
++                    if (shmemory.deleted) shmemories.removeAt(i);
+                     break;
+                 }
+             }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
-index 89dd3fe..6aacdd4 100644
+index 89dd3fe..c4d76ea 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
 +++ b/app/src/main/java/com/winlator/widget/TouchpadView.java
 @@ -2,8 +2,12 @@ package com.winlator.widget;
@@ -2148,6 +2420,25 @@ index b651bc1..cd66f89 100644
      }
  
      public GLRenderer getRenderer() {
+diff --git a/app/src/main/java/com/winlator/winhandler/MIDIHandler.java b/app/src/main/java/com/winlator/winhandler/MIDIHandler.java
+index aefc79a..dbbe5f0 100644
+--- a/app/src/main/java/com/winlator/winhandler/MIDIHandler.java
++++ b/app/src/main/java/com/winlator/winhandler/MIDIHandler.java
+@@ -54,7 +54,13 @@ public class MIDIHandler {
+     }
+ 
+     static {
+-        System.loadLibrary("midihandler");
++        try {
++            System.loadLibrary("midihandler");
++        }
++        catch (UnsatisfiedLinkError e) {
++            /* SAI Pen: not built for x86_64 */
++            android.util.Log.w("SaiPen", "no MIDI handler on this processor");
++        }
+     }
+ 
+     public void outputPortConnect() {
 diff --git a/app/src/main/java/com/winlator/winhandler/WinHandler.java b/app/src/main/java/com/winlator/winhandler/WinHandler.java
 index 3318b9f..ac52ec3 100644
 --- a/app/src/main/java/com/winlator/winhandler/WinHandler.java
@@ -2166,7 +2457,7 @@ index 3318b9f..ac52ec3 100644
                  int requestLength = receiveData.getInt();
                  boolean shouldExit = false;
 diff --git a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
-index 08fbf80..9d6fb43 100644
+index 08fbf80..b9728e3 100644
 --- a/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
 +++ b/app/src/main/java/com/winlator/xenvironment/RootFSInstaller.java
 @@ -44,7 +44,14 @@ public abstract class RootFSInstaller {
@@ -2185,7 +2476,18 @@ index 08fbf80..9d6fb43 100644
          AppUtils.keepScreenOn(activity);
          RootFS rootFS = RootFS.find(activity);
          final File rootDir = rootFS.getRootDir();
-@@ -74,6 +81,7 @@ public abstract class RootFSInstaller {
+@@ -67,6 +74,10 @@ public abstract class RootFSInstaller {
+                 return file;
+             });
+ 
++            /* SAI Pen: on an x86_64 device the rootfs's arm64 libraries give
++             * way to x86_64 ones (X64Rootfs says how) */
++            success = success && com.winlator.saipen.X64Rootfs.apply(activity, rootDir);
++
+             if (success) {
+                 rootFS.createRFSVersionFile(LATEST_VERSION);
+                 resetContainerRFSVersions(activity);
+@@ -74,6 +85,7 @@ public abstract class RootFSInstaller {
              else AppUtils.showToast(activity, R.string.unable_to_install_system_files);
  
              dialog.closeOnUiThread();
@@ -2193,8 +2495,92 @@ index 08fbf80..9d6fb43 100644
          });
      }
  
+diff --git a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
+index 47f83b7..d7a706c 100644
+--- a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
++++ b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
+@@ -35,8 +35,6 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+     public void start() {
+         synchronized (lock) {
+             stop();
+-            extractBox64File();
+-            copyDefaultBox64RCFile();
+             pid = execGuestProgram();
+         }
+     }
+@@ -88,7 +86,18 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+         File rootDir = rootFS.getRootDir();
+ 
+         EnvVars envVars = new EnvVars();
+-        addBox64EnvVars(envVars);
++        /* SAI Pen: how the guest program starts is decided here, once.
++         * arm64: through Box64, as in Winlator. x86_64: Wine is the
++         * processor's own code and starts directly (wineDirectly). */
++        EnvVars fixedEnvVars = new EnvVars();
++        String command;
++        if (com.winlator.saipen.Arch.X86_64) command = wineDirectly(rootDir, rootFS, fixedEnvVars);
++        else {
++            extractBox64File();
++            copyDefaultBox64RCFile();
++            addBox64EnvVars(envVars);
++            command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
++        }
+         LocaleHelper.setEnvVars(envVars);
+ 
+         envVars.put("HOME", rootDir+RootFS.HOME_PATH);
+@@ -101,12 +110,12 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+         envVars.put("ANDROID_SYSVSHM_SERVER", rootDir+UnixSocketConfig.SYSVSHM_SERVER_PATH);
+ 
+         if (this.envVars != null) envVars.putAll(this.envVars);
++        /* after the caller's: these it may not change */
++        envVars.putAll(fixedEnvVars);
+ 
+         File shmDir = new File(rootDir, "/tmp/shm");
+         if (!shmDir.isDirectory()) shmDir.mkdirs();
+ 
+-        String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
+-
+         return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
+             synchronized (lock) {
+                 pid = -1;
+@@ -115,6 +124,35 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+         });
+     }
+ 
++    /** SAI Pen, x86_64: what Wine needs to start without Box64. The command;
++     *  into envVars what the caller's variables may not change. */
++    private String wineDirectly(File rootDir, RootFS rootFS, EnvVars envVars) {
++        /* the x86_64 libraries look for the X socket and their
++         * temporary files in files/x.tmp (a path as long as the one they
++         * were built with): a link to the rootfs's tmp. For an Android
++         * user other than the first, Relocate gives the rootfs's
++         * programs and libraries this user's paths instead */
++        File tmpLink = new File(rootDir.getParentFile(), "x.tmp");
++        try {
++            if (!tmpLink.exists()) android.system.Os.symlink(rootDir+"/tmp", tmpLink.getPath());
++        }
++        catch (Exception e) {
++            android.util.Log.e("SaiPen", "x.tmp link", e);
++        }
++        com.winlator.saipen.Relocate.run(rootDir);
++        /* two things Android forbids an app's programs that
++         * Wine does on x86_64; x86_64/preload.c says what and how this
++         * library gets around them */
++        envVars.put("LD_PRELOAD", environment.getContext().getApplicationInfo().nativeLibraryDir+"/libsaipen-preload.so");
++        /* Wine's preloader is one program with no libraries, so nothing
++         * can be preloaded into it: Wine starts without it */
++        envVars.put("WINELOADERNOEXEC", "1");
++        /* "wine ..." is the selected Wine's; a whole path (WineInstaller asking
++         * an unpacked Wine for its version) is run as it is, as Box64 would */
++        if (guestExecutable.startsWith("/")) return guestExecutable;
++        return rootDir+rootFS.getWinePath()+"/bin/"+guestExecutable;
++    }
++
+     private void extractBox64File() {
+         Context context = environment.getContext();
+         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
 diff --git a/app/src/main/java/com/winlator/xserver/Drawable.java b/app/src/main/java/com/winlator/xserver/Drawable.java
-index 2680054..f59c1b5 100644
+index 2680054..3292165 100644
 --- a/app/src/main/java/com/winlator/xserver/Drawable.java
 +++ b/app/src/main/java/com/winlator/xserver/Drawable.java
 @@ -20,6 +20,8 @@ public class Drawable extends XResource {
@@ -2270,7 +2656,7 @@ index 2680054..f59c1b5 100644
      }
  
      public void drawLines(int color, int lineWidth, short... points) {
-@@ -178,20 +186,35 @@ public class Drawable extends XResource {
+@@ -178,26 +186,58 @@ public class Drawable extends XResource {
          y1 = Mathf.clamp(y1, 0, height-lineWidth);
  
          drawLine((short)x0, (short)y0, (short)x1, (short)y1, color, (short)lineWidth, this.getStride(), this.data);
@@ -2308,6 +2694,45 @@ index 2680054..f59c1b5 100644
          if (!offscreenStorage || useSharedData) {
              texture.setNeedsUpdate(true);
              if (onDrawListener != null) onDrawListener.run();
+         }
+     }
+ 
++    /** SAI Pen: the shared memory this drawable shows is about to be unmapped
++     *  (the last ShmDetach): from here on it shows a copy of its own, until
++     *  the program puts an image from another segment. Without this the GL
++     *  thread's next upload read memory that was gone. */
++    public void takeOver(ByteBuffer shared) {
++        synchronized (renderLock) {
++            if (data != shared || shared == null) return;
++            ByteBuffer own = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.LITTLE_ENDIAN);
++            ByteBuffer from = shared.duplicate();
++            from.rewind();
++            from.limit(Math.min(from.capacity(), own.capacity()));
++            own.put(from);
++            own.rewind();
++            data = own;
++        }
++    }
++
+     public boolean isUseSharedData() {
+         return useSharedData;
+     }
+diff --git a/app/src/main/java/com/winlator/xserver/DrawableManager.java b/app/src/main/java/com/winlator/xserver/DrawableManager.java
+index 7b162c8..326cf10 100644
+--- a/app/src/main/java/com/winlator/xserver/DrawableManager.java
++++ b/app/src/main/java/com/winlator/xserver/DrawableManager.java
+@@ -30,6 +30,11 @@ public class DrawableManager extends XResourceManager implements XResourceManage
+         return drawable;
+     }
+ 
++    /** SAI Pen: every drawable that shows this shared memory keeps a copy instead */
++    public void takeOver(java.nio.ByteBuffer shared) {
++        for (int i = 0; i < drawables.size(); i++) drawables.valueAt(i).takeOver(shared);
++    }
++
+     public void removeDrawable(int id) {
+         Drawable drawable = drawables.get(id);
+ 
 diff --git a/app/src/main/java/com/winlator/xserver/Keyboard.java b/app/src/main/java/com/winlator/xserver/Keyboard.java
 index 3039610..a90ee53 100644
 --- a/app/src/main/java/com/winlator/xserver/Keyboard.java
@@ -2364,11 +2789,57 @@ index 3039610..a90ee53 100644
              }
          }
          else if (action == KeyEvent.ACTION_MULTIPLE) {
+diff --git a/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java b/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java
+index cbd5d51..31185af 100644
+--- a/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java
++++ b/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java
+@@ -28,6 +28,17 @@ public class SHMSegmentManager {
+         }
+     }
+ 
++    /** SAI Pen: true if detaching this one unmaps the memory: no other
++     *  attach of the X server holds the same mapping */
++    public boolean isLastHolder(int xid) {
++        ByteBuffer data = shmSegments.get(xid);
++        if (data == null) return false;
++        for (int i = 0; i < shmSegments.size(); i++) {
++            if (shmSegments.keyAt(i) != xid && shmSegments.valueAt(i) == data) return false;
++        }
++        return true;
++    }
++
+     public ByteBuffer getData(int xid) {
+         return shmSegments.get(xid);
+     }
 diff --git a/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java b/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java
-index 45617d2..1534e35 100644
+index 45617d2..3adf36a 100644
 --- a/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java
 +++ b/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java
-@@ -107,7 +107,9 @@ public class MITSHMExtension extends Extension {
+@@ -68,11 +68,22 @@ public class MITSHMExtension extends Extension {
+         int xid = inputStream.readInt();
+         int shmid = inputStream.readInt();
+         inputStream.skip(4);
++        letGo(xid);   /* SAI Pen: an id attached again is detached first */
+         xServer.getSHMSegmentManager().attach(xid, shmid);
+     }
+ 
++    /* SAI Pen: a window that shows the segment itself (isUseSharedData) holds
++     * its mapping without being counted as an attach. Before the last detach
++     * unmaps it, such windows take a copy. Needs the drawable manager's lock. */
++    private void letGo(int xid) {
++        com.winlator.xserver.SHMSegmentManager segments = xServer.getSHMSegmentManager();
++        if (segments.isLastHolder(xid)) xServer.drawableManager.takeOver(segments.getData(xid));
++    }
++
+     private void detach(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
+-        xServer.getSHMSegmentManager().detach(inputStream.readInt());
++        int xid = inputStream.readInt();
++        letGo(xid);
++        xServer.getSHMSegmentManager().detach(xid);
+     }
+ 
+     private void putImage(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
+@@ -107,7 +118,9 @@ public class MITSHMExtension extends Extension {
          if (drawable.isUseSharedData()) {
              synchronized (drawable.renderLock) {
                  if (drawable.getData() != data) drawable.setData(data);
@@ -2379,6 +2850,21 @@ index 45617d2..1534e35 100644
              }
          }
          else drawable.drawImage(srcX, srcY, dstX, dstY, srcWidth, srcHeight, depth, data, totalWidth, totalHeight);
+@@ -133,12 +146,12 @@ public class MITSHMExtension extends Extension {
+                 queryVersion(client, inputStream, outputStream);
+                 break;
+             case ClientOpcodes.ATTACH :
+-                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER)) {
++                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER, XServer.Lockable.DRAWABLE_MANAGER)) {
+                     attach(client, inputStream, outputStream);
+                 }
+                 break;
+             case ClientOpcodes.DETACH :
+-                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER)) {
++                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER, XServer.Lockable.DRAWABLE_MANAGER)) {
+                     detach(client, inputStream, outputStream);
+                 }
+                 break;
 diff --git a/app/src/main/res/layout/container_detail_fragment.xml b/app/src/main/res/layout/container_detail_fragment.xml
 index bd67ab5..e293f83 100644
 --- a/app/src/main/res/layout/container_detail_fragment.xml

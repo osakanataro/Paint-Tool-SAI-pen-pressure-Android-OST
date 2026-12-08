@@ -45,3 +45,11 @@ libinstpatch-1.1.6.tar.gz	libinstpatch 1.1.6	LGPL-2.1	https://codeload.github.co
 glib-2.72.4.tar.xz	GLib 2.72.4	LGPL-2.1 or later	https://download.gnome.org/sources/glib/2.72/glib-2.72.4.tar.xz	8848aba518ba2f4217d144307a1d6cb9afcc92b54e5c13ac1f8c4d4608e96f0e
 libiconv-1.17.tar.gz	GNU libiconv 1.17, built into that GLib	LGPL-2.1 or later	https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.17.tar.gz	8f74213b56238c85a50a5329f77e06198771e70dd9a739779f4c02f65d971313
 gettext-0.22.5.tar.gz	GNU gettext 0.22.5 (libintl), built into that GLib	LGPL-2.1 or later	https://ftp.gnu.org/pub/gnu/gettext/gettext-0.22.5.tar.gz	ec1705b1e969b83a9f073144ec806151db88127f5e40fe5a94cb6c8fa48996a0
+#
+# x86_64 and universal APKs only: Termux's glibc packages (third_party/termux-glibc/packages.tsv), in saipen/x86_64/rootfs-overlay.tzst.
+# Versions and source URLs are those of Termux's recipes (gpkg/<package>/build.sh) at the commit below.
+glibc-2.44.tar.xz	GNU C Library 2.44 (x86_64 APKs: Termux's glibc package)	LGPL-2.1 or later	https://ftp.gnu.org/gnu/glibc/glibc-2.44.tar.xz	37f600f2bef3c5e8300147059568b2a2e40a7ad6ccc65ce942556d49429cc667
+glibc-packages-3d99b6682f8c.tar.gz	Termux's build recipes and patches for the x86_64 packages of third_party/termux-glibc/packages.tsv (gpkg/): the commit whose recipes give those versions	GPL-3.0 (scripts), patches as what they change	https://codeload.github.com/termux-pacman/glibc-packages/tar.gz/3d99b6682f8c74ad82bda39315325189d8d34966	55da27967f0271f584fd7f20de65ddc2e8eb65abccc91fee9ba195ca77f2d574
+gcc-a8ee522c5923.tar.gz	GCC 14.2.1 runtime (libgcc_s, libstdc++, libatomic): the commit Termux's gcc-libs 14.2.1-1 is built from	GPL-3.0 or later with the GCC Runtime Library Exception	https://codeload.github.com/gcc-mirror/gcc/tar.gz/a8ee522c5923ba17851e4b71316a2dff19d6368f	63761bfac8ffecec97d00ef28c85fa47cb0d64a02f4d4e6a784b55d05b9fd18f
+alsa-lib-1.2.16.1.tar.bz2	alsa-lib 1.2.16.1	LGPL-2.1 or later	https://www.alsa-project.org/files/pub/lib/alsa-lib-1.2.16.1.tar.bz2	f740db7f488255944ffd4428416ee3390a96742856916433df468c281436480e
+libxcrypt-4.5.2.tar.xz	libxcrypt 4.5.2 (libcrypt)	LGPL-2.1 or later	https://github.com/besser82/libxcrypt/releases/download/v4.5.2/libxcrypt-4.5.2.tar.xz	71513a31c01a428bccd5367a32fd95f115d6dac50fb5b60c779d5c7942aec071

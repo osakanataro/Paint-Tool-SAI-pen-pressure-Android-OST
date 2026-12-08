@@ -1,0 +1,30 @@
+# The x86_64 Linux libraries under Wine on x86_64 Android: Termux's glibc packages
+# (https://github.com/termux/glibc-packages, built from the sources and patches there).
+# tools/fetch_termux.py downloads each from BASE and checks its SHA-256;
+# tools/make_rootfs_x64.py puts their libraries into the rootfs.
+# BASE https://packages-cf.termux.dev/apt/termux-glibc/
+# package	version	file under BASE	sha256
+alsa-lib-glibc	1.2.16.1	pool/stable/a/alsa-lib-glibc/alsa-lib-glibc_1.2.16.1_x86_64.deb	9d20747ea60089de4a3a8a902fe603bc178734345ac64058da8da864312a9612
+brotli-glibc	1.2.0	pool/stable/b/brotli-glibc/brotli-glibc_1.2.0_x86_64.deb	68e78085fd6b9407a07a35d9e2d0fbf3b1e70fab4e49cdbff3984283c49c9813
+fontconfig-glibc	2.18.3	pool/stable/f/fontconfig-glibc/fontconfig-glibc_2.18.3_x86_64.deb	e5cc4539727db84497f52f158e10b4a667e8b2315dd3342d6914299cd1d91b86
+freetype-glibc	2.14.3	pool/stable/f/freetype-glibc/freetype-glibc_2.14.3_x86_64.deb	9cbaedc1668e2b8ed2f8da389c626097994d61fdcfb3542cc293d07c40601490
+gcc-libs-glibc	14.2.1-1	pool/stable/g/gcc-libs-glibc/gcc-libs-glibc_14.2.1-1_x86_64.deb	2b4a8d1e377b6b619a8c20f5ed0742291f06675ec16c7891a029d10b74008908
+glibc	2.44	pool/stable/g/glibc/glibc_2.44_x86_64.deb	d5b59a9b4612ee7d3dcf905dcda752abcee1777d475b5cfbc40e04dbe461344e
+libbz2-glibc	1.0.8-3	pool/stable/libb/libbz2-glibc/libbz2-glibc_1.0.8-3_x86_64.deb	f242e5e010ab090302275e61dc62e4e5b0762fc666b228a40e9ad4e6e3bce387
+libexpat-glibc	2.8.4	pool/stable/libe/libexpat-glibc/libexpat-glibc_2.8.4_x86_64.deb	79eaca98f5bf8633b89219e1cafe57930e0e7ba1f88e1bd4842c14a88ec08e27
+liblzma-glibc	5.8.3	pool/stable/libl/liblzma-glibc/liblzma-glibc_5.8.3_x86_64.deb	3ccca98a3df6f30ba0bd25affa854d6cafb05f4c1d36363cc12e357a096b7b1d
+libpng-glibc	1.6.58	pool/stable/libp/libpng-glibc/libpng-glibc_1.6.58_x86_64.deb	4d0b2f410bab3c280f727fd466b4dde9ccf5a686f4e953e1002c537bba3a0328
+libx11-glibc	1.8.11	pool/stable/libx/libx11-glibc/libx11-glibc_1.8.11_x86_64.deb	85edda4071da3c86b77bb26f051605cb5035e221506b5ae08f4aea0516088968
+libxau-glibc	1.0.12	pool/stable/libx/libxau-glibc/libxau-glibc_1.0.12_x86_64.deb	2fb0bbc9cf1c1a4232ba4d99a21c425547746c446a286de99abd6bf3d7c148dd
+libxcb-glibc	1.17.0-1	pool/stable/libx/libxcb-glibc/libxcb-glibc_1.17.0-1_x86_64.deb	359916a2eeea4e1ff6264b05b346099540cee01b180a55f942502905236e2ef6
+libxcomposite-glibc	0.4.6	pool/stable/libx/libxcomposite-glibc/libxcomposite-glibc_0.4.6_x86_64.deb	ae025d64539d9c088166d99aa2e104c5345cd8665dba8a8fef40fd348a58edb0
+libxcrypt-glibc	4.5.2	pool/stable/libx/libxcrypt-glibc/libxcrypt-glibc_4.5.2_x86_64.deb	756efbddfe509ddccbf906fda5b2c7a098dc4e0dab09a78792efe0f3a0bca2d1
+libxcursor-glibc	1.2.3	pool/stable/libx/libxcursor-glibc/libxcursor-glibc_1.2.3_x86_64.deb	26ef007d8ce8547119de997300cb7212be337ea539a35031ea29fe9fbf004435
+libxdmcp-glibc	1.1.5	pool/stable/libx/libxdmcp-glibc/libxdmcp-glibc_1.1.5_x86_64.deb	b200087a29c81f40ab2a014e55f53d22d55c4c56fbbfc3d9836dfc22bd05945f
+libxext-glibc	1.3.6	pool/stable/libx/libxext-glibc/libxext-glibc_1.3.6_x86_64.deb	12c880ffac987b013f7b35a7db469d332e01088a9ec9269d5199535121cc3a87
+libxfixes-glibc	6.0.1	pool/stable/libx/libxfixes-glibc/libxfixes-glibc_6.0.1_x86_64.deb	43f1d1c8ce10ec9df53be6ebb80a6eb89355d7d1f310379c531882fa211c44c8
+libxi-glibc	1.8.2	pool/stable/libx/libxi-glibc/libxi-glibc_1.8.2_x86_64.deb	6a2b1220f4c347b9b34569ff8cc9191d4542e7499357ff7d0c6ab3c703e001b4
+libxrandr-glibc	1.5.4	pool/stable/libx/libxrandr-glibc/libxrandr-glibc_1.5.4_x86_64.deb	c9a72c94f804ae36df37b6f2a78880fc4b79ed266a600538f61f2d892ec14e5d
+libxrender-glibc	0.9.12	pool/stable/libx/libxrender-glibc/libxrender-glibc_0.9.12_x86_64.deb	64af9dd298b4df4e41839b7687acb0641d21364ec9ec0f2dade7de0238e591cc
+libxxf86vm-glibc	1.1.6	pool/stable/libx/libxxf86vm-glibc/libxxf86vm-glibc_1.1.6_x86_64.deb	1f992f8c118d36c6017420adb394c29c3caf3f1446a6db5bd811e34afed44197
+zlib-glibc	1.3.2	pool/stable/z/zlib-glibc/zlib-glibc_1.3.2_x86_64.deb	82a33677b8e1b54500d3a6727c58d5e0140c6be54d3f2bc62fa4ba80ed7d50c1

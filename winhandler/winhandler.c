@@ -498,6 +498,31 @@ static BOOL CALLBACK find_sai_main(HWND w, LPARAM p)
 }
 
 /*
+ * For the maximize at SAI's start only: SAI's main window, and not the
+ * notice SAI shows before it when no licence certificate is installed
+ * ("started in the restricted mode", one line and OK). The notice has the
+ * same title start and no owner, so find_sai_main takes it for SAI: it was
+ * made the size of the screen, an all but empty page (the owner of the
+ * x86_64 port, 2026-12-07: "only OK is shown"), and by the time the real
+ * window came the three seconds were over, so that one stayed small.
+ * The main window's title goes on after the name ("... Ver.2 (64bit) ...")
+ * and it can be maximized; the notice is neither.
+ */
+static BOOL CALLBACK find_sai_main_to_maximize(HWND w, LPARAM p)
+{
+    wchar_t t[64];
+    if (IsWindowVisible(w) && GetWindow(w, GW_OWNER) == NULL &&
+        GetWindowTextW(w, t, 64) > 0 && wcsncmp(t, L"PaintTool SAI", 13) == 0 &&
+        (wcschr(t, L'(') != NULL || (GetWindowLongW(w, GWL_STYLE) & WS_MAXIMIZEBOX) != 0)) {
+        struct sai_main *m = (struct sai_main *)p;
+        m->w = w;
+        GetWindowThreadProcessId(w, &m->pid);
+        return FALSE;
+    }
+    return TRUE;
+}
+
+/*
  * Exit SAI on the on-screen keys (wh_close_step, protocol.h): the message
  * SAI's red cross sends, posted to SAI's main window. SAI then does what it
  * always does on its red cross: asks about unsaved drawings, and stays open
@@ -576,7 +601,7 @@ static DWORD WINAPI maximize_sai(LPVOID unused)
     struct wh_maximize state = { 0, 0 };
     for (;;) {
         struct sai_main m = { NULL, 0 };
-        EnumWindows(find_sai_main, (LPARAM)&m);
+        EnumWindows(find_sai_main_to_maximize, (LPARAM)&m);
         switch (m.w ? wh_maximize_step(&state, m.pid, IsZoomed(m.w), IsIconic(m.w), (int64_t)GetTickCount64())
                     : WH_SHOW_NOTHING) {
         case WH_SHOW_MAXIMIZE:

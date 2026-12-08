@@ -13,6 +13,16 @@
 #                              (Microsoft's files, the FDK AAC codec, Winlator's
 #                              programs SAI does not use)
 #
+# Which processors the APK is for: SAIPEN_ABI
+#   arm64-v8a (default)  tablets and phones; dist/SAI-Pen-VERSION.apk
+#   x86_64               x86_64 Android (Googlebook OS, Android-x86);
+#                        dist/SAI-Pen-VERSION-x86_64.apk
+#   universal            both in one APK; dist/SAI-Pen-VERSION-universal.apk
+# The x86_64 part (x86_64/preload.c says what it is) also needs: an x86_64
+# Linux host with cc (libsaipen-preload.so is glibc code, the NDK builds none),
+# patchelf ($PATCHELF or in PATH), curl, and the Termux packages of
+# third_party/termux-glibc/packages.tsv (downloaded once into $SAIPEN_WORK).
+#
 # The Winlator checkout lives OUTSIDE this repo (it is ~150 MB of binaries):
 # $SAIPEN_WORK, default ~/Documents/sai-android-build.
 #   winlator-pristine/  untouched clone at the UPSTREAM commit
@@ -29,6 +39,13 @@ PRISTINE=$WORK/winlator-pristine
 TREE=$WORK/winlator-app
 PATCH=$HERE/patches/winlator.patch
 MODE=${1:-all}
+ABI=${SAIPEN_ABI:-arm64-v8a}
+case "$ABI" in
+  arm64-v8a) GRADLE_ABI=arm64-v8a; SUFFIX= ;;
+  x86_64)    GRADLE_ABI=x86_64; SUFFIX=-x86_64 ;;
+  universal) GRADLE_ABI=arm64-v8a,x86_64; SUFFIX=-universal ;;
+  *) echo "SAIPEN_ABI=$ABI: arm64-v8a, x86_64 or universal"; exit 1 ;;
+esac
 
 URL=$(sed -n 's/^url=//p' "$HERE/UPSTREAM")
 COMMIT=$(sed -n 's/^commit=//p' "$HERE/UPSTREAM")
@@ -243,6 +260,46 @@ echo "  ok   Wine's SMBIOS serial reads ${NEW}files/id"
 # the rewrite silently missed something, a rise means Winlator changed.
 echo "  ok   $total_hits occurrence(s) and $total_links link(s) rewritten, none left"
 
+# ---- x86_64 ----------------------------------------------------------------
+if [ "$ABI" != arm64-v8a ]; then
+  echo "== x86_64: the rootfs's difference and libsaipen-preload.so =="
+  if [ "$(uname -sm)" != "Linux x86_64" ]; then
+    echo "  FAIL the x86_64 part builds on an x86_64 Linux host only (this is $(uname -sm))"; exit 1
+  fi
+  PATCHELF=${PATCHELF:-$(command -v patchelf || true)}
+  [ -x "$PATCHELF" ] || { echo "  FAIL no patchelf (apt install patchelf, or PATCHELF=/path/to/patchelf)"; exit 1; }
+  X64=$WORK/x86_64
+  mkdir -p "$X64"
+  python3 -I "$HERE/tools/fetch_termux.py" "$HERE/third_party/termux-glibc/packages.tsv" "$X64/debs" "$X64/termux-stage"
+  # cached by what it is made from: Winlator's rewritten rootfs, the package
+  # list and the script
+  xkey=$(cat "$APP/main/assets/rootfs.tzst" "$HERE/third_party/termux-glibc/packages.tsv" "$HERE/tools/make_rootfs_x64.py" | shasum -a 256 | cut -c1-16)
+  if [ ! -f "$X64/overlay-$xkey.tzst" ] || [ ! -f "$X64/remove-$xkey.txt" ]; then
+    # (moved aside, not deleted: nothing here removes a folder it did not just make)
+    for d in rootfs-arm rootfs-x64; do [ -e "$X64/$d" ] && mv "$X64/$d" "$X64/$d.old-$(date +%s)"; done
+    mkdir "$X64/rootfs-arm"
+    zstd -q -dc "$APP/main/assets/rootfs.tzst" | tar -xf - -C "$X64/rootfs-arm"
+    python3 -I "$HERE/tools/make_rootfs_x64.py" "$X64/rootfs-arm" "$X64/termux-stage" "$X64/rootfs-x64" "$PATCHELF" \
+      "$X64/overlay.tar" "$X64/remove-$xkey.txt.part" | sed 's/^/  /'
+    # both under their final names only when both are whole
+    zstd -q -19 -T0 -f "$X64/overlay.tar" -o "$X64/overlay-$xkey.tzst.part" \
+      || { echo "  FAIL the overlay did not compress"; exit 1; }
+    rm -f "$X64/overlay.tar"
+    mv "$X64/overlay-$xkey.tzst.part" "$X64/overlay-$xkey.tzst"
+    mv "$X64/remove-$xkey.txt.part" "$X64/remove-$xkey.txt"
+  fi
+  mkdir -p "$APP/main/assets/saipen/x86_64" "$APP/main/jniLibs/x86_64"
+  cp "$X64/overlay-$xkey.tzst" "$APP/main/assets/saipen/x86_64/rootfs-overlay.tzst"
+  cp "$X64/remove-$xkey.txt" "$APP/main/assets/saipen/x86_64/rootfs-remove.txt"
+  echo "  ok   overlay $(du -h "$X64/overlay-$xkey.tzst" | cut -f1), $(wc -l < "$X64/remove-$xkey.txt" | tr -d ' ') path(s) of Winlator's rootfs to remove"
+  # laid out for 16 KB pages like the NDK's libraries (Android's alignment check)
+  ${SAIPEN_GLIBC_CC:-cc} -O2 -Wall -Wextra -Werror -fPIC -shared \
+    -Wl,-z,max-page-size=16384 -Wl,-z,common-page-size=16384 \
+    -o "$APP/main/jniLibs/x86_64/libsaipen-preload.so" "$HERE/x86_64/preload.c" \
+    || { echo "  FAIL libsaipen-preload.so did not build"; exit 1; }
+  echo "  ok   libsaipen-preload.so"
+fi
+
 echo "== nothing of Microsoft's, no FDK AAC, no unused Winlator program in the APK =="
 # Winlator offers Microsoft's DirectX parts, Visual C++ runtimes and Windows
 # Media decoder as "Windows components", and ships Microsoft's fonts and
@@ -271,7 +328,7 @@ no_forbidden "$APP/main/assets"
 cd "$TREE"
 if [ "$NO_TESTS" != 1 ]; then
 echo "== JVM unit tests =="
-./gradlew --no-daemon -q testDebugUnitTest
+./gradlew --no-daemon -q testDebugUnitTest -PsaipenAbi="$GRADLE_ABI"
 echo "  ok   JVM unit tests (report: $TREE/app/build/reports/tests/testDebugUnitTest/index.html)"
 else
   echo "== tests SKIPPED (SAIPEN_NO_TESTS=1) =="
@@ -281,10 +338,10 @@ fi
 if [ "$MODE" = release ]; then
   echo "== release APK =="
   [ -f "$RELEASE_KEY" ] || { echo "  FAIL no release key at $RELEASE_KEY"; exit 1; }
-  ./gradlew --no-daemon -q assembleRelease
+  ./gradlew --no-daemon -q assembleRelease -PsaipenAbi="$GRADLE_ABI"
   VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
   mkdir -p "$HERE/dist/release"
-  OUT=$HERE/dist/release/SAI-Pen-$VERSION.apk
+  OUT=$HERE/dist/release/SAI-Pen-$VERSION$SUFFIX.apk
   cp app/build/outputs/apk/release/app-release.apk "$OUT"
   BT=$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)
   # signed with our key, and only with it
@@ -306,11 +363,15 @@ if [ "$MODE" = release ]; then
 fi
 
 echo "== APK =="
-./gradlew --no-daemon -q assembleDebug
+./gradlew --no-daemon -q assembleDebug -PsaipenAbi="$GRADLE_ABI"
 VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
 mkdir -p "$HERE/dist"
-OUT=$HERE/dist/SAI-Pen-$VERSION.apk
+OUT=$HERE/dist/SAI-Pen-$VERSION$SUFFIX.apk
 cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
+# every processor asked for is in it, and no other
+abis=$(python3 -I -c 'import sys, zipfile
+print(",".join(sorted({n.split("/")[1] for n in zipfile.ZipFile(sys.argv[1]).namelist() if n.startswith("lib/")})))' "$OUT")
+if [ -n "$abis" ] && [ "$abis" != "$GRADLE_ABI" ]; then echo "  FAIL native libraries for $abis, $GRADLE_ABI expected"; mv "$OUT" "$OUT.bad"; exit 1; fi
 # the same check once more, on what is really shipped
 "$HERE/build.sh" check-apk "$OUT" || { mv "$OUT" "$OUT.has-forbidden"; exit 1; }
 echo "built $OUT ($(du -h "$OUT" | cut -f1))"
