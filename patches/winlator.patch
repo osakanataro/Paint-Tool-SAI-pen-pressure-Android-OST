@@ -2425,62 +2425,86 @@ index 08fbf80..b9728e3 100644
      }
  
 diff --git a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
-index 47f83b7..3f3b243 100644
+index 47f83b7..8acb493 100644
 --- a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
 +++ b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
-@@ -35,8 +35,11 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+@@ -35,8 +35,6 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
      public void start() {
          synchronized (lock) {
              stop();
 -            extractBox64File();
 -            copyDefaultBox64RCFile();
-+            /* SAI Pen: no Box64 on x86_64, Wine is the processor's own code */
-+            if (!com.winlator.saipen.Arch.X86_64) {
-+                extractBox64File();
-+                copyDefaultBox64RCFile();
-+            }
              pid = execGuestProgram();
          }
      }
-@@ -88,7 +91,7 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+@@ -88,7 +86,18 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
          File rootDir = rootFS.getRootDir();
  
          EnvVars envVars = new EnvVars();
 -        addBox64EnvVars(envVars);
-+        if (!com.winlator.saipen.Arch.X86_64) addBox64EnvVars(envVars);
++        /* SAI Pen: how the guest program starts is decided here, once.
++         * arm64: through Box64, as in Winlator. x86_64: Wine is the
++         * processor's own code and starts directly (wineDirectly). */
++        EnvVars fixedEnvVars = new EnvVars();
++        String command;
++        if (com.winlator.saipen.Arch.X86_64) command = wineDirectly(rootDir, rootFS, fixedEnvVars);
++        else {
++            extractBox64File();
++            copyDefaultBox64RCFile();
++            addBox64EnvVars(envVars);
++            command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
++        }
          LocaleHelper.setEnvVars(envVars);
  
          envVars.put("HOME", rootDir+RootFS.HOME_PATH);
-@@ -106,6 +109,29 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+@@ -101,12 +110,12 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+         envVars.put("ANDROID_SYSVSHM_SERVER", rootDir+UnixSocketConfig.SYSVSHM_SERVER_PATH);
+ 
+         if (this.envVars != null) envVars.putAll(this.envVars);
++        /* after the caller's: these it may not change */
++        envVars.putAll(fixedEnvVars);
+ 
+         File shmDir = new File(rootDir, "/tmp/shm");
          if (!shmDir.isDirectory()) shmDir.mkdirs();
  
-         String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
-+        if (com.winlator.saipen.Arch.X86_64) {
-+            /* SAI Pen: the x86_64 libraries look for the X socket and their
-+             * temporary files in files/x.tmp (a path as long as the one they
-+             * were built with): a link to the rootfs's tmp. For an Android
-+             * user other than the first, Relocate gives the rootfs's
-+             * programs and libraries this user's paths instead */
-+            File tmpLink = new File(rootDir.getParentFile(), "x.tmp");
-+            try {
-+                if (!tmpLink.exists()) android.system.Os.symlink(rootDir+"/tmp", tmpLink.getPath());
-+            }
-+            catch (Exception e) {
-+                android.util.Log.e("SaiPen", "x.tmp link", e);
-+            }
-+            com.winlator.saipen.Relocate.run(rootDir);
-+            /* SAI Pen: two things Android forbids an app's programs that
-+             * Wine does on x86_64; x86_64/preload.c says what and how this
-+             * library gets around them */
-+            envVars.put("LD_PRELOAD", environment.getContext().getApplicationInfo().nativeLibraryDir+"/libsaipen-preload.so");
-+            /* Wine's preloader is one program with no libraries, so nothing
-+             * can be preloaded into it: Wine starts without it */
-+            envVars.put("WINELOADERNOEXEC", "1");
-+            command = rootDir+rootFS.getWinePath()+"/bin/"+guestExecutable;
-+        }
- 
+-        String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
+-
          return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
              synchronized (lock) {
+                 pid = -1;
+@@ -115,6 +124,32 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+         });
+     }
+ 
++    /** SAI Pen, x86_64: what Wine needs to start without Box64. The command;
++     *  into envVars what the caller's variables may not change. */
++    private String wineDirectly(File rootDir, RootFS rootFS, EnvVars envVars) {
++        /* the x86_64 libraries look for the X socket and their
++         * temporary files in files/x.tmp (a path as long as the one they
++         * were built with): a link to the rootfs's tmp. For an Android
++         * user other than the first, Relocate gives the rootfs's
++         * programs and libraries this user's paths instead */
++        File tmpLink = new File(rootDir.getParentFile(), "x.tmp");
++        try {
++            if (!tmpLink.exists()) android.system.Os.symlink(rootDir+"/tmp", tmpLink.getPath());
++        }
++        catch (Exception e) {
++            android.util.Log.e("SaiPen", "x.tmp link", e);
++        }
++        com.winlator.saipen.Relocate.run(rootDir);
++        /* two things Android forbids an app's programs that
++         * Wine does on x86_64; x86_64/preload.c says what and how this
++         * library gets around them */
++        envVars.put("LD_PRELOAD", environment.getContext().getApplicationInfo().nativeLibraryDir+"/libsaipen-preload.so");
++        /* Wine's preloader is one program with no libraries, so nothing
++         * can be preloaded into it: Wine starts without it */
++        envVars.put("WINELOADERNOEXEC", "1");
++        return rootDir+rootFS.getWinePath()+"/bin/"+guestExecutable;
++    }
++
+     private void extractBox64File() {
+         Context context = environment.getContext();
+         SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
 diff --git a/app/src/main/java/com/winlator/xserver/Drawable.java b/app/src/main/java/com/winlator/xserver/Drawable.java
 index 2680054..f59c1b5 100644
 --- a/app/src/main/java/com/winlator/xserver/Drawable.java
