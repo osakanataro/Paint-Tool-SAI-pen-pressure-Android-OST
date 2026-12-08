@@ -2580,7 +2580,7 @@ index 47f83b7..d7a706c 100644
          Context context = environment.getContext();
          SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
 diff --git a/app/src/main/java/com/winlator/xserver/Drawable.java b/app/src/main/java/com/winlator/xserver/Drawable.java
-index 2680054..f59c1b5 100644
+index 2680054..3292165 100644
 --- a/app/src/main/java/com/winlator/xserver/Drawable.java
 +++ b/app/src/main/java/com/winlator/xserver/Drawable.java
 @@ -20,6 +20,8 @@ public class Drawable extends XResource {
@@ -2656,7 +2656,7 @@ index 2680054..f59c1b5 100644
      }
  
      public void drawLines(int color, int lineWidth, short... points) {
-@@ -178,20 +186,35 @@ public class Drawable extends XResource {
+@@ -178,26 +186,58 @@ public class Drawable extends XResource {
          y1 = Mathf.clamp(y1, 0, height-lineWidth);
  
          drawLine((short)x0, (short)y0, (short)x1, (short)y1, color, (short)lineWidth, this.getStride(), this.data);
@@ -2694,6 +2694,45 @@ index 2680054..f59c1b5 100644
          if (!offscreenStorage || useSharedData) {
              texture.setNeedsUpdate(true);
              if (onDrawListener != null) onDrawListener.run();
+         }
+     }
+ 
++    /** SAI Pen: the shared memory this drawable shows is about to be unmapped
++     *  (the last ShmDetach): from here on it shows a copy of its own, until
++     *  the program puts an image from another segment. Without this the GL
++     *  thread's next upload read memory that was gone. */
++    public void takeOver(ByteBuffer shared) {
++        synchronized (renderLock) {
++            if (data != shared || shared == null) return;
++            ByteBuffer own = ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.LITTLE_ENDIAN);
++            ByteBuffer from = shared.duplicate();
++            from.rewind();
++            from.limit(Math.min(from.capacity(), own.capacity()));
++            own.put(from);
++            own.rewind();
++            data = own;
++        }
++    }
++
+     public boolean isUseSharedData() {
+         return useSharedData;
+     }
+diff --git a/app/src/main/java/com/winlator/xserver/DrawableManager.java b/app/src/main/java/com/winlator/xserver/DrawableManager.java
+index 7b162c8..326cf10 100644
+--- a/app/src/main/java/com/winlator/xserver/DrawableManager.java
++++ b/app/src/main/java/com/winlator/xserver/DrawableManager.java
+@@ -30,6 +30,11 @@ public class DrawableManager extends XResourceManager implements XResourceManage
+         return drawable;
+     }
+ 
++    /** SAI Pen: every drawable that shows this shared memory keeps a copy instead */
++    public void takeOver(java.nio.ByteBuffer shared) {
++        for (int i = 0; i < drawables.size(); i++) drawables.valueAt(i).takeOver(shared);
++    }
++
+     public void removeDrawable(int id) {
+         Drawable drawable = drawables.get(id);
+ 
 diff --git a/app/src/main/java/com/winlator/xserver/Keyboard.java b/app/src/main/java/com/winlator/xserver/Keyboard.java
 index 3039610..a90ee53 100644
 --- a/app/src/main/java/com/winlator/xserver/Keyboard.java
@@ -2750,11 +2789,57 @@ index 3039610..a90ee53 100644
              }
          }
          else if (action == KeyEvent.ACTION_MULTIPLE) {
+diff --git a/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java b/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java
+index cbd5d51..31185af 100644
+--- a/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java
++++ b/app/src/main/java/com/winlator/xserver/SHMSegmentManager.java
+@@ -28,6 +28,17 @@ public class SHMSegmentManager {
+         }
+     }
+ 
++    /** SAI Pen: true if detaching this one unmaps the memory: no other
++     *  attach of the X server holds the same mapping */
++    public boolean isLastHolder(int xid) {
++        ByteBuffer data = shmSegments.get(xid);
++        if (data == null) return false;
++        for (int i = 0; i < shmSegments.size(); i++) {
++            if (shmSegments.keyAt(i) != xid && shmSegments.valueAt(i) == data) return false;
++        }
++        return true;
++    }
++
+     public ByteBuffer getData(int xid) {
+         return shmSegments.get(xid);
+     }
 diff --git a/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java b/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java
-index 45617d2..1534e35 100644
+index 45617d2..3adf36a 100644
 --- a/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java
 +++ b/app/src/main/java/com/winlator/xserver/extensions/MITSHMExtension.java
-@@ -107,7 +107,9 @@ public class MITSHMExtension extends Extension {
+@@ -68,11 +68,22 @@ public class MITSHMExtension extends Extension {
+         int xid = inputStream.readInt();
+         int shmid = inputStream.readInt();
+         inputStream.skip(4);
++        letGo(xid);   /* SAI Pen: an id attached again is detached first */
+         xServer.getSHMSegmentManager().attach(xid, shmid);
+     }
+ 
++    /* SAI Pen: a window that shows the segment itself (isUseSharedData) holds
++     * its mapping without being counted as an attach. Before the last detach
++     * unmaps it, such windows take a copy. Needs the drawable manager's lock. */
++    private void letGo(int xid) {
++        com.winlator.xserver.SHMSegmentManager segments = xServer.getSHMSegmentManager();
++        if (segments.isLastHolder(xid)) xServer.drawableManager.takeOver(segments.getData(xid));
++    }
++
+     private void detach(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
+-        xServer.getSHMSegmentManager().detach(inputStream.readInt());
++        int xid = inputStream.readInt();
++        letGo(xid);
++        xServer.getSHMSegmentManager().detach(xid);
+     }
+ 
+     private void putImage(XClient client, XInputStream inputStream, XOutputStream outputStream) throws IOException, XRequestError {
+@@ -107,7 +118,9 @@ public class MITSHMExtension extends Extension {
          if (drawable.isUseSharedData()) {
              synchronized (drawable.renderLock) {
                  if (drawable.getData() != data) drawable.setData(data);
@@ -2765,6 +2850,21 @@ index 45617d2..1534e35 100644
              }
          }
          else drawable.drawImage(srcX, srcY, dstX, dstY, srcWidth, srcHeight, depth, data, totalWidth, totalHeight);
+@@ -133,12 +146,12 @@ public class MITSHMExtension extends Extension {
+                 queryVersion(client, inputStream, outputStream);
+                 break;
+             case ClientOpcodes.ATTACH :
+-                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER)) {
++                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER, XServer.Lockable.DRAWABLE_MANAGER)) {
+                     attach(client, inputStream, outputStream);
+                 }
+                 break;
+             case ClientOpcodes.DETACH :
+-                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER)) {
++                try (XLock lock = xServer.lock(XServer.Lockable.SHMSEGMENT_MANAGER, XServer.Lockable.DRAWABLE_MANAGER)) {
+                     detach(client, inputStream, outputStream);
+                 }
+                 break;
 diff --git a/app/src/main/res/layout/container_detail_fragment.xml b/app/src/main/res/layout/container_detail_fragment.xml
 index bd67ab5..e293f83 100644
 --- a/app/src/main/res/layout/container_detail_fragment.xml

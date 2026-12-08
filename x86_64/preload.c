@@ -519,11 +519,12 @@ void *shmat(int id, const void *addr, int flags) {
         if (flags & SHM_REMAP) {
             /* it took the place of what was attached there: those are
              * remembered only as far as they still reach */
-            char *from = p, *to = from + size;
+            /* in whole pages, as the kernel mapped them */
+            char *from = p, *to = from + ((size + 4095UL) & ~4095UL);
             for (int i = 0; i < SEGMENTS; i++) {
                 char *a = attached[i].addr;
                 if (i == slot || !a || a == RESERVED) continue;
-                char *b = a + attached[i].size;
+                char *b = a + ((attached[i].size + 4095UL) & ~4095UL);
                 if (b <= from || a >= to) continue;
                 if (a < from) attached[i].size = (size_t)(from - a);
                 else if (b > to) { attached[i].addr = to; attached[i].size = (size_t)(b - to); }
