@@ -1412,20 +1412,23 @@ index 0940581..888c6ad 100644
          sessionActive.set(false);
          isSessionInBackground = false;
 diff --git a/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java b/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
-index 8295591..68fe47f 100644
+index 8295591..7fba8d7 100644
 --- a/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
 +++ b/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
-@@ -18,6 +18,9 @@ public class SysVSharedMemory {
+@@ -18,6 +18,12 @@ public class SysVSharedMemory {
          private int fd;
          private long size;
          private ByteBuffer data;
 +        /* SAI Pen: the program removed it (IPC_RMID) while the X server
 +         * still has it mapped: kept until the X server detaches */
 +        private boolean deleted;
++        /* SAI Pen: how many attaches hold the one mapping: it goes with
++         * the last detach, not with the first */
++        private int attached;
      }
  
      public int getFd(int shmid) {
-@@ -50,14 +53,25 @@ public class SysVSharedMemory {
+@@ -50,14 +56,25 @@ public class SysVSharedMemory {
                      XConnectorEpoll.closeFd(shmemory.fd);
                      shmemory.fd = -1;
                  }
@@ -1453,16 +1456,25 @@ index 8295591..68fe47f 100644
          }
      }
  
-@@ -65,7 +79,7 @@ public class SysVSharedMemory {
+@@ -65,7 +82,11 @@ public class SysVSharedMemory {
          synchronized (shmemories) {
              SHMemory shmemory = shmemories.get(shmid);
              if (shmemory != null) {
 -                if (shmemory.data == null) shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
-+                if (shmemory.data == null && !shmemory.deleted) shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
++                if (shmemory.data == null && !shmemory.deleted) {
++                    shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
++                    shmemory.attached = 0;
++                }
++                if (shmemory.data != null) shmemory.attached++;
                  return shmemory.data;
              }
              else return null;
-@@ -81,6 +95,7 @@ public class SysVSharedMemory {
+@@ -77,10 +98,12 @@ public class SysVSharedMemory {
+             for (int i = 0; i < shmemories.size(); i++) {
+                 SHMemory shmemory = shmemories.valueAt(i);
+                 if (shmemory.data == data) {
++                    if (shmemory.data != null && --shmemory.attached > 0) break;
+                     if (shmemory.data != null) {
                          unmapSHMSegment(shmemory.data, shmemory.size);
                          shmemory.data = null;
                      }

@@ -126,7 +126,7 @@ static void protect_as(const struct stretch *was, int n) {
  * or running those pages meanwhile. So the copy is made and protected
  * elsewhere and then moved over them in one step (mremap): at no time do they
  * hold anything but their bytes. When it cannot be done the pages are as they
- * were, mapping and protection: Wine is told no and goes on believing what it
+ * were, bytes and protection: Wine is told no and goes on believing what it
  * believed. If what they were cannot be told, nothing is touched. */
 static int make_anonymous(void *addr, size_t len, int prot) {
     struct stretch was[64];
@@ -142,6 +142,18 @@ static int make_anonymous(void *addr, size_t len, int prot) {
     memcpy((void *)copy, addr, len);
     if (raw(SYS_mprotect, copy, (long)len, prot, 0, 0, 0) < 0
         || raw(SYS_mremap, copy, (long)len, (long)len, MREMAP_MAYMOVE | MREMAP_FIXED, (long)addr, 0) != (long)addr) {
+        /* a move that fails late has already cleared the place it was to
+         * go to (the kernel unmaps the destination first): then the pages
+         * are put back from the copy, as they were but for the file behind
+         * them. If even that cannot be done the copy is kept: it is all
+         * that is left of them. */
+        struct stretch still[64];
+        if (protection_now((unsigned long)addr, (unsigned long)addr + len, still, 64) < 0) {
+            long back = raw(SYS_mmap, (long)addr, (long)len, PROT_READ | PROT_WRITE,
+                            MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+            if (back != (long)addr) return -1;
+            memcpy(addr, (void *)copy, len);
+        }
         raw(SYS_munmap, copy, (long)len, 0, 0, 0, 0);
         protect_as(was, n);
         return -1;
@@ -504,6 +516,20 @@ void *shmat(int id, const void *addr, int flags) {
     pthread_mutex_lock(&shm_lock);
     if (p == MAP_FAILED) attached[slot].addr = NULL;
     else {
+        if (flags & SHM_REMAP) {
+            /* it took the place of what was attached there: those are
+             * remembered only as far as they still reach */
+            char *from = p, *to = from + size;
+            for (int i = 0; i < SEGMENTS; i++) {
+                char *a = attached[i].addr;
+                if (i == slot || !a || a == RESERVED) continue;
+                char *b = a + attached[i].size;
+                if (b <= from || a >= to) continue;
+                if (a < from) attached[i].size = (size_t)(from - a);
+                else if (b > to) { attached[i].addr = to; attached[i].size = (size_t)(b - to); }
+                else attached[i].addr = NULL;
+            }
+        }
         attached[slot].addr = p;
         attached[slot].size = size;
         attached[slot].id = id;
