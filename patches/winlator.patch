@@ -1,8 +1,8 @@
 diff --git a/app/build.gradle b/app/build.gradle
-index 5a2f248..ae58933 100644
+index 5a2f248..376e1c6 100644
 --- a/app/build.gradle
 +++ b/app/build.gradle
-@@ -5,14 +5,45 @@ android {
+@@ -5,14 +5,56 @@ android {
      compileSdk 35
  
      defaultConfig {
@@ -17,6 +17,17 @@ index 5a2f248..ae58933 100644
 -        versionName "11.2"
 +        versionCode 74
 +        versionName "0.7.0"
++    }
++
++    /* SAI Pen: the app's name, when the file BRANDING gives it another one
++     * than the texts write (build.sh, tools/app_name.py). Resources of a
++     * build type go over those of main, so no text is rewritten. */
++    def nameRes = project.findProperty('saipenNameRes')
++    if (nameRes && file(nameRes).isDirectory()) {
++        sourceSets {
++            debug.res.srcDirs += nameRes
++            release.res.srcDirs += nameRes
++        }
 +    }
 +
 +    /* SAI Pen: the release key lives outside the repository (build.sh says
@@ -51,7 +62,7 @@ index 5a2f248..ae58933 100644
          debug {
              minifyEnabled true
              proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-@@ -27,6 +58,15 @@ android {
+@@ -27,6 +69,15 @@ android {
          checkReleaseBuilds false
      }
  
