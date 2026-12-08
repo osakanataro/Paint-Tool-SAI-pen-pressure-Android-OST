@@ -14,12 +14,11 @@
 #                              programs SAI does not use)
 #
 # Which processors the APK is for: SAIPEN_ABI
-#   arm64-v8a (default)  tablets and phones; dist/SAI-Pen-VERSION.apk
+#   arm64-v8a (default)  tablets and phones; dist/<prefix>VERSION-arm64.apk
 #   x86_64               x86_64 Android (Googlebook OS, Android-x86);
-#                        dist/SAI-Pen-VERSION-x86_64.apk
-#   universal            both in one APK; dist/SAI-Pen-VERSION-universal.apk
-# The two with x86_64 carry -OST in their version, and SAIPEN_RELEASE after
-# it if given (0.7.0-OST.202612081): they are not the original's builds.
+#                        dist/<prefix>VERSION-x86_64.apk
+#   universal            both in one APK; dist/<prefix>VERSION.apk
+# None of them is the original's build; the file BRANDING names them.
 # The x86_64 part (x86_64/preload.c says what it is) also needs: an x86_64
 # Linux host with cc (libsaipen-preload.so is glibc code, the NDK builds none),
 # patchelf ($PATCHELF or in PATH), curl, and the Termux packages of
@@ -43,23 +42,32 @@ PATCH=$HERE/patches/winlator.patch
 MODE=${1:-all}
 ABI=${SAIPEN_ABI:-arm64-v8a}
 case "$ABI" in
-  arm64-v8a) GRADLE_ABI=arm64-v8a; SUFFIX= ;;
+  arm64-v8a) GRADLE_ABI=arm64-v8a; SUFFIX=-arm64 ;;
   x86_64)    GRADLE_ABI=x86_64; SUFFIX=-x86_64 ;;
-  universal) GRADLE_ABI=arm64-v8a,x86_64; SUFFIX=-universal ;;
+  universal) GRADLE_ABI=arm64-v8a,x86_64; SUFFIX= ;;
   *) echo "SAIPEN_ABI=$ABI: arm64-v8a, x86_64 or universal"; exit 1 ;;
 esac
-# A build with the x86_64 part is not the original SAI Pen and says so in its
-# version: 0.7.0-OST, and 0.7.0-OST.202612081 with SAIPEN_RELEASE=202612081.
-# The app's first screen, Android's settings and bug reports all show it.
-VSUFFIX=
-if [ "$ABI" != arm64-v8a ]; then
-  VSUFFIX=-OST
-  case "${SAIPEN_RELEASE:-}" in
-    "") ;;
-    *[!A-Za-z0-9._]*) echo "SAIPEN_RELEASE=$SAIPEN_RELEASE: letters, digits, . and _ only"; exit 1 ;;
-    *) VSUFFIX=$VSUFFIX.$SAIPEN_RELEASE ;;
-  esac
-fi
+# Every build made here is a changed version, not the original, and says so.
+# What it calls itself is in the file BRANDING and nowhere else:
+# - its name, on the launcher and wherever its texts name it (name), put in
+#   place of the original's (original_name) by tools/make_ost_res.py at each
+#   build. The original's credit (credit) is kept apart and never changed;
+# - its version: the original's with version_suffix, and SAIPEN_RELEASE after
+#   it if given (0.7.0-OST.202612081). The app's first screen, Android's
+#   settings and bug reports all show it;
+# - its file: file_prefix, the original's version, SAIPEN_RELEASE, and -arm64
+#   or -x86_64 for one processor alone (dist/SAI-Pen-OST-0.7.0.202612081.apk).
+brand() { sed -n "s/^$1=//p" "$HERE/BRANDING" | head -1; }
+VSUFFIX=$(brand version_suffix)
+FILEPRE=$(brand file_prefix)
+[ -n "$VSUFFIX" ] && [ -n "$FILEPRE" ] || { echo "BRANDING: version_suffix and file_prefix are needed"; exit 1; }
+OSTRES=$WORK/ost-res
+case "${SAIPEN_RELEASE:-}" in
+  "") FILEPOST= ;;
+  *[!A-Za-z0-9._]*) echo "SAIPEN_RELEASE=$SAIPEN_RELEASE: letters, digits, . and _ only"; exit 1 ;;
+  *) VSUFFIX=$VSUFFIX.$SAIPEN_RELEASE; FILEPOST=.$SAIPEN_RELEASE ;;
+esac
+FILEPOST=$FILEPOST$SUFFIX
 
 URL=$(sed -n 's/^url=//p' "$HERE/UPSTREAM")
 COMMIT=$(sed -n 's/^commit=//p' "$HERE/UPSTREAM")
@@ -195,6 +203,9 @@ rsync -a "$HERE/src/main/java/" "$APP/main/java/"
 # our translations (values-ru, values-ja, values-zh-rCN) are built too: tools/strings-preview.py
 # shows what each one has
 rsync -a "$HERE/src/main/res/" "$APP/main/res/"
+# the app's name in its texts: over the original's, not in place of them
+rm -rf "$OSTRES"
+python3 -I "$HERE/tools/make_ost_res.py" "$HERE/BRANDING" "$APP/main/res" "$OSTRES"
 mkdir -p "$APP/test/java" "$APP/test/resources" "$APP/main/assets/saipen"
 rsync -a "$HERE/src/test/java/" "$APP/test/java/"
 cp "$HERE/tests/fixtures/android-pen-wire.txt" "$HERE/tests/fixtures/sai2-thumb.sai2" "$APP/test/resources/"
@@ -342,7 +353,7 @@ no_forbidden "$APP/main/assets"
 cd "$TREE"
 if [ "$NO_TESTS" != 1 ]; then
 echo "== JVM unit tests =="
-./gradlew --no-daemon -q testDebugUnitTest -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX"
+./gradlew --no-daemon -q testDebugUnitTest -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX" -PsaipenOstRes="$OSTRES"
 echo "  ok   JVM unit tests (report: $TREE/app/build/reports/tests/testDebugUnitTest/index.html)"
 else
   echo "== tests SKIPPED (SAIPEN_NO_TESTS=1) =="
@@ -352,10 +363,10 @@ fi
 if [ "$MODE" = release ]; then
   echo "== release APK =="
   [ -f "$RELEASE_KEY" ] || { echo "  FAIL no release key at $RELEASE_KEY"; exit 1; }
-  ./gradlew --no-daemon -q assembleRelease -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX"
-  VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)$VSUFFIX
+  ./gradlew --no-daemon -q assembleRelease -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX" -PsaipenOstRes="$OSTRES"
+  VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
   mkdir -p "$HERE/dist/release"
-  OUT=$HERE/dist/release/SAI-Pen-$VERSION$SUFFIX.apk
+  OUT=$HERE/dist/release/$FILEPRE$VERSION$FILEPOST.apk
   cp app/build/outputs/apk/release/app-release.apk "$OUT"
   BT=$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)
   # signed with our key, and only with it
@@ -377,10 +388,10 @@ if [ "$MODE" = release ]; then
 fi
 
 echo "== APK =="
-./gradlew --no-daemon -q assembleDebug -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX"
-VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)$VSUFFIX
+./gradlew --no-daemon -q assembleDebug -PsaipenAbi="$GRADLE_ABI" -PsaipenVersionSuffix="$VSUFFIX" -PsaipenOstRes="$OSTRES"
+VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
 mkdir -p "$HERE/dist"
-OUT=$HERE/dist/SAI-Pen-$VERSION$SUFFIX.apk
+OUT=$HERE/dist/$FILEPRE$VERSION$FILEPOST.apk
 cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
 # every processor asked for is in it, and no other
 abis=$(python3 -I -c 'import sys, zipfile
