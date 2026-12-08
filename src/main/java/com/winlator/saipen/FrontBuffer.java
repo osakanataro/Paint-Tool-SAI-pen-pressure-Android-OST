@@ -128,9 +128,14 @@ public final class FrontBuffer {
             mutableConfig = c != null;
             if (c == null) c = pick(egl, display, EGL10.EGL_WINDOW_BIT);
             /* some EGL drivers (the Android emulator's) have no config
-             * without depth: any RGBA 8888 one then, as Winlator's chooser took */
-            if (c == null) c = pickAny(egl, display, true);
-            if (c == null) c = pickAny(egl, display, false);
+             * without depth: any RGBA 8888 one then, as Winlator's chooser took,
+             * and again one that can be single buffered first */
+            if (c == null && wanted != Mode.STANDARD) {
+                c = pickAny(egl, display, EGL10.EGL_WINDOW_BIT | EGL_MUTABLE_RENDER_BUFFER_BIT_KHR, true);
+                mutableConfig = c != null;
+            }
+            if (c == null) c = pickAny(egl, display, EGL10.EGL_WINDOW_BIT, true);
+            if (c == null) c = pickAny(egl, display, EGL10.EGL_WINDOW_BIT, false);
             if (c == null) throw new IllegalArgumentException("no RGBA 8888 config");
             return c;
         };
@@ -159,10 +164,10 @@ public final class FrontBuffer {
     }
 
     /** es3: only a config the app's ES3 context can use; without, whatever the driver lists first. */
-    private static EGLConfig pickAny(EGL10 egl, javax.microedition.khronos.egl.EGLDisplay display, boolean es3) {
+    private static EGLConfig pickAny(EGL10 egl, javax.microedition.khronos.egl.EGLDisplay display, int surfaceType, boolean es3) {
         int[] attribs = {
             EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_ALPHA_SIZE, 8,
-            EGL10.EGL_SURFACE_TYPE, EGL10.EGL_WINDOW_BIT,
+            EGL10.EGL_SURFACE_TYPE, surfaceType,
             es3 ? EGL10.EGL_RENDERABLE_TYPE : EGL10.EGL_NONE, EGL_OPENGL_ES3_BIT_KHR,
             EGL10.EGL_NONE
         };

@@ -68,22 +68,79 @@
 
 static long raw(long n, long a, long b, long c, long d, long e, long f);
 
+/* What protection the pages a..b have now, from /proc/self/maps: one entry
+ * for each stretch with its own. The count, or -1 when it cannot be told
+ * (the file cannot be read, a gap in a..b, more stretches than max). */
+struct stretch { unsigned long from, to; int prot; };
+
+static int protection_now(unsigned long a, unsigned long b, struct stretch *out, int max) {
+    long fd = raw(SYS_openat, AT_FDCWD, (long)"/proc/self/maps", O_RDONLY | O_CLOEXEC, 0, 0, 0);
+    if (fd < 0) return -1;
+    char buf[4096];
+    unsigned long from = 0, to = 0, covered = a;
+    int n = 0, field = 0, at = 0, prot = 0, done = 0;
+    while (!done) {
+        long r = raw(SYS_read, fd, (long)buf, sizeof buf, 0, 0, 0);
+        if (r == -EINTR) continue;
+        if (r <= 0) break;
+        for (long i = 0; i < r && !done; i++) {
+            char c = buf[i];
+            int hex = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1;
+            if (c == '\n') {
+                /* the file is in address order */
+                if (from >= b) done = 1;
+                else if (to > a) {
+                    if (from > covered || n == max) { n = -1; done = 1; }
+                    else {
+                        out[n].from = from > a ? from : a;
+                        out[n].to = to < b ? to : b;
+                        out[n].prot = prot;
+                        covered = out[n].to;
+                        n++;
+                    }
+                }
+                from = to = 0; field = at = prot = 0;
+            }
+            else if (field == 0) { if (hex >= 0) from = from << 4 | (unsigned long)hex; else field = 1; }
+            else if (field == 1) { if (hex >= 0) to = to << 4 | (unsigned long)hex; else field = 2; }
+            else if (field == 2) {
+                if (at == 0 && c == 'r') prot |= PROT_READ;
+                if (at == 1 && c == 'w') prot |= PROT_WRITE;
+                if (at == 2 && c == 'x') prot |= PROT_EXEC;
+                if (++at == 4) field = 3;
+            }
+        }
+    }
+    raw(SYS_close, fd, 0, 0, 0, 0, 0);
+    return n > 0 && covered >= b ? n : -1;
+}
+
+static void protect_as(const struct stretch *was, int n) {
+    for (int i = 0; i < n; i++)
+        raw(SYS_mprotect, (long)was[i].from, (long)(was[i].to - was[i].from), was[i].prot, 0, 0, 0);
+}
+
 /* The pages addr..addr+len become anonymous memory with the same bytes, and
  * get the protection asked for. Wine asks for whole pages of one view that
- * it has mapped itself, with its own lock held. */
+ * it has mapped itself, with its own lock held. When it cannot be done the
+ * pages are protected as they were: Wine is told no and goes on believing
+ * what it believed, so a page that was read only must not come back writable.
+ * If what they were cannot be told, nothing is touched. */
 static int make_anonymous(void *addr, size_t len, int prot) {
+    struct stretch was[64];
+    int n = protection_now((unsigned long)addr, (unsigned long)addr + len, was, 64);
+    if (n < 0) return -1;
     if (raw(SYS_mprotect, (long)addr, (long)len, PROT_READ, 0, 0, 0) < 0) return -1;
     long copy = raw(SYS_mmap, 0, (long)len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (copy < 0 && copy > -4096) {
-        /* as it was: the caller is told no and goes on writing there */
-        raw(SYS_mprotect, (long)addr, (long)len, PROT_READ | PROT_WRITE, 0, 0, 0);
+        protect_as(was, n);
         return -1;
     }
     memcpy((void *)copy, addr, len);
     long p = raw(SYS_mmap, (long)addr, (long)len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
     if (p != (long)addr) {
         raw(SYS_munmap, copy, (long)len, 0, 0, 0, 0);
-        raw(SYS_mprotect, (long)addr, (long)len, PROT_READ | PROT_WRITE, 0, 0, 0);
+        protect_as(was, n);
         return -1;
     }
     memcpy(addr, (void *)copy, len);
