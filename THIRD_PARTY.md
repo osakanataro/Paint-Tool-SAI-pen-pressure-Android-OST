@@ -76,6 +76,12 @@ published). Versions are read from the files themselves.
 | DMZ cursor theme (`usr/share/icons/dmz`) | | CC BY-SA 3.0, Novell, Inc. | Novell's DMZ theme, packaged as `dmz-cursor-theme` in Linux distributions |
 | SONiVOX EAS GM wavetable (sound font) | | Apache-2.0 | Android Open Source Project |
 
+FreeType is used under the FreeType License, which asks that this be said where the software
+is documented: portions of this software are copyright © 2024 and © 2026 The FreeType Project
+(<https://freetype.org>). All rights reserved. (The years are those of the two versions in
+the APK: 2.13.3 in Winlator's rootfs, told by its file name `libfreetype.so.6.20.2`, and
+2.14.3 in the x86_64 overlay.)
+
 ## x86_64 only: the Linux libraries under Wine (`saipen/x86_64/rootfs-overlay.tzst`)
 
 Only in an APK built with `SAIPEN_ABI=x86_64` or `universal`. On an x86_64 device the arm64
@@ -96,7 +102,7 @@ those recipes name; the licence texts are in `LICENSES.txt`.
 | GCC runtime (`libgcc_s`, `libstdc++`, `libatomic`) | 14.2.1, commit `a8ee522c5923` | GPL-3.0 or later with the GCC Runtime Library Exception | <https://gcc.gnu.org> |
 | ALSA library | 1.2.16.1 | LGPL-2.1 or later | <https://www.alsa-project.org> |
 | libxcrypt | 4.5.2 | LGPL-2.1 or later | <https://github.com/besser82/libxcrypt> |
-| FreeType | 2.14.3 | FreeType License or GPL-2.0 | <https://freetype.org> |
+| FreeType | 2.14.3 | FreeType License (offered under it or GPL-2.0; taken under the former) | <https://freetype.org> |
 | Fontconfig | 2.18.3 | MIT-style (HPND) | <https://www.freedesktop.org/wiki/Software/fontconfig/> |
 | libpng | 1.6.58 | libpng-2.0 | <http://www.libpng.org/pub/png/libpng.html> |
 | zlib | 1.3.2 | Zlib | <https://zlib.net> |

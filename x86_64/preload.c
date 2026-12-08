@@ -122,14 +122,17 @@ static void protect_as(const struct stretch *was, int n) {
 
 /* The pages addr..addr+len become anonymous memory with the same bytes, and
  * get the protection asked for. Wine asks for whole pages of one view that
- * it has mapped itself, with its own lock held. When it cannot be done the
- * pages are protected as they were: Wine is told no and goes on believing
- * what it believed, so a page that was read only must not come back writable.
- * If what they were cannot be told, nothing is touched. */
+ * it has mapped itself, with its own lock held; other threads may be reading
+ * or running those pages meanwhile. So the copy is made and protected
+ * elsewhere and then moved over them in one step (mremap): at no time do they
+ * hold anything but their bytes. When it cannot be done the pages are as they
+ * were, mapping and protection: Wine is told no and goes on believing what it
+ * believed. If what they were cannot be told, nothing is touched. */
 static int make_anonymous(void *addr, size_t len, int prot) {
     struct stretch was[64];
     int n = protection_now((unsigned long)addr, (unsigned long)addr + len, was, 64);
     if (n < 0) return -1;
+    /* readable for the copy, and no write may be lost between copy and move */
     if (raw(SYS_mprotect, (long)addr, (long)len, PROT_READ, 0, 0, 0) < 0) return -1;
     long copy = raw(SYS_mmap, 0, (long)len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (copy < 0 && copy > -4096) {
@@ -137,15 +140,13 @@ static int make_anonymous(void *addr, size_t len, int prot) {
         return -1;
     }
     memcpy((void *)copy, addr, len);
-    long p = raw(SYS_mmap, (long)addr, (long)len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
-    if (p != (long)addr) {
+    if (raw(SYS_mprotect, copy, (long)len, prot, 0, 0, 0) < 0
+        || raw(SYS_mremap, copy, (long)len, (long)len, MREMAP_MAYMOVE | MREMAP_FIXED, (long)addr, 0) != (long)addr) {
         raw(SYS_munmap, copy, (long)len, 0, 0, 0, 0);
         protect_as(was, n);
         return -1;
     }
-    memcpy(addr, (void *)copy, len);
-    raw(SYS_munmap, copy, (long)len, 0, 0, 0, 0);
-    return raw(SYS_mprotect, (long)addr, (long)len, prot, 0, 0, 0) < 0 ? -1 : 0;
+    return 0;
 }
 
 int mprotect(void *addr, size_t len, int prot) {
@@ -231,7 +232,11 @@ static long old_call(long nr, long a, long b, long c, long d, long e, int *known
             struct timeval *tv = (struct timeval *)e;
             struct timespec ts, *p = NULL;
             if (tv) { ts.tv_sec = tv->tv_sec; ts.tv_nsec = tv->tv_usec * 1000L; p = &ts; }
-            return sc6(SYS_pselect6, a, b, c, d, (long)p, 0);
+            long r = sc6(SYS_pselect6, a, b, c, d, (long)p, 0);
+            /* select leaves the time not waited in the caller's timeout; the
+             * kernel has put it into ts, as it does for this call itself */
+            if (tv) { tv->tv_sec = ts.tv_sec; tv->tv_usec = ts.tv_nsec / 1000L; }
+            return r;
         }
         case SYS_time: {
             struct timespec ts;
@@ -444,30 +449,67 @@ static size_t shm_size(int id, int fd) {
     return fstat(fd, &st) == 0 && st.st_size > 0 ? (size_t)st.st_size : 0;
 }
 
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0x100000
+#endif
+#define RESERVED ((void *)-1)   /* a place in attached[] taken before the mapping is made */
+
 void *shmat(int id, const void *addr, int flags) {
-    int sock = shm_connect();
-    if (sock < 0) return (void *)-1;
-    unsigned char ok;
-    int fd = -1;
-    if (shm_send(sock, REQ_GET_FD, (unsigned int)id) < 0 || shm_receive(sock, &ok, 1, &fd) < 0) fd = -1;
-    close(sock);
-    if (fd < 0) { errno = EINVAL; return (void *)-1; }
-    size_t size = shm_size(id, fd);
-    if (!size) { close(fd); errno = EINVAL; return (void *)-1; }
-    void *p = mmap((void *)addr, size, (flags & SHM_RDONLY) ? PROT_READ : PROT_READ | PROT_WRITE,
-                   MAP_SHARED | (addr ? MAP_FIXED : 0), fd, 0);
-    int e = errno;
-    close(fd);
-    if (p == MAP_FAILED) { errno = e; return (void *)-1; }
+    int fixed = 0;
+    if (addr) {
+        /* as System V: a place given must be a page's start (or is rounded
+         * down to one), and takes over what is mapped there only if asked */
+        if ((unsigned long)addr & 4095UL) {
+            if (!(flags & SHM_RND)) { errno = EINVAL; return (void *)-1; }
+            addr = (const void *)((unsigned long)addr & ~4095UL);
+        }
+        fixed = (flags & SHM_REMAP) ? MAP_FIXED : MAP_FIXED_NOREPLACE;
+    }
+    /* a place to remember it by first: one that is not remembered could
+     * never be detached */
+    int slot = -1;
     pthread_mutex_lock(&shm_lock);
-    for (int i = 0; i < SEGMENTS; i++) {
+    for (int i = 0; i < SEGMENTS && slot < 0; i++) {
         if (attached[i].addr) continue;
-        attached[i].addr = p;
-        attached[i].size = size;
-        attached[i].id = id;
-        break;
+        attached[i].addr = RESERVED;
+        attached[i].id = -1;
+        slot = i;
     }
     pthread_mutex_unlock(&shm_lock);
+    if (slot < 0) { errno = ENOMEM; return (void *)-1; }
+
+    int e = EINVAL, fd = -1;
+    void *p = MAP_FAILED;
+    size_t size = 0;
+    int sock = shm_connect();
+    if (sock >= 0) {
+        unsigned char ok;
+        if (shm_send(sock, REQ_GET_FD, (unsigned int)id) < 0 || shm_receive(sock, &ok, 1, &fd) < 0) fd = -1;
+        close(sock);
+    }
+    else e = errno;
+    if (fd >= 0) {
+        size = shm_size(id, fd);
+        if (size) {
+            p = mmap((void *)addr, size, (flags & SHM_RDONLY) ? PROT_READ : PROT_READ | PROT_WRITE, MAP_SHARED | fixed, fd, 0);
+            if (p == MAP_FAILED) e = errno == EEXIST ? EINVAL : errno;
+            else if (addr && p != addr) {
+                /* a kernel that does not know MAP_FIXED_NOREPLACE put it elsewhere */
+                munmap(p, size);
+                p = MAP_FAILED;
+            }
+        }
+        close(fd);
+    }
+    pthread_mutex_lock(&shm_lock);
+    if (p == MAP_FAILED) attached[slot].addr = NULL;
+    else {
+        attached[slot].addr = p;
+        attached[slot].size = size;
+        attached[slot].id = id;
+    }
+    pthread_mutex_unlock(&shm_lock);
+    if (p == MAP_FAILED) { errno = e; return (void *)-1; }
     return p;
 }
 
@@ -475,7 +517,7 @@ int shmdt(const void *addr) {
     size_t size = 0;
     pthread_mutex_lock(&shm_lock);
     for (int i = 0; i < SEGMENTS; i++) {
-        if (attached[i].addr != addr || !addr) continue;
+        if (attached[i].addr != addr || !addr || addr == RESERVED) continue;
         size = attached[i].size;
         attached[i].addr = NULL;
         break;
@@ -504,7 +546,7 @@ int shmctl(int id, int cmd, struct shmid_ds *buf) {
         pthread_mutex_lock(&shm_lock);
         for (int i = 0; i < SEGMENTS; i++) {
             if (known[i].size && known[i].id == id) buf->shm_segsz = known[i].size;
-            if (attached[i].addr && attached[i].id == id) { buf->shm_nattch++; buf->shm_segsz = attached[i].size; }
+            if (attached[i].addr && attached[i].addr != RESERVED && attached[i].id == id) { buf->shm_nattch++; buf->shm_segsz = attached[i].size; }
         }
         pthread_mutex_unlock(&shm_lock);
         buf->shm_perm.mode = 0600;

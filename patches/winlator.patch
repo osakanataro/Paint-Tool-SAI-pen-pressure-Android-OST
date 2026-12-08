@@ -1411,6 +1411,65 @@ index 0940581..888c6ad 100644
  
          sessionActive.set(false);
          isSessionInBackground = false;
+diff --git a/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java b/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
+index 8295591..68fe47f 100644
+--- a/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
++++ b/app/src/main/java/com/winlator/sysvshm/SysVSharedMemory.java
+@@ -18,6 +18,9 @@ public class SysVSharedMemory {
+         private int fd;
+         private long size;
+         private ByteBuffer data;
++        /* SAI Pen: the program removed it (IPC_RMID) while the X server
++         * still has it mapped: kept until the X server detaches */
++        private boolean deleted;
+     }
+ 
+     public int getFd(int shmid) {
+@@ -50,14 +53,25 @@ public class SysVSharedMemory {
+                     XConnectorEpoll.closeFd(shmemory.fd);
+                     shmemory.fd = -1;
+                 }
+-                shmemories.remove(shmid);
++                /* SAI Pen: Wine removes a segment right after the X server
++                 * attached it, as System V allows: the mapping lives on until
++                 * the last detach. Winlator forgot the segment here, so
++                 * detach() never found it and the mapping stayed for good,
++                 * one for every image Wine made. No descriptor any more, so
++                 * nobody new can attach; detach() unmaps and forgets it. */
++                if (shmemory.data != null) shmemory.deleted = true;
++                else shmemories.remove(shmid);
+             }
+         }
+     }
+ 
+     public void deleteAll() {
+         synchronized (shmemories) {
+-            for (int i = shmemories.size() - 1; i >= 0; i--) delete(shmemories.keyAt(i));
++            for (int i = shmemories.size() - 1; i >= 0; i--) {
++                int shmid = shmemories.keyAt(i);
++                delete(shmid);
++                shmemories.remove(shmid);
++            }
+         }
+     }
+ 
+@@ -65,7 +79,7 @@ public class SysVSharedMemory {
+         synchronized (shmemories) {
+             SHMemory shmemory = shmemories.get(shmid);
+             if (shmemory != null) {
+-                if (shmemory.data == null) shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
++                if (shmemory.data == null && !shmemory.deleted) shmemory.data = mapSHMSegment(shmemory.fd, shmemory.size, 0, true);
+                 return shmemory.data;
+             }
+             else return null;
+@@ -81,6 +95,7 @@ public class SysVSharedMemory {
+                         unmapSHMSegment(shmemory.data, shmemory.size);
+                         shmemory.data = null;
+                     }
++                    if (shmemory.deleted) shmemories.removeAt(i);
+                     break;
+                 }
+             }
 diff --git a/app/src/main/java/com/winlator/widget/TouchpadView.java b/app/src/main/java/com/winlator/widget/TouchpadView.java
 index 89dd3fe..c4d76ea 100644
 --- a/app/src/main/java/com/winlator/widget/TouchpadView.java
@@ -2425,7 +2484,7 @@ index 08fbf80..b9728e3 100644
      }
  
 diff --git a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
-index 47f83b7..8acb493 100644
+index 47f83b7..d7a706c 100644
 --- a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
 +++ b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
 @@ -35,8 +35,6 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
@@ -2472,7 +2531,7 @@ index 47f83b7..8acb493 100644
          return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
              synchronized (lock) {
                  pid = -1;
-@@ -115,6 +124,32 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+@@ -115,6 +124,35 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
          });
      }
  
@@ -2499,6 +2558,9 @@ index 47f83b7..8acb493 100644
 +        /* Wine's preloader is one program with no libraries, so nothing
 +         * can be preloaded into it: Wine starts without it */
 +        envVars.put("WINELOADERNOEXEC", "1");
++        /* "wine ..." is the selected Wine's; a whole path (WineInstaller asking
++         * an unpacked Wine for its version) is run as it is, as Box64 would */
++        if (guestExecutable.startsWith("/")) return guestExecutable;
 +        return rootDir+rootFS.getWinePath()+"/bin/"+guestExecutable;
 +    }
 +
