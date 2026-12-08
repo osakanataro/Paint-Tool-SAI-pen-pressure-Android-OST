@@ -1,0 +1,28 @@
+# The app's name and the credit, each in one place.
+# build.sh and tools/app_name.py read this file. One "key=value" a line, the
+# value as it is to the end of the line.
+
+# --- the app's name -------------------------------------------------------
+# The name as the app's texts write it today (src/main/res, and Winlator's
+# app_name from the patch). It is only what to look for: leave it as it is
+# for as long as the texts are not rewritten.
+written_as=SAI Pen
+# The name the built app carries: on the launcher, in Android's settings and
+# wherever a text names the app. While it is the same as written_as, the
+# build changes nothing. To rename the app, change this line.
+name=SAI Pen
+# A language may have a name of its own: "name." and the values folder's
+# qualifier, as in
+#name.ja=...
+#name.zh-rCN=...
+
+# --- the credit -----------------------------------------------------------
+# The credit keeps its wording whatever the app is called, although the old
+# name is part of it: it is taken out of every text before the name is
+# replaced and put back after. To reword the credit, change the texts
+# (saipen_credits, saipen_credits_plain) and this line together.
+credit=SAI Pen Pressure by ametrien
+
+# --- the file -------------------------------------------------------------
+# Before the version in the APK's file name: dist/SAI-Pen-0.7.0.apk
+file_prefix=SAI-Pen-

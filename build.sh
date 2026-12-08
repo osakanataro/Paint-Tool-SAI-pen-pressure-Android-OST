@@ -28,6 +28,9 @@ WORK=${SAIPEN_WORK:-$HOME/Documents/sai-android-build}
 PRISTINE=$WORK/winlator-pristine
 TREE=$WORK/winlator-app
 PATCH=$HERE/patches/winlator.patch
+# the APK's file name starts as the file BRANDING says (the app's name is there too)
+FILEPRE=$(sed -n 's/^file_prefix=//p' "$HERE/BRANDING" | head -1)
+[ -n "$FILEPRE" ] || { echo "BRANDING: no file_prefix"; exit 1; }
 MODE=${1:-all}
 
 URL=$(sed -n 's/^url=//p' "$HERE/UPSTREAM")
@@ -117,6 +120,9 @@ echo "== what the archive rewrite leaves out (tests/test_rewrite_tar.py) =="
 out=$(python3 -I "$HERE/tests/test_rewrite_tar.py" 2>&1) || { echo "$out"; exit 1; }
 echo "  ok   $(echo "$out" | /usr/bin/grep -o 'Ran [0-9]* tests*')"
 
+echo "== the app's name and the credit (tests/test_app_name.py) =="
+out=$(python3 -I "$HERE/tests/test_app_name.py" 2>&1) || { echo "$out"; exit 1; }
+echo "  ok   the name is replaced where BRANDING changes it, the credit never"
 echo "== the licence number check itself (tests/test_licence_check.py) =="
 out=$(python3 -I "$HERE/tests/test_licence_check.py" 2>&1) || { echo "$out"; exit 1; }
 echo "  ok   $(echo "$out" | /usr/bin/grep -o 'Ran [0-9]* tests*')"
@@ -164,6 +170,11 @@ rsync -a "$HERE/src/main/java/" "$APP/main/java/"
 # our translations (values-ru, values-ja, values-zh-rCN) are built too: tools/strings-preview.py
 # shows what each one has
 rsync -a "$HERE/src/main/res/" "$APP/main/res/"
+# the app's name, if BRANDING gives it another one than the texts write: as
+# resources that go over the texts, which stay as they are (tools/app_name.py)
+NAMERES=$WORK/app-name-res
+rm -rf "$NAMERES"
+python3 -I "$HERE/tools/app_name.py" "$HERE/BRANDING" "$APP/main/res" "$NAMERES"
 mkdir -p "$APP/test/java" "$APP/test/resources" "$APP/main/assets/saipen"
 rsync -a "$HERE/src/test/java/" "$APP/test/java/"
 cp "$HERE/tests/fixtures/android-pen-wire.txt" "$HERE/tests/fixtures/sai2-thumb.sai2" "$APP/test/resources/"
@@ -271,7 +282,7 @@ no_forbidden "$APP/main/assets"
 cd "$TREE"
 if [ "$NO_TESTS" != 1 ]; then
 echo "== JVM unit tests =="
-./gradlew --no-daemon -q testDebugUnitTest
+./gradlew --no-daemon -q testDebugUnitTest -PsaipenNameRes="$NAMERES"
 echo "  ok   JVM unit tests (report: $TREE/app/build/reports/tests/testDebugUnitTest/index.html)"
 else
   echo "== tests SKIPPED (SAIPEN_NO_TESTS=1) =="
@@ -281,10 +292,10 @@ fi
 if [ "$MODE" = release ]; then
   echo "== release APK =="
   [ -f "$RELEASE_KEY" ] || { echo "  FAIL no release key at $RELEASE_KEY"; exit 1; }
-  ./gradlew --no-daemon -q assembleRelease
+  ./gradlew --no-daemon -q assembleRelease -PsaipenNameRes="$NAMERES"
   VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
   mkdir -p "$HERE/dist/release"
-  OUT=$HERE/dist/release/SAI-Pen-$VERSION.apk
+  OUT=$HERE/dist/release/$FILEPRE$VERSION.apk
   cp app/build/outputs/apk/release/app-release.apk "$OUT"
   BT=$(ls -d "$SDK"/build-tools/*/ | sort -V | tail -1)
   # signed with our key, and only with it
@@ -306,10 +317,10 @@ if [ "$MODE" = release ]; then
 fi
 
 echo "== APK =="
-./gradlew --no-daemon -q assembleDebug
+./gradlew --no-daemon -q assembleDebug -PsaipenNameRes="$NAMERES"
 VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' app/build.gradle | head -1)
 mkdir -p "$HERE/dist"
-OUT=$HERE/dist/SAI-Pen-$VERSION.apk
+OUT=$HERE/dist/$FILEPRE$VERSION.apk
 cp app/build/outputs/apk/debug/app-debug.apk "$OUT"
 # the same check once more, on what is really shipped
 "$HERE/build.sh" check-apk "$OUT" || { mv "$OUT" "$OUT.has-forbidden"; exit 1; }
