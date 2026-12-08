@@ -1,0 +1,30 @@
+# What this changed version calls itself, and what it leaves alone.
+# build.sh and tools/make_ost_res.py read this file; nothing else holds these
+# names. One "key=value" a line, the value as it is to the end of the line.
+
+# --- the app's name -------------------------------------------------------
+# The name the original gives the app in its texts (src/main/res). If the
+# original is renamed, put its new name here and nothing else has to change.
+original_name=SAI Pen
+# The name this version puts in its place, on the launcher, in Android's
+# settings and wherever the app's texts name the app. "name" is for every
+# language without a line of its own; "name.<values qualifier>" for one.
+name=SAI Pen OST
+name.ja=SAI Pen OST版
+name.zh-rCN=SAI Pen OST版
+
+# --- the credit -----------------------------------------------------------
+# The original's credit. It stays as written wherever it stands, even though
+# it may hold the app's name: NOTICE, term (b). If the original changes its
+# wording, put the new wording here.
+credit=SAI Pen Pressure by ametrien
+# The line this version puts before that credit, and the address shown with
+# it: NOTICE, term (c).
+credit_line=SAI Pen OST: a changed version of SAI Pen, not the original
+credit_url=github.com/osakanataro/Paint-Tool-SAI-pen-pressure-Android-OST
+
+# --- the version and the file ---------------------------------------------
+# After the original's version name: 0.7.0-OST, and 0.7.0-OST.<SAIPEN_RELEASE>.
+version_suffix=-OST
+# Before the version in the APK's file name: dist/SAI-Pen-OST-0.7.0.<release>.apk
+file_prefix=SAI-Pen-OST-

@@ -2,6 +2,20 @@
 
 [English](README.md) · [Русский](README.ru.md) · **中文** · [日本語](README.ja.md)
 
+> [!IMPORTANT]
+> **本仓库是“SAI Pen OST版”：ametrien 的
+> [SAI Pen for Android](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) 的修改版。
+> 它不是原版，也不是 ametrien 制作的。**
+>
+> - 修改内容：也能在 x86_64 的 Android 上运行（已在 Surface Pro 7 上的 Googlebook OS 确认）。
+>   APK 名为 `SAI-Pen-OST-<版本>.apk`，版本显示为 `<版本>-OST…`。
+> - 本版本的下载：[本仓库的 Releases](https://github.com/osakanataro/Paint-Tool-SAI-pen-pressure-Android-OST/releases)。
+>   下面的徽章、下载链接和说明都是原项目的，指向原项目。
+> - 请不要把本版本的问题报告给原项目。
+>
+> 压感：基于 ametrien 的 SAI Pen Pressure，为本项目做了修改：
+> <https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix>
+
 [![release](https://img.shields.io/github/v/release/ametrien/Paint-Tool-SAI-pen-pressure-Android?include_prereleases&sort=semver)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/ametrien/Paint-Tool-SAI-pen-pressure-Android/total)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases)
 [![license](https://img.shields.io/badge/license-GPL--3.0%20with%20attribution%20terms-blue)](LICENSE)

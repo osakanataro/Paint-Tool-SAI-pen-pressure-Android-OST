@@ -2,6 +2,20 @@
 
 [English](README.md) · [Русский](README.ru.md) · [中文](README.zh-CN.md) · **日本語**
 
+> [!IMPORTANT]
+> **このリポジトリは「SAI Pen OST版」です。ametrien 氏の
+> [SAI Pen for Android](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) を改変したもので、
+> 元の SAI Pen ではなく、ametrien 氏が作ったものでもありません。**
+>
+> - 変更点：x86_64 の Android でも動くようにしました（Surface Pro 7 上の Googlebook OS で確認）。
+>   APK の名前は `SAI-Pen-OST-<バージョン>.apk`、バージョン表示は `<バージョン>-OST…` です。
+> - この版のダウンロード：[このリポジトリの Releases](https://github.com/osakanataro/Paint-Tool-SAI-pen-pressure-Android-OST/releases)。
+>   以下のバッジ、ダウンロードリンク、手順は元のプロジェクトのもので、元のプロジェクトを指しています。
+> - この版の不具合を、元のプロジェクトに報告しないでください。
+>
+> 筆圧：ametrien 氏の SAI Pen Pressure をもとに、このプロジェクト用に変更したものです：
+> <https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix>
+
 [![release](https://img.shields.io/github/v/release/ametrien/Paint-Tool-SAI-pen-pressure-Android?include_prereleases&sort=semver)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/ametrien/Paint-Tool-SAI-pen-pressure-Android/total)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases)
 [![license](https://img.shields.io/badge/license-GPL--3.0%20with%20attribution%20terms-blue)](LICENSE)
