@@ -101,6 +101,17 @@ public final class PenInput {
         return setting;
     }
 
+    /** Whether to ask Android now for the rest of the stroke unbuffered
+     *  (View.requestUnbufferedDispatch). Android takes the request only with
+     *  an event whose own action is ACTION_DOWN or ACTION_MOVE: a pen that
+     *  lands while a palm rests on the glass comes as ACTION_POINTER_DOWN, and
+     *  asking then does nothing. So: at the first event of the stroke that
+     *  Android will listen to, once per stroke.
+     *  rawAction: MotionEvent.getAction(), not masked. */
+    public static boolean askUnbufferedNow(boolean wanted, boolean askedThisStroke, int rawAction) {
+        return wanted && !askedThisStroke && (rawAction == ACTION_DOWN || rawAction == ACTION_MOVE);
+    }
+
     /** The cursor's interval in ms: what PROP_CURSOR_MS says if it is set (0
      *  too: a move per event), else UNBUFFERED_CURSOR_MS when the events come
      *  unbuffered, else 0. */

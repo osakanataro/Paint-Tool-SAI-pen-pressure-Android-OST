@@ -126,6 +126,18 @@ public class PenInputTest {
     }
 
     @Test
+    public void unbufferedIsAskedForOnceAtTheFirstEventAndroidListensTo() {
+        final int pointerDown = 5 | (1 << 8);   /* ACTION_POINTER_DOWN, second pointer: the pen over a resting palm */
+        assertTrue("the pen alone: at its down", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_DOWN));
+        assertFalse("over a palm the down is a pointer down: Android would not listen",
+                    PenInput.askUnbufferedNow(true, false, pointerDown));
+        assertTrue("then at the first move", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_MOVE));
+        assertFalse("once per stroke", PenInput.askUnbufferedNow(true, true, PenInput.ACTION_MOVE));
+        assertFalse("not at the lift", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_UP));
+        assertFalse("switch off: never", PenInput.askUnbufferedNow(false, false, PenInput.ACTION_DOWN));
+    }
+
+    @Test
     public void theSwitchDecidesUnlessASpeedTestSaysOneOrZero() {
         assertFalse(PenInput.unbuffered(false, ""));
         assertFalse(PenInput.unbuffered(false, null));
