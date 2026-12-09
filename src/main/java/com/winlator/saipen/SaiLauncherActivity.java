@@ -735,6 +735,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.item("Timelapse", BugReport.onOff(prefs.getBoolean(PREF_TIMELAPSE, FirstRun.TIMELAPSE)));
         r.item("Processor meter over SAI", BugReport.onOff(prefs.getBoolean(CpuMeter.PREF_ON, CpuMeter.ON_BY_DEFAULT)));
         r.item("Speed log", BugReport.onOff(prefs.getBoolean(SpeedSession.PREF_SPEED_LOG, FirstRun.SPEED_LOG)));
+        r.item("Pen events unbuffered", BugReport.onOff(prefs.getBoolean(PenInput.PREF_UNBUFFERED, PenInput.UNBUFFERED_BY_DEFAULT)));
         r.item("On-screen keys", BugReport.onOff(prefs.getBoolean(FloatingKeys.PREF_ON, FloatingKeys.ON_BY_DEFAULT)));
         r.item("Gestures changed", String.valueOf(Gestures.changed(Gestures.actions(prefs.getAll()))));
         r.item("Start SAI right away", BugReport.onOff(prefs.getBoolean(PREF_AUTOSTART, FirstRun.AUTOSTART)));
@@ -1554,6 +1555,10 @@ public class SaiLauncherActivity extends AppCompatActivity {
         android.widget.CompoundButton logs = findViewById(R.id.SaiPenSpeedLog);
         logs.setChecked(prefs.getBoolean(SpeedSession.PREF_SPEED_LOG, FirstRun.SPEED_LOG));
         logs.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(SpeedSession.PREF_SPEED_LOG, on).apply());
+        /* the pen's events unbuffered (PenInput.PREF_UNBUFFERED): off unless turned on here */
+        android.widget.CompoundButton penNow = findViewById(R.id.SaiPenPenUnbuffered);
+        penNow.setChecked(prefs.getBoolean(PenInput.PREF_UNBUFFERED, PenInput.UNBUFFERED_BY_DEFAULT));
+        penNow.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(PenInput.PREF_UNBUFFERED, on).apply());
         CpuMeterSettings.build(this, findViewById(R.id.SaiPenCpuMeterBody), prefs, () -> {});
 
         /* SAI's recovery data: cleared only by hand, after two warnings (SaiHistory) */

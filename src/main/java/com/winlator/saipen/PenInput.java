@@ -66,6 +66,55 @@ public final class PenInput {
      */
     public static final String PROP_CURSOR_MS = "debug.saipen.cursor_ms";
 
+    /**
+     * Speed test only, no switch in the app: "1" asks Android for the pen's
+     * samples one by one, as they come from the digitizer, while the pen
+     * touches (View.requestUnbufferedDispatch). Otherwise Android hands them
+     * over once per frame, the ones in between as history, which holds each
+     * back by up to a frame (measured on a Surface Pro 7 at 60 Hz, 2026-12-09:
+     * 8 ms at the median).
+     *
+     * The original left this out because every event was a cursor move, and
+     * every cursor move a trip through the X server, Wine and SAI (see the
+     * class note). So with it the cursor moves at most once per
+     * UNBUFFERED_CURSOR_MS, as PROP_CURSOR_MS does, unless PROP_CURSOR_MS
+     * says otherwise; every sample still goes to the DLL at once.
+     * Read when SAI starts:
+     *     adb shell setprop debug.saipen.unbuffered 1   (0: off, "": as the launcher's switch says)
+     */
+    public static final String PROP_UNBUFFERED = "debug.saipen.unbuffered";
+    /** A cursor move per frame of a 60 Hz display, as with buffered events. */
+    public static final int UNBUFFERED_CURSOR_MS = 16;
+
+    /** The launcher's switch for the same (Speed page), off unless the user
+     *  turns it on. Read when SAI starts. */
+    public static final String PREF_UNBUFFERED = "saipen_pen_unbuffered";
+    public static final boolean UNBUFFERED_BY_DEFAULT = false;
+
+    /** Whether the pen's events come unbuffered: what PROP_UNBUFFERED says
+     *  when it is "1" or "0" (a speed test compares the two without a visit
+     *  to the launcher), else the launcher's switch. */
+    public static boolean unbuffered(boolean setting, String prop) {
+        String v = prop == null ? "" : prop.trim();
+        if ("1".equals(v)) return true;
+        if ("0".equals(v)) return false;
+        return setting;
+    }
+
+    /** The cursor's interval in ms: what PROP_CURSOR_MS says if it is set (0
+     *  too: a move per event), else UNBUFFERED_CURSOR_MS when the events come
+     *  unbuffered, else 0. */
+    public static int cursorIntervalFor(boolean unbuffered, String cursorMs) {
+        String v = cursorMs == null ? "" : cursorMs.trim();
+        if (!v.isEmpty()) {
+            try {
+                return Math.max(0, Math.min(1000, Integer.parseInt(v)));
+            }
+            catch (NumberFormatException e) { /* as if unset */ }
+        }
+        return unbuffered ? UNBUFFERED_CURSOR_MS : 0;
+    }
+
     /** A number property for a speed test: def when unset or not a number, clamped to 0..max. */
     public static int intProperty(String name, int def, int max) {
         String v = systemProperty(name).trim();
@@ -168,7 +217,13 @@ public final class PenInput {
         this.pmax = pmax;
         this.screenW = screenW;
         this.screenH = screenH;
-        setCursorInterval(intProperty(PROP_CURSOR_MS, 0, 1000));
+        setUnbuffered(false);
+    }
+
+    /** Tells whether the events come unbuffered (unbuffered(setting, prop)):
+     *  the cursor's interval follows, see cursorIntervalFor. */
+    public void setUnbuffered(boolean unbuffered) {
+        setCursorInterval(cursorIntervalFor(unbuffered, systemProperty(PROP_CURSOR_MS)));
     }
 
     /** PROP_CURSOR_MS: while touching, at most one cursor move per ms (0: one per event). */

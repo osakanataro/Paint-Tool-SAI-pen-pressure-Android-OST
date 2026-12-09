@@ -207,6 +207,10 @@ public final class SpeedSession {
         s.appCores = AppCores.create(PenInput.systemProperty(AppCores.PROP), new File("/proc/self/task"),
                                      FastCores.find(new File("/sys/devices/system/cpu")), SaiCores::taskset, s::header);
         s.header(speedTests());
+        boolean penSetting = androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
+            .getBoolean(PenInput.PREF_UNBUFFERED, PenInput.UNBUFFERED_BY_DEFAULT);
+        s.header("pen events: " + (PenInput.unbuffered(penSetting, PenInput.systemProperty(PenInput.PROP_UNBUFFERED))
+            ? "unbuffered" : "once per frame") + " (switch " + (penSetting ? "on" : "off") + ")");
         boolean[] started = {false};    /* the state now in the header, changes as notes */
         s.power = PowerWatch.start(activity, text -> {
             if (started[0]) s.log.note(SystemClock.uptimeMillis(), "power: " + text);
@@ -244,7 +248,7 @@ public final class SpeedSession {
     /** The speed-test properties set for this session (adb shell setprop), so a log says what it measured. */
     private static String speedTests() {
         StringBuilder b = new StringBuilder("speed tests:");
-        for (String p : new String[]{PenInput.PROP_CURSOR_MS, PenWire.PROP_KEEPALIVE_MS, AppCores.PROP, DebugEnv.PROP, BusySai.PROP_SHARE}) {
+        for (String p : new String[]{PenInput.PROP_UNBUFFERED, PenInput.PROP_CURSOR_MS, PenWire.PROP_KEEPALIVE_MS, AppCores.PROP, DebugEnv.PROP, BusySai.PROP_SHARE}) {
             String v = PenInput.systemProperty(p).trim();
             if (!v.isEmpty()) b.append(' ').append(p).append('=').append(v);
         }
