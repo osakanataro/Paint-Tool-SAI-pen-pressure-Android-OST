@@ -380,8 +380,9 @@ public final class PenInput {
         /* SAI Pen OST (review of the 0.7.1 merge): the pen that left the
          * glass AND its range while the click still waits. Said once the
          * click and its lift are out (finishStart); dropped here, the sender
-         * went on repeating "a pen is here" packets with no pen. */
-        if (starting && startLifted && action == ACTION_HOVER_EXIT) startLeftRange = true;
+         * went on repeating "a pen is here" packets with no pen. A pen that
+         * comes back into range before the wait is over has not left. */
+        if (starting && startLifted) startLeftRange = action == ACTION_HOVER_EXIT;
         if (heldButton != 0 || starting) return;
         switch (action) {
             case ACTION_HOVER_ENTER:
