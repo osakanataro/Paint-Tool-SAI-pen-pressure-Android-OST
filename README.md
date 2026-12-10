@@ -1,6 +1,4 @@
-# Pen: PaintTool SAI on Android, with S Pen pressure
-
-**English** · [Русский](README.ru.md) · [中文](README.zh-CN.md) · [日本語](README.ja.md)
+# SAI を Winlater使ってAndroid上で動かすツール OST版
 
 > [!IMPORTANT]
 > **This repository is "Pen OST" (Pen OST版): a changed version of
@@ -15,6 +13,29 @@
 >
 > Pen pressure: based on SAI Pen Pressure by ametrien, changed for this project:
 > <https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix>
+
+
+このソフトは ametrien による [SAI Pen for Android](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android)の改造版です。ARM系プロセッサを使ったAndroidタブレットでしか動かなかったものを、Intel系プロセッサを使ったGooglebook OS(Android OSベース)でも動くようにしました。
+
+ソフトウェアの機能としては、Windows向けの[ペイントツールSAI](https://www.systemax.jp/ja/sai/devdept.html)をSAIのプログラム本体を変更することなく、Android上で動かすためのものです。(SAIのプログラムを解析し、再構成したものではありません。)
+
+具体的には、SteamDeckで動くゲームをAndroid上で動かすためのソフト [Winlater](https://github.com/brunodev85/winlator) を元に、筆圧対応ペンに関するWinTAB APIやTablet APIなど絵を描くソフトウェアが利用する機能に特化して機能強化しているものとなります。
+
+Winlater自体は、内部でWindows APIを翻訳するための[Wine](https://www.winehq.org/)、ARMプラットフォームでx86系命令を動かすための[BOX86/BOX64](https://github.com/ptitSeb)などを利用しています。
+
+OST版の作者は、Surface Pro 7に、[Googlebook OS(Android 17ベース)を移植したもの](https://github.com/osakanataro/gbrunch)で動作検証をしています。つまりWACOMペンだけではなく、MPPペン(Microsoft Pen Protocol)でも動作しています。
+
+SAIプログラム本体とライセンスは公式より入手してください。
+
+
+開発はclaude codeを使用し、コードレビューに code rabbitを利用しています。
+
+----
+----
+
+# Pen: PaintTool SAI on Android, with S Pen pressure
+
+**English** · [Русский](README.ru.md) · [中文](README.zh-CN.md) · [日本語](README.ja.md)
 
 [![release](https://img.shields.io/github/v/release/ametrien/Paint-Tool-SAI-pen-pressure-Android?include_prereleases&sort=semver)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/ametrien/Paint-Tool-SAI-pen-pressure-Android/total)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases)
