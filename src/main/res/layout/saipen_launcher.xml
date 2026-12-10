@@ -1360,6 +1360,21 @@
                                     android:text="@string/saipen_speed_log"
                                     android:textColor="?attr/colorPrimaryText" />
 
+                                <!-- the pen's events as they come, not once per frame (PenInput.PREF_UNBUFFERED) -->
+                                <Switch
+                                    android:id="@+id/SaiPenPenUnbuffered"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:minHeight="44dp"
+                                    android:text="@string/saipen_pen_unbuffered"
+                                    android:textColor="?attr/colorPrimaryText" />
+
+                                <TextView
+                                    style="@style/SaiPenNote"
+                                    android:layout_marginTop="0dp"
+                                    android:text="@string/saipen_pen_unbuffered_note" />
+
                             </LinearLayout>
 
                         </LinearLayout>

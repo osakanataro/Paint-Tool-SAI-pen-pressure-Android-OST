@@ -95,6 +95,8 @@
     <string name="saipen_palm_big">Ignore large touches, like the side of a hand</string>
     <string name="saipen_palm_pen_near_warn">This one can get in the way of two-finger gestures (zoom, move, rotate): while the pen is near, fingers are not noticed at all. Turn it on only if the other two did not help.</string>
     <string name="saipen_speed_log">Keep speed logs, to compare the choices</string>
+    <string name="saipen_pen_unbuffered">Take pen input at once</string>
+    <string name="saipen_pen_unbuffered_note">Cuts a few milliseconds from the lag while a line is being drawn. On some devices it makes SAI heavier. Takes effect the next time SAI starts.</string>
     <string name="saipen_buffer">Screen drawing</string>
     <string name="saipen_buffer_warn">Front buffer is noticeably faster, but artifacts can appear: usually when dragging and dropping, scrolling or resizing, not so much while drawing. If they bother you, choose Standard.</string>
     <string name="saipen_buffer_front">Front buffer</string>

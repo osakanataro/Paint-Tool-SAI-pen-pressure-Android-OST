@@ -93,6 +93,8 @@
     <string name="saipen_palm_big">手の側面のような大きなタッチを無視</string>
     <string name="saipen_palm_pen_near_warn">これは2本指のジェスチャー（拡大縮小、移動、回転）の邪魔になることがあります。ペンが近くにある間は指をまったく認識しません。他の2つで効果がなかった場合だけオンにしてください。</string>
     <string name="saipen_speed_log">速度ログを記録して、選択肢を比較する</string>
+    <string name="saipen_pen_unbuffered">ペン入力をすぐに受け取る</string>
+    <string name="saipen_pen_unbuffered_note">線を引いている最中の遅れが数ミリ秒短くなります。端末によっては重くなることがあります。次に SAI を起動したときから有効です。</string>
     <string name="saipen_buffer">画面への描画</string>
     <string name="saipen_buffer_warn">フロントバッファはかなり速くなりますが、表示の乱れが出ることがあります。主にドラッグ＆ドロップ、スクロール、サイズ変更のときで、描画中はあまり出ません。気になる場合は「標準」を選んでください。</string>
     <string name="saipen_buffer_front">フロントバッファ</string>

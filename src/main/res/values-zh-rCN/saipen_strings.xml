@@ -93,6 +93,8 @@
     <string name="saipen_palm_big">忽略大面积触摸，比如手的侧面</string>
     <string name="saipen_palm_pen_near_warn">这一项可能会妨碍双指手势（缩放、移动、旋转）：笔靠近时，完全不会识别手指。只有在其他两项都没用时才开启它。</string>
     <string name="saipen_speed_log">保存速度日志，以便比较各个选项</string>
+    <string name="saipen_pen_unbuffered">立即接收笔的输入</string>
+    <string name="saipen_pen_unbuffered_note">画线过程中的延迟会缩短几毫秒。在部分设备上可能会变卡。下次启动 SAI 时生效。</string>
     <string name="saipen_buffer">屏幕绘制</string>
     <string name="saipen_buffer_warn">前缓冲明显更快，但可能出现画面瑕疵：通常是在拖放、滚动或调整大小时，绘画时较少。如果介意，请选择“标准”。</string>
     <string name="saipen_buffer_front">前缓冲</string>

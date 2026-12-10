@@ -109,6 +109,66 @@ public class PenInputTest {
     }
 
     @Test
+    public void unbufferedSamplesAllReachTheDllAndTheCursorMovesOncePerFrame() {
+        /* PROP_UNBUFFERED: an event per sample, 4 ms apart as a 240 Hz
+         * digitizer sends them. THE TRAP is the original's: a cursor move per
+         * event. Every sample to the DLL, the cursor once per 16 ms. */
+        pen.setCursorInterval(PenInput.cursorIntervalFor(true, ""));
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(0, 0, 0.5f, 0)));
+        for (int i = 1; i <= 16; i++) {
+            pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(i * 10, 0, 0.5f, i * 4_000L)));
+        }
+        assertEquals(17, rec.only("sample 2048").size());
+        assertEquals("down, then every fourth sample",
+                     Arrays.asList("move 0 0", "move 20 0", "move 40 0", "move 60 0", "move 80 0"), rec.only("move"));
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(170, 0, 0.5f, 68_000L)));
+        assertEquals("the cursor is under the tip at lift", "move 85 0", rec.only("move").get(5));
+    }
+
+    @Test
+    public void unbufferedIsAskedForOnceAtTheFirstEventAndroidListensTo() {
+        final int pointerDown = 5 | (1 << 8);   /* ACTION_POINTER_DOWN, second pointer: the pen over a resting palm */
+        assertTrue("the pen alone: at its down", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_DOWN));
+        assertFalse("over a palm the down is a pointer down: Android would not listen",
+                    PenInput.askUnbufferedNow(true, false, pointerDown));
+        assertTrue("then at the first move", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_MOVE));
+        assertFalse("once per stroke", PenInput.askUnbufferedNow(true, true, PenInput.ACTION_MOVE));
+        assertFalse("not at the lift", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_UP));
+        assertFalse("switch off: never", PenInput.askUnbufferedNow(false, false, PenInput.ACTION_DOWN));
+    }
+
+    @Test
+    public void theSwitchDecidesUnlessASpeedTestSaysOneOrZero() {
+        assertFalse(PenInput.unbuffered(false, ""));
+        assertFalse(PenInput.unbuffered(false, null));
+        assertTrue(PenInput.unbuffered(true, ""));
+        assertTrue("a speed test turns it on", PenInput.unbuffered(false, " 1 "));
+        assertFalse("and off", PenInput.unbuffered(true, "0"));
+        assertTrue("anything else: the switch", PenInput.unbuffered(true, "yes"));
+        assertFalse(PenInput.UNBUFFERED_BY_DEFAULT);
+    }
+
+    @Test
+    public void theCursorFollowsWhatThePenIsToldAboutItsEvents() {
+        pen.setUnbuffered(true);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(0, 0, 0.5f, 0)));
+        for (int i = 1; i <= 8; i++) pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(i * 10, 0, 0.5f, i * 4_000L)));
+        assertEquals(Arrays.asList("move 0 0", "move 20 0", "move 40 0"), rec.only("move"));
+        assertEquals(9, rec.only("sample 2048").size());
+    }
+
+    @Test
+    public void theCursorIntervalIsWhatTheTestAsksForElseAFrameWhenUnbuffered() {
+        assertEquals(0, PenInput.cursorIntervalFor(false, ""));
+        assertEquals(0, PenInput.cursorIntervalFor(false, null));
+        assertEquals(PenInput.UNBUFFERED_CURSOR_MS, PenInput.cursorIntervalFor(true, ""));
+        assertEquals(33, PenInput.cursorIntervalFor(true, " 33 "));
+        assertEquals("0 is a choice: a move per event", 0, PenInput.cursorIntervalFor(true, "0"));
+        assertEquals(1000, PenInput.cursorIntervalFor(false, "5000"));
+        assertEquals("not a number: as if unset", PenInput.UNBUFFERED_CURSOR_MS, PenInput.cursorIntervalFor(true, "x"));
+    }
+
+    @Test
     public void noCursorIntervalByDefault() {
         pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(0, 0, 0.5f, 0)));
         for (int i = 1; i <= 6; i++) {
