@@ -245,6 +245,7 @@ public final class PenInput {
     private final long[] waitUs = new long[START_CAP];
     private int waitN = 0;
     private boolean startLifted = false;
+    private boolean startLeftRange = false;   /* SAI Pen OST: see onHover() */
     private long startLiftUs;
     private final Runnable startNow = this::finishStart;
 
@@ -302,6 +303,16 @@ public final class PenInput {
 
     public boolean isTouching() {
         return heldButton != 0 || starting;
+    }
+
+    /** SAI Pen OST (review of the 0.7.1 merge): is the pen on the glass, for
+     *  those who time the stroke (the speed log, the front buffer, the
+     *  drawing time). isTouching() stays true while a click waits, also
+     *  after a tap shorter than the wait has left the glass, and nobody is
+     *  told when that click and its lift go out later: the stroke never
+     *  ended for them, and the pause up to the next one counted as drawing. */
+    public boolean isOnGlass() {
+        return heldButton != 0 || (starting && !startLifted);
     }
 
     /**
@@ -366,6 +377,11 @@ public final class PenInput {
     /** A hover event of the pen (it is near the glass, not touching). */
     public void onHover(int action, Event e) {
         if (ignoreHover) return;
+        /* SAI Pen OST (review of the 0.7.1 merge): the pen that left the
+         * glass AND its range while the click still waits. Said once the
+         * click and its lift are out (finishStart); dropped here, the sender
+         * went on repeating "a pen is here" packets with no pen. */
+        if (starting && startLifted && action == ACTION_HOVER_EXIT) startLeftRange = true;
         if (heldButton != 0 || starting) return;
         switch (action) {
             case ACTION_HOVER_ENTER:
@@ -432,6 +448,7 @@ public final class PenInput {
             startUs = e.timeUs(pos);
             waitN = 0;
             startLifted = false;
+            startLeftRange = false;
             scheduler.schedule(startNow, wait);
             return;
         }
@@ -513,6 +530,12 @@ public final class PenInput {
         if (startLifted) {
             startLifted = false;
             lift(startLiftUs);
+            if (startLeftRange) {   /* SAI Pen OST: as ACTION_HOVER_EXIT in onHover() */
+                startLeftRange = false;
+                hoverSide = false;
+                hoverSecond = false;
+                sink.setInRange(false);
+            }
         }
     }
 

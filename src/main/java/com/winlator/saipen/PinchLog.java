@@ -74,6 +74,7 @@ public final class PinchLog {
     private final List<long[]> frameTimes = new ArrayList<>();   /* start, end */
     private final java.util.Map<Long, Long> glassAt = new java.util.HashMap<>();   /* frame start -> shown */
     private final long createdAt;
+    private int owedBefore;   /* SAI Pen OST: see begin() */
 
     public PinchLog(Out out) {
         this(out, 0);
@@ -87,6 +88,12 @@ public final class PinchLog {
 
     /** Two fingers started moving together. */
     public synchronized void begin(long now) {
+        /* SAI Pen OST (review of the 0.7.1 merge): zoom steps the gesture
+         * before still owes SAI wait in ZoomPacer and go out with this
+         * gesture's first send. They are not this gesture's: zoomSent()
+         * leaves them out, or this line said "sent" more than "wanted" and
+         * never came to an end by itself. */
+        owedBefore = open ? wanted - sent : 0;
         if (open) finish("the next gesture began");
         open = true;
         fingersDown = true;
@@ -160,6 +167,11 @@ public final class PinchLog {
     /** Zoom steps went to SAI. */
     public synchronized void zoomSent(long now, int steps) {
         if (!open) return;
+        if (owedBefore != 0) {
+            steps -= owedBefore;
+            owedBefore = 0;
+            if (steps == 0) return;   /* all of it was the gesture's before */
+        }
         sent += steps;
         sends++;
         lastSentAt = now;

@@ -60,9 +60,26 @@ public final class PinchLogs {
             probe.sampleClocks();   /* also drops samples left from before */
             probe.words(null, null);
             if (clocks != null) clocks.cancel(false);
-            clocks = probeThread.scheduleWithFixedDelay(probe::sampleClocks, CLOCK_EVERY_MS, CLOCK_EVERY_MS,
+            clocks = probeThread.scheduleWithFixedDelay(PinchLogs::sampleWhileOpen, CLOCK_EVERY_MS, CLOCK_EVERY_MS,
                 java.util.concurrent.TimeUnit.MILLISECONDS);
         });
+    }
+
+    /** SAI Pen OST (review of the 0.7.1 merge): the clocks are sampled only
+     *  while the gesture's log is open. A gesture that ends without a line
+     *  (two fingers that never decided: a two-finger tap) never came to
+     *  probeWords(), and the cpufreq files were read every 10 ms from then
+     *  on, also after SAI's screen was gone. On the probe's thread. */
+    private static void sampleWhileOpen() {
+        PinchLog p = current;
+        if (p == null || !p.isOpen()) {
+            if (clocks != null) {
+                clocks.cancel(false);
+                clocks = null;
+            }
+            return;
+        }
+        probe.sampleClocks();
     }
 
     /** The app's garbage collections so far: count, ms, blocking count, blocking ms. */
@@ -120,7 +137,10 @@ public final class PinchLogs {
             String first = head;
             String line = now + " " + text;
             writer.execute(() -> {
-                List<String> lines = lines(file);
+                /* SAI Pen OST (review of the 0.7.1 merge): `file` is the file
+                 * itself; lines() takes the folder and looked for the file
+                 * inside the file, so every write began from nothing */
+                List<String> lines = read(file);
                 if (first != null) lines = PinchLog.appended(lines, first, PinchLog.MAX_LINES);
                 lines = PinchLog.appended(lines, line, PinchLog.MAX_LINES);
                 try {

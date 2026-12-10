@@ -52,6 +52,26 @@ public class PinchProbeTest {
         assertEquals("samples cleared", "", p.words(null, null));
     }
 
+    // SAI Pen OST: from the review of the 0.7.1 merge
+    @Test
+    public void theWaitIsComparedThreadByThread() throws IOException {
+        File proc = tmp.newFolder("proc"), freq = tmp.newFolder("cpufreq");
+        write(new File(proc, "4242/comm"), "sai2.exe\n");
+        write(new File(proc, "4242/stat"), stat(3, 100, 50));
+        write(new File(proc, "4242/status"), "Name:\tsai2.exe\nVmRSS:\t  819200 kB\nVmSwap:\t   0 kB\n");
+        File x = new File(proc, "4242/task/4242/schedstat"), y = new File(proc, "4242/task/4243/schedstat");
+        write(x, "1000 100000000 10\n");
+        write(y, "1000 1000000000 10\n");
+        PinchProbe p = new PinchProbe(proc, freq, "sai2.exe");
+        PinchProbe.Snapshot a = p.snapshot();
+        /* one thread waited 40 ms more, the other ended, a new one waited 5 ms */
+        write(x, "1000 140000000 10\n");
+        assertTrue(y.delete() && y.getParentFile().delete());
+        write(new File(proc, "4242/task/4250/schedstat"), "1000 5000000 10\n");
+        String w = p.words(a, p.snapshot());
+        assertTrue(w, w.contains("45 ms waiting for a core (2 threads, 1 ended: their wait is not counted)"));
+    }
+
     @Test
     public void noSaiNoSnapshot() throws IOException {
         PinchProbe p = new PinchProbe(tmp.newFolder("proc"), tmp.newFolder("cpufreq"), "sai2.exe");

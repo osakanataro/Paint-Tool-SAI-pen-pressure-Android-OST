@@ -26,6 +26,9 @@ public final class PinchProbe {
     public static final class Snapshot {
         final long cpuTicks, waitNanos, majorFaults, rssKb, swapKb;
         final int threads;
+        /** SAI Pen OST (review of the 0.7.1 merge): each thread's wait by its
+         *  id, so that two looks compare the same threads; null: unknown. */
+        java.util.Map<String, Long> waitByThread;
 
         Snapshot(long cpuTicks, long waitNanos, long majorFaults, long rssKb, long swapKb, int threads) {
             this.cpuTicks = cpuTicks;
@@ -69,6 +72,7 @@ public final class PinchProbe {
         if (st == null) return null;
         long wait = 0;
         int threads = 0;
+        java.util.Map<String, Long> byThread = new java.util.HashMap<>();
         File[] tasks = new File(p, "task").listFiles();
         if (tasks != null) {
             for (File t : tasks) {
@@ -76,12 +80,20 @@ public final class PinchProbe {
                 if (ss == null) continue;
                 String[] f = ss.trim().split("\\s+");
                 if (f.length >= 2) {
-                    try { wait += Long.parseLong(f[1]); threads++; } catch (NumberFormatException ignored) {}
+                    try {
+                        long w = Long.parseLong(f[1]);
+                        wait += w;
+                        threads++;
+                        byThread.put(t.getName(), w);
+                    }
+                    catch (NumberFormatException ignored) {}
                 }
             }
         }
         String status = read(new File(p, "status"));
-        return new Snapshot(st[0], wait, st[1], statusKb(status, "VmRSS:"), statusKb(status, "VmSwap:"), threads);
+        Snapshot s = new Snapshot(st[0], wait, st[1], statusKb(status, "VmRSS:"), statusKb(status, "VmSwap:"), threads);
+        s.waitByThread = byThread;
+        return s;
     }
 
     /** Every core group's clock now (call every few ms during a gesture). */
@@ -103,8 +115,8 @@ public final class PinchProbe {
         StringBuilder w = new StringBuilder();
         if (a != null && b != null) {
             w.append("; SAI: ").append((b.cpuTicks - a.cpuTicks) * 1000 / TICKS_PER_SECOND).append(" ms processor, ")
-             .append(Math.max(0, b.waitNanos - a.waitNanos) / 1_000_000).append(" ms waiting for a core (")
-             .append(b.threads).append(" threads), ")
+             .append(waited(a, b) / 1_000_000).append(" ms waiting for a core (")
+             .append(b.threads).append(" threads").append(endedWords(a, b)).append("), ")
              .append(b.majorFaults - a.majorFaults).append(" major faults, ")
              .append(b.rssKb >> 10).append(" MB (swap ").append(b.swapKb >> 10).append(" MB)");
         }
@@ -120,6 +132,29 @@ public final class PinchProbe {
         }
         if (c.length() > 0) w.append("; clocks MHz ").append(c);
         return w.toString();
+    }
+
+    /** SAI Pen OST (review of the 0.7.1 merge): how long SAI's threads
+     *  waited for a core from `a` to `b`, thread by thread. The sums of two
+     *  looks cannot be compared when a thread ended in between: its wait
+     *  leaves the second sum, and the difference fell to 0 although the
+     *  others waited. A thread new in `b` waited all of its time in between. */
+    static long waited(Snapshot a, Snapshot b) {
+        if (a.waitByThread == null || b.waitByThread == null) return Math.max(0, b.waitNanos - a.waitNanos);
+        long sum = 0;
+        for (java.util.Map.Entry<String, Long> e : b.waitByThread.entrySet()) {
+            Long before = a.waitByThread.get(e.getKey());
+            sum += Math.max(0, e.getValue() - (before != null ? before : 0));
+        }
+        return sum;
+    }
+
+    /** ", 2 ended: their wait is not counted" when threads of `a` are gone in `b`. */
+    static String endedWords(Snapshot a, Snapshot b) {
+        if (a.waitByThread == null || b.waitByThread == null) return "";
+        int ended = 0;
+        for (String id : a.waitByThread.keySet()) if (!b.waitByThread.containsKey(id)) ended++;
+        return ended == 0 ? "" : ", " + ended + " ended: their wait is not counted";
     }
 
     /** utime+stime and majflt from a /proc/<pid>/stat line. */

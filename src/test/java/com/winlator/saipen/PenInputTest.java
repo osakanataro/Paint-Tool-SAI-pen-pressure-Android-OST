@@ -626,4 +626,53 @@ public class PenInputTest {
         later.fire();
         assertEquals(Arrays.asList("press 3"), rec.only("press"));
     }
+
+    // --- SAI Pen OST: from the review of the 0.7.1 merge ---
+
+    @Test
+    public void aTapShorterThanTheWaitIsOffTheGlassAtItsLift() {
+        Later later = waiting(40);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        assertTrue(pen.isOnGlass());
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
+        assertTrue("the click still waits", pen.isTouching());
+        assertFalse("but the stroke is over for those who time it", pen.isOnGlass());
+        later.fire();
+        assertFalse(pen.isOnGlass());
+    }
+
+    @Test
+    public void onTheGlassAsLongAsTheStrokeGoesOnAfterTheWait() {
+        Later later = waiting(20);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        later.fire();
+        assertTrue(pen.isOnGlass());
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 50)));
+        assertFalse(pen.isOnGlass());
+    }
+
+    @Test
+    public void thePenThatLeftItsRangeDuringTheWaitIsSaidOnceTheClickIsOut() {
+        Later later = waiting(80);
+        hoverAt(200, 100, 5);
+        assertEquals(Boolean.TRUE, rec.inRange);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
+        pen.onHover(PenInput.ACTION_HOVER_EXIT, ev(false, pt(200, 100, 0f, 30)));
+        assertEquals("not before the click and its lift", Boolean.TRUE, rec.inRange);
+        later.fire();
+        assertEquals(Arrays.asList("press 1"), rec.only("press"));
+        assertEquals(Arrays.asList("release 1"), rec.only("release"));
+        assertEquals(Boolean.FALSE, rec.inRange);
+    }
+
+    @Test
+    public void aPenStillInRangeAfterTheWaitStaysInRange() {
+        Later later = waiting(80);
+        hoverAt(200, 100, 5);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
+        later.fire();
+        assertEquals(Boolean.TRUE, rec.inRange);
+    }
 }

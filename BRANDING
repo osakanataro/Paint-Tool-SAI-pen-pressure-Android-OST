@@ -11,8 +11,8 @@ original_name=Pen
 # regular expression for what stands right before it, not_app_after for what
 # follows. tools/make_ost_res.py lists every text it changes when asked
 # (a fourth argument, "list"): read that list after the original's texts change.
-not_app_before=(?:\bS |XP-|SAI |Surface |%1\$s )$
-not_app_after=(?: pressure| direction| touches| to screen| →|\)|\\'s (?:second )?button| by ametrien| [0-9])
+not_app_before=(?:\bS |XP-|SAI |Surface )$
+not_app_after=(?: pressure| direction| touches| to screen| →|\)|\\'s (?:second )?button| by ametrien| [0-9]|: draws)
 # Texts where the word alone is the pen or the Pen page (in English nothing
 # around it says so): their names in src/main/res, with spaces between.
 not_app_keys=saipen_gestures_pen saipen_gesture_pen_eraser saipen_pen_tab saipen_cheat_pen saipen_air_actions saipen_tile_pen

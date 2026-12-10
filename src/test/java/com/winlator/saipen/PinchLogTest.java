@@ -199,4 +199,47 @@ public class PinchLogTest {
         assertEquals("8.0", PinchLogs.oneUiOf(170000));
         assertNull(PinchLogs.oneUiOf(0));
     }
+
+    // --- SAI Pen OST: from the review of the 0.7.1 merge ---
+
+    @Test
+    public void stepsTheGestureBeforeStillOwedAreNotTheNextGesturesOwn() {
+        log.begin(0);
+        log.decided("zoom");
+        log.zoomWanted(10, 1);
+        log.zoomSent(10, 1);
+        log.zoomWanted(20, 1);                        /* waits in ZoomPacer */
+        log.end(30, false);
+        log.begin(100);                               /* the next gesture, one step still owed */
+        assertEquals(1, lines.size());
+        log.decided("zoom");
+        log.stepDone(120, 5, 40, false, 1);           /* the old send: not the new gesture's */
+        log.zoomWanted(120, 1);
+        log.zoomSent(120, 2);                         /* the pacer sends both together */
+        log.end(150, false);
+        assertEquals("SAI has not drawn it yet", 1, lines.size());
+        log.stepDone(200, 5, 40, false, 1);
+        assertEquals("done by itself, not 3 s later", 2, lines.size());
+        assertTrue(lines.get(1), lines.get(1).contains(": +1 steps in 1 send;"));
+        assertFalse(lines.get(1), lines.get(1).contains("written early"));
+    }
+
+    @Test
+    public void aSendThatIsAllTheGestureBeforesIsNotCounted() {
+        log.begin(0);
+        log.decided("zoom");
+        log.zoomWanted(10, 2);
+        log.zoomSent(10, 1);
+        log.end(30, false);
+        log.begin(100);
+        log.decided("zoom");
+        log.zoomSent(110, 1);                         /* the step owed from before, alone */
+        log.stepDone(160, 5, 40, false, 1);
+        log.zoomWanted(170, 1);
+        log.zoomSent(170, 1);
+        log.end(180, false);
+        log.stepDone(230, 5, 40, false, 1);
+        assertEquals(2, lines.size());
+        assertTrue(lines.get(1), lines.get(1).contains(": +1 steps in 1 send;"));
+    }
 }
