@@ -5,13 +5,23 @@
 # --- the app's name -------------------------------------------------------
 # The name the original gives the app in its texts (src/main/res). If the
 # original is renamed, put its new name here and nothing else has to change.
-original_name=SAI Pen
+original_name=Pen
+# The original's name is also a word of its texts (the pen itself, the Pen
+# page, "S Pen"). Where it is not the app, it stays: not_app_before is a
+# regular expression for what stands right before it, not_app_after for what
+# follows. tools/make_ost_res.py lists every text it changes when asked
+# (a fourth argument, "list"): read that list after the original's texts change.
+not_app_before=(?:\bS |XP-|SAI |Surface |%1\$s )$
+not_app_after=(?: pressure| direction| touches| to screen| →|\)|\\'s (?:second )?button| by ametrien| [0-9])
+# Texts where the word alone is the pen or the Pen page (in English nothing
+# around it says so): their names in src/main/res, with spaces between.
+not_app_keys=saipen_gestures_pen saipen_gesture_pen_eraser saipen_pen_tab saipen_cheat_pen saipen_air_actions saipen_tile_pen
 # The name this version puts in its place, on the launcher, in Android's
 # settings and wherever the app's texts name the app. "name" is for every
 # language without a line of its own; "name.<values qualifier>" for one.
-name=SAI Pen OST
-name.ja=SAI Pen OST版
-name.zh-rCN=SAI Pen OST版
+name=Pen OST
+name.ja=Pen OST版
+name.zh-rCN=Pen OST版
 
 # --- the credit -----------------------------------------------------------
 # The original's credit. It stays as written wherever it stands, even though
@@ -20,7 +30,7 @@ name.zh-rCN=SAI Pen OST版
 credit=SAI Pen Pressure by ametrien
 # The line this version puts before that credit, and the address shown with
 # it: NOTICE, term (c).
-credit_line=SAI Pen OST: a changed version of SAI Pen, not the original
+credit_line=Pen OST: a changed version of Pen (formerly SAI Pen), not the original
 credit_url=github.com/osakanataro/Paint-Tool-SAI-pen-pressure-Android-OST
 
 # --- the version and the file ---------------------------------------------
