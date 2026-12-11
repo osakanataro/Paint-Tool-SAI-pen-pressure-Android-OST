@@ -43,7 +43,7 @@
 > ボタンや設定の名前は、Pen の日本語の画面での名前に、英語の名前を（　）で添えています。
 
 > [!IMPORTANT]
-> **Pen**（筆圧に対応した Android 版 PaintTool SAI 2。旧名 SAI Pen）**は、PaintTool SAI を Android で使えるようにする、ささやかな非公式の移植版です。
+> **Pen**（筆圧に対応した Android 版 PaintTool SAI 2。開発時の仮称：SAI Pen）**は、PaintTool SAI を Android で使えるようにする、ささやかな非公式の移植版です。
 > PaintTool SAI 本体も SAI のライセンスも含まれていません**。ライセンスなしで SAI のロックを解除することも
 > できません。ご自身の SAI と、SYSTEMAX から購入したライセンスをご用意ください。SAI は必ず [SYSTEMAX の公式サイト](https://www.systemax.jp/ja/sai/devdept.html)から
 > ダウンロードしてください。ライセンスをまだお持ちでない方は、ぜひ[正規のライセンスをご購入](https://www.systemax.jp/ja/sai/purchase/purchase.php)いただき、
@@ -552,6 +552,66 @@ Android は、Play ストア以外のアプリを許可したときだけイン�
 
 </details>
 
+<details>
+<summary><b>APK は安全ですか？ ウイルス対策ソフトが警告を出しました</b></summary>
+
+とても大事な質問です。私もソフトウェアエンジニアとして、ネットからダウンロードするものには慎重です。
+私の言葉を信じなくても、ご自分で確かめられる方法をまとめました。
+
+**オープンソースです。** APK の中身はすべて、このリポジトリのコードと [THIRD_PARTY.md](THIRD_PARTY.md)
+にある部品から作られています。各リリースには APK の隣にソースのアーカイブがあります。
+
+**VirusTotal** はファイルを約 60 のウイルス対策ソフトで調べます：[Pen 0.7.1 の結果](https://www.virustotal.com/gui/file/61f17300006cfbda55f8dc816c5d72ca1ca879a6f3e82ca3803747dff222ea4e/detection)。59 のうち
+57 は何も検出しませんでした（Google、Microsoft、ESET、Malwarebytes、Avast Mobile など）。警告を出した 2 つは、
+このようなアプリによくある誤検出です：
+
+- **Bitdefender：`Android.Riskware.Repack`。** 「Repack」は、別のアプリを変更して別の人が署名したもの、
+  という意味です。そのとおりで、Pen は Winlator をもとに作られています。Bitdefender はこれをウイルスではなく、
+  不要かもしれないプログラム（PUA）として扱っています。
+- **Bkav：`W32.Malware…`。** 「W32」は Windows のファイルのことです。SAI を動かすため、Pen には Wine と
+  その Windows ファイル（`.exe`、`.dll`）が入っています。番号は既知のウイルス名ではなく一般的な推測で、
+  ほかのソフトはどれも同意していません。
+
+VirusTotal は APK の中の各ファイルも調べます。警告が出たのは 1 つだけで、私たちの `winhandler.exe`
+（69 のうち 3）です。
+
+**なぜ Android アプリに Windows の `.exe` が入っているのですか？** SAI は Windows のプログラムで、Wine の中で
+動いています。Pen は Android アプリなので、Windows の中には手が届きません。SAI を起動したり、そのウィンドウを
+見つけたり、キーを押したりできるのは、Wine の中で動くプログラムだけです。`winhandler.exe` がその補助役です。
+Pen の指示を受けて、次のことをします：
+
+- SAI を起動し、Wine の準備ができたことを Pen に伝える；
+- SAI の赤い ✕ と同じ方法で SAI を閉じる（保存するか SAI が確認します。Pen の赤い **Exit SAI**）；
+- 最小化されたり画面の外に出たりした SAI のウィンドウを戻す（**Bring SAI back**）；
+- Android のキーボードで入力した文字を SAI に入力する（日本語なども）；
+- Android でコピーした文字を SAI のクリップボードに渡す；
+- Wine のプログラムを一覧し、SAI が使う CPU コアを選ぶ（SAI が固まっても端末全体が止まらないように）；
+- SAI が開くリンク（ヘルプページなど）を Android のブラウザーで開く。
+
+Pen とのやり取りは端末内部のアドレス（127.0.0.1）だけで、インターネットには接続しません。Pen のもとになった
+Winlator は、ソースが公開されていない `winhandler.exe` を同梱しています。Pen はそれを一から書いた独自のものに
+置き換えているので、APK 内のすべてのプログラムにソースがあります：[`winhandler/`](winhandler) フォルダー。
+
+プログラムの一覧、文字の入力、プログラムを閉じること、CPU コアの変更。これらはマルウェアも行うため、小さな署名なしの
+`.exe` ではウイルス対策ソフトの推測に引っかかりやすいのです。ここでは、Pen があなたの代わりに SAI を操作する仕組みです。
+
+**APK 内の 2 つの Windows ファイルのソース：**
+
+- `winhandler.exe`：このリポジトリの [`winhandler/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/winhandler)。ビルドのたびにこのコードからコンパイルされます。
+- `wintab32.dll`、このプロジェクトの中心です。Android 上の Wine はそのままでは筆圧を受け取れないため、この DLL がないと
+  SAI はどの線も同じ強さで描きます。ソース：このプロジェクトの Mac 版の [`wintab-src/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix/tree/main/wintab-src)。そこの DLL は APK 内のものと
+  少し違う場合があります。各リリースの DLL の正確なソースは、そのリリースの `sources.tar` の `wintab-src/` にあります。
+
+**お手元の APK は本物ですか？** [Releases](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases) からだけダウンロードしてください。署名証明書
+（SHA-256）は次のとおりです：
+
+`e7beb526bb86b05b0dedf131e0191b42e18a66c2ebaad9b9806d598ce0791e61`
+
+AppVerifier などのアプリや `apksigner verify --print-certs` で確認できます。Android は同じ証明書の
+アップデートしか Pen の上にインストールしないので、変更されたコピーが気づかないうちに置き換わることはありません。
+
+</details>
+
 ### ライセンスと SAI のバージョン
 
 <details>
@@ -1000,7 +1060,8 @@ Pen は `F:\` 向けに作られているので、必要な画像をそこにコ
 - **アップデート：** 新しい APK を古いものの上からインストールします。すべてそのまま残ります。**先に絵を保存して
   SAI を閉じてください：** インストールするとすぐに SAI が閉じ、保存していないものは失われます。
 - **アンインストール**すると、アプリの中のものがすべて削除されます：`C:\` にある絵と、インストール済みのライセンスです。
-  `F:\` にある絵、ブラシ、ダウンロード（Downloads）にある `.slc` は残ります。
+  `F:\` にある絵、ブラシ、ダウンロード（Downloads）にある `.slc` は残ります。再インストール後に SAI がブラシを
+  表示しない場合は、下の *再インストール後に SAI のブラシが消えた* をご覧ください。
 
 <details>
 <summary>0.4.22 以前からアップデートする場合</summary>
@@ -1020,6 +1081,30 @@ Pen は `F:\` 向けに作られているので、必要な画像をそこにコ
 
 はい：PC の SAI の `settings` フォルダを zip にして、Pen の画面で追加します。手順は
 [PC からツールとプリセットを持ってくる](#pc-からツールとプリセットを持ってくる)をご覧ください。
+
+</details>
+
+<details>
+<summary><b>再インストール後に SAI のブラシが消えた（選択ツールは使える）</b></summary>
+
+Pen をアンインストールして入れ直すと、SAI のブラシ一覧が空のまま起動することがあります。選択や移動などの
+固定ツールはあるのに、ペン、筆、エアブラシがありません。ブラシは消えていません。SAI はブラシをアプリの外、
+端末の *Documents → SYSTEMAX Software Development → SAIv2 → settings* に保存していて、このフォルダーはアンインストールしても残ります。再インストール後の
+SAI がそれを表示していないだけです。取り戻す方法：
+
+1. SAI を閉じます。
+2. **マイファイル**（My Files）などのファイルマネージャーで *Documents → SYSTEMAX Software Development → SAIv2* を開きます。`settings` フォルダーを長押しして
+   **圧縮**（Compress。*その他* の中にある場合もあります）を選びます。zip はその場所のままにしておきます。
+3. `settings` フォルダーの名前を `settings-old` に変えます。何も削除されません。
+4. Pen から SAI を起動します。SAI が標準のブラシ入りの新しい `settings` フォルダーを作るので、描けるように
+   なります。SAI を閉じます。
+5. Pen の画面で **ブラシ**（Brushes）、**PC から設定を持ってくる**（Bring my settings from a PC）、
+   **自分で選ぶ**（Choose it myself）の順にタップし、手順 2 の zip を選びます。Pen が元の設定を戻し、
+   標準の設定はバックアップとして残します。
+6. SAI を起動します。自分のブラシが戻っています。
+
+防ぐには：アップデートは、新しい APK を古いものの上からインストールしてください。アップデートのために
+アンインストールする必要はありません。
 
 </details>
 
@@ -1503,7 +1588,7 @@ Pen は、純正の S Pen が付いた自分の端末2台、**Galaxy Tab S6 Lite
 
 - **Huawei:** MatePad 11.5 PaperMatte, MatePad 11.5 S
 - **Huion:** Kamvas Pad 12, Kamvas Slate 11（ゆっくり引いた線が揺れるのは SAI ではなく、タブレット自体のペンが原因です）
-- **Lenovo:** Legion Tab Gen 3, Yoga Tab Plus Gen 2
+- **Lenovo:** Legion Tab Gen 3, Yoga Tab (TB710FU), Yoga Tab Plus Gen 2
 - **NEC:** LAVIE Tab EX（ペンについてはまだ報告がありません）
 - **Samsung:** Galaxy Tab S6 Lite, Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10+, Galaxy Tab S11
 - **Ugee:** UT2, Triopad UT3
@@ -1511,7 +1596,7 @@ Pen は、純正の S Pen が付いた自分の端末2台、**Galaxy Tab S6 Lite
 - **Xiaomi:** Pad 7 Pro, Pad 6, Redmi Pad 2
 - **XP-Pen:** Magic Note Pad
 
-SAI はこの 25 機種で動作します（下の表はメーカー順です）。NEC LAVIE Tab EX はペンについてまだ報告がありませんが、それ以外の端末では筆圧付きで描けます。
+SAI はこの 26 機種で動作します（下の表はメーカー順です）。NEC LAVIE Tab EX はペンについてまだ報告がありませんが、それ以外の端末では筆圧付きで描けます。
 
 | 端末とペン | Android | SAI のビルド | 結果 | 報告 |
 |---|---|---|---|---|
@@ -1520,6 +1605,7 @@ SAI はこの 25 機種で動作します（下の表はメーカー順です）
 | Huion Kamvas Pad 12, Huion のペン |  |  | 今のところしっかり動作し、筆圧も完璧です。まだ報告のない新しいタブレットだったので、ユーザーさんは賭けで試したそうですが、そのまま動きました | [1](https://x.com/rin5sao2/status/2126494673028124926) |
 | Huion Kamvas Slate 11 |  |  | 動作しますが、入力に少し遅延があります。Pen はダウンロードした SAI を自動で見つけ、ユーザーさん自身のブラシも問題なく追加できました。ゆっくり引いた線が大きく揺れますが、ユーザーさんによると SAI ではなくタブレット自体とそのペンが原因です | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4pkpibg3cz/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tfkrglkouf6/) |
 | Lenovo Legion Tab Gen 3, Lenovo Precision Pen 2 (active) |  |  | 動作します。今のところ問題なし。同じライセンスが 2 台の Lenovo タブレットの両方で使えます。PC のテクスチャファイルも簡単に追加できました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
+| Lenovo Yoga Tab (TB710FU) |  |  | 動作します。A4 サイズだとスクロールなどの反応が重く、パームリジェクションもいまひとつ。Android 向けに最適化されたクリスタのほうが強い印象とのこと | [1](https://x.com/tikasitu/status/2129894175982440488), [2](https://x.com/tikasitu/status/2130238731311599838) |
 | Lenovo Yoga Tab Plus Gen 2, Lenovo Precision Pen 3 (active) |  |  | 動作します。今のところ問題なし（Legion Tab Gen 3 と同じユーザーさん） | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
 | NEC LAVIE Tab EX |  |  | SAI 2 が動作し、ライセンスの認証もできました。ペンと筆圧についてはまだ報告にありません | [1](https://x.com/kagamin/status/2130462039604900183) |
 | Samsung Galaxy Tab S6 Lite (2022), SM-P613, S Pen | 14 | Alpha.2026.10.19 | ペン、筆圧、ジェスチャー、ライセンスありでの保存、タイムラプス：動作します。動きますが、少し遅く感じます（Snapdragon 720G、4 GB） | 作者 |

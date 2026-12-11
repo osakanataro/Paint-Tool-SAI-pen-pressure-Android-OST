@@ -58,7 +58,7 @@ SAIプログラム本体とライセンスは公式より入手してくださ�
 > </details>
 
 > [!IMPORTANT]
-> **Pen** (PaintTool SAI 2 on Android, with pen pressure; formerly SAI Pen) **is a humble, unofficial
+> **Pen** (PaintTool SAI 2 on Android, with pen pressure; former development name: SAI Pen) **is a humble, unofficial
 > port of PaintTool SAI to Android. It does not include
 > PaintTool SAI or a SAI licence**, and it cannot unlock SAI without one: you bring your own copy
 > of SAI and the licence you bought from SYSTEMAX. Download SAI only from [SYSTEMAX's official site](https://www.systemax.jp/en/sai/devdept.html), and if you don't
@@ -484,7 +484,7 @@ is Winlator (Wine and Box64), which runs SAI.
 >   and every button with those keys shows it, in every group; the buttons show the keys, the
 >   names or both, switched with Aa on the open keys. Hold a button to repeat it, symbols for
 >   names, small, medium or large keys, and groups as a row or a column.
-> - **0.7.1:** The app is renamed to just **Pen** (formerly SAI Pen). Bug fixes only, no new
+> - **0.7.1:** The app is renamed to just **Pen** (former development name: SAI Pen). Bug fixes only, no new
 >   features: the pen draws again on drawing tablets with their own pen (Huion Kamvas Slate 11,
 >   [#16](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/16)), and SAI should
 >   no longer stay deaf to the pen and taps after it starts
@@ -615,6 +615,69 @@ is a [GitHub release](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-An
 <summary><b>Does Pen send anything anywhere?</b></summary>
 
 No. Nothing leaves the device: Pen never sends your files or your licence anywhere.
+
+</details>
+
+<details>
+<summary><b>Is the APK safe? A virus scanner flagged it</b></summary>
+
+A good question to ask. I'm a software engineer and suspicious of anything I download myself, so
+here is how you can check Pen without taking my word for it.
+
+**It's open source.** Everything in the APK is built from the code in this repository and the parts
+listed in [THIRD_PARTY.md](THIRD_PARTY.md), and every release has its source archive next to the APK.
+
+**VirusTotal** checks a file with about 60 antivirus scanners: [Pen 0.7.1 there](https://www.virustotal.com/gui/file/61f17300006cfbda55f8dc816c5d72ca1ca879a6f3e82ca3803747dff222ea4e/detection). 57 of 59
+found nothing, among them Google, Microsoft, ESET, Malwarebytes and Avast Mobile. Two warn, and both
+are false alarms that apps like this one usually get:
+
+- **Bitdefender: `Android.Riskware.Repack`.** "Repack" means a changed copy of another app, signed by
+  someone else. That's true: Pen is built on Winlator. Bitdefender counts it as an unwanted program
+  (PUA), not as malware.
+- **Bkav: `W32.Malware…`.** "W32" means a Windows file. To run SAI, Pen carries Wine and its Windows
+  files (`.exe`, `.dll`). The number is a generic guess, not a known virus, and no other scanner agrees.
+
+VirusTotal also checks every file inside the APK. Only one of them gets warnings: our own
+`winhandler.exe` (3 of 69).
+
+**Why is there a Windows `.exe` in an Android app?** SAI is a Windows program, running inside Wine.
+Pen itself is an Android app and can't reach into Windows: only a program running inside Wine can
+start SAI, find its windows or press a key in it. `winhandler.exe` is that helper. Pen tells it what
+to do, and it:
+
+- starts SAI, and tells Pen when Wine is ready;
+- closes SAI the way its red ✕ does, so SAI still asks to save (the red **Exit SAI** in Pen);
+- brings SAI's window back when it was minimized or slid off the screen (**Bring SAI back**);
+- types what you write on Android's keyboard into SAI, including Japanese and other languages;
+- passes text you copied on Android to SAI's clipboard;
+- lists Wine's programs and chooses which processor cores SAI runs on (so SAI doesn't freeze the
+  device when it gets stuck);
+- opens a link that SAI opens (like its help pages) in Android's browser.
+
+It talks to Pen only over the device's own loopback address (127.0.0.1), never the internet.
+Winlator, which Pen is built on, ships a `winhandler.exe` without published source. Pen replaces it
+with its own, written from scratch, so every program in the APK has its source: the
+[`winhandler/`](winhandler) folder.
+
+Listing programs, typing keys, closing programs and changing their processor cores is exactly what a scanner's
+guesswork looks for in a small unsigned `.exe`, because malware does those things too. Here it's how
+Pen works SAI for you.
+
+**The source of both Windows files in the APK:**
+
+- `winhandler.exe`: [`winhandler/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/winhandler) in this repository. It is compiled from that code at every build.
+- `wintab32.dll`, the core of the project. Wine on Android gets no pen pressure on its own, so
+  without this DLL SAI would draw every line at the same strength. Its source: [`wintab-src/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix/tree/main/wintab-src) in the Mac version of
+  this project. The DLL there may differ slightly from the one in the APK: the exact source of each
+  release's DLL is in that release's `sources.tar`, under `wintab-src/`.
+
+**Is your APK the real one?** Download it only from [Releases](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases). Its signing certificate
+(SHA-256) is:
+
+`e7beb526bb86b05b0dedf131e0191b42e18a66c2ebaad9b9806d598ce0791e61`
+
+Apps like AppVerifier, or `apksigner verify --print-certs`, show it. Android only installs an update
+over Pen when it has the same certificate, so a changed copy can't replace yours unnoticed.
 
 </details>
 
@@ -1077,7 +1140,8 @@ Pen is made for `F:\`, so copying the pictures you need there is the fastest way
 - **Updating:** install the new APK over the old one. Everything stays. **Save your drawing and
   close SAI first:** installing closes SAI at once, and what you haven't saved is lost.
 - **Uninstalling** deletes everything inside the app: drawings on `C:\` and the installed licence.
-  Drawings on `F:\`, your brushes and the `.slc` in Downloads stay.
+  Drawings on `F:\`, your brushes and the `.slc` in Downloads stay. If SAI doesn't show your
+  brushes after a reinstall, see *SAI's brushes are gone after a reinstall* below.
 
 <details>
 <summary>Updating from 0.4.22 or older?</summary>
@@ -1097,6 +1161,29 @@ uninstall the app to get it in, they are gone. So first open SAI, save each draw
 
 Yes: zip SAI's `settings` folder on the PC and add it on Pen's screen. Step by step in
 [Bring your tools and presets from a PC](#bring-your-tools-and-presets-from-a-pc).
+
+</details>
+
+<details>
+<summary><b>SAI's brushes are gone after a reinstall (the selection tool still works)</b></summary>
+
+After uninstalling and installing Pen again, SAI may start with an empty brush list: the selection,
+move and other fixed tools are there, but no pen, brush or airbrush. Your brushes aren't deleted.
+SAI keeps them on the device, outside the app, in *Documents → SYSTEMAX Software Development → SAIv2 → settings*, and that folder stays when you
+uninstall. SAI just doesn't show them after the reinstall. To get them back:
+
+1. Close SAI.
+2. In **My Files** (or another file manager), open *Documents → SYSTEMAX Software Development → SAIv2*. Long-press the `settings` folder and
+   choose **Compress** (it may be under *More*). Leave the zip where it is.
+3. Rename the `settings` folder to `settings-old`. Nothing is deleted.
+4. Start SAI from Pen. SAI makes a new `settings` folder with its standard brushes, so you can draw
+   again. Close SAI.
+5. On Pen's screen tap **Brushes**, then **Bring my settings from a PC**, then **Choose it myself**,
+   and pick the zip from step 2. Pen puts your old settings back and keeps the standard ones as a
+   backup.
+6. Start SAI. Your own brushes are back.
+
+To avoid it: update by installing the new APK over the old one. An update never needs an uninstall.
 
 </details>
 
@@ -1581,7 +1668,7 @@ I make and test Pen on two devices of my own, both with Samsung's own S Pen: a *
 
 - **Huawei:** MatePad 11.5 PaperMatte, MatePad 11.5 S, MatePad 12 X (2025) (dots where strokes start)
 - **Huion:** Kamvas Pad 12, Kamvas Slate 11 (slow lines wobble because of the tablet's own pen, not SAI)
-- **Lenovo:** Legion Tab Gen 3, Yoga Tab Plus Gen 2
+- **Lenovo:** Legion Tab Gen 3, Yoga Tab (TB710FU), Yoga Tab Plus Gen 2
 - **NEC:** LAVIE Tab EX (the pen not reported yet)
 - **Samsung:** Galaxy Tab S6 Lite, Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10+, Galaxy Tab S11
 - **Ugee:** UT2, Triopad UT3
@@ -1589,7 +1676,7 @@ I make and test Pen on two devices of my own, both with Samsung's own S Pen: a *
 - **Xiaomi:** Pad 7 Pro, Pad 6, Redmi Pad 2
 - **XP-Pen:** Magic Note Pad, Magic Drawing Pad (the pen does nothing in SAI)
 
-Of these 27 models (sorted by company below), SAI draws with pressure on 25. On the XP-Pen Magic Drawing Pad the pen does nothing in SAI so far, and the NEC LAVIE Tab EX report says SAI runs but not yet how the pen does.
+Of these 28 models (sorted by company below), SAI draws with pressure on 26. On the XP-Pen Magic Drawing Pad the pen does nothing in SAI so far, and the NEC LAVIE Tab EX report says SAI runs but not yet how the pen does.
 
 And one I never meant it for: a Meta Quest 3 VR headset ([below](#not-made-for-it-but-it-works)).
 
@@ -1601,6 +1688,7 @@ And one I never meant it for: a Meta Quest 3 VR headset ([below](#not-made-for-i
 | Huion Kamvas Pad 12, Huion pen |  |  | works solidly so far, pen pressure works perfectly. A new tablet with no reports yet, so the user took a chance on it, and it just worked | [1](https://x.com/rin5sao2/status/2126494673028124926) |
 | Huion Kamvas Slate 11 |  |  | works, with some input lag. Pen found the downloaded SAI by itself, and the user's own brushes were added fine. Slow lines wobble a lot: the user says this is the tablet itself and its pen, not SAI | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4pkpibg3cz/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tfkrglkouf6/) |
 | Lenovo Legion Tab Gen 3, Lenovo Precision Pen 2 (active) |  |  | works, no issues so far. The same licence works on both Lenovo tablets; the PC's texture files were easy to add | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
+| Lenovo Yoga Tab (TB710FU) |  |  | works. On an A4 canvas scrolling responds slowly, and palm rejection could be better. Clip Studio Paint, made for Android, feels stronger to the user | [1](https://x.com/tikasitu/status/2129894175982440488), [2](https://x.com/tikasitu/status/2130238731311599838) |
 | Lenovo Yoga Tab Plus Gen 2, Lenovo Precision Pen 3 (active) |  |  | works, no issues so far (same user as the Legion Tab Gen 3) | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
 | NEC LAVIE Tab EX |  |  | SAI 2 runs, and the licence was activated. The report doesn't mention the pen or pressure yet | [1](https://x.com/kagamin/status/2130462039604900183) |
 | Samsung Galaxy Tab S6 Lite (2022), SM-P613, S Pen | 14 | Alpha.2026.10.19 | pen, pressure, gestures, saving with a licence, timelapse: work. Works but feels a little slow (Snapdragon 720G, 4 GB) | the author's |

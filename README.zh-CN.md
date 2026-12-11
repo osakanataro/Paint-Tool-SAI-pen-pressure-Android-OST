@@ -29,7 +29,7 @@
 > Pen 的界面暂无中文，所以下文中的按钮和设置名称保留英文，并在括号中附上中文说明。
 
 > [!IMPORTANT]
-> **Pen**（安卓上的 PaintTool SAI 2，支持压感；原名 SAI Pen）**是一个小小的、非官方的 PaintTool SAI 安卓移植版，不包含 PaintTool SAI 本体和 SAI 授权**，
+> **Pen**（安卓上的 PaintTool SAI 2，支持压感；开发时的暂定名：SAI Pen）**是一个小小的、非官方的 PaintTool SAI 安卓移植版，不包含 PaintTool SAI 本体和 SAI 授权**，
 > 没有授权也无法解锁 SAI：您需要自备 SAI，以及从 SYSTEMAX 购买的授权。
 > 请只从 [SYSTEMAX 官方网站](https://www.systemax.jp/en/sai/devdept.html) 下载 SAI；如果您还没有授权，
 > 请[购买正版授权](https://www.systemax.jp/en/sai/purchase/purchase.php)，支持 SYSTEMAX。
@@ -499,6 +499,57 @@ Android 只有在您允许之后，才会安装 Play 商店以外的应用：它
 
 </details>
 
+<details>
+<summary><b>APK 安全吗？杀毒软件报了警告</b></summary>
+
+这个问题问得很好。作为软件工程师，我自己对网上下载的东西也很警惕，所以下面是不用相信我、您自己就能检查的方法。
+
+**开源。** APK 里的一切都来自本仓库的代码和 [THIRD_PARTY.md](THIRD_PARTY.md) 列出的组件，每个版本的 APK
+旁边都有对应的源码压缩包。
+
+**VirusTotal** 会用约 60 款杀毒软件检查一个文件：[Pen 0.7.1 的结果](https://www.virustotal.com/gui/file/61f17300006cfbda55f8dc816c5d72ca1ca879a6f3e82ca3803747dff222ea4e/detection)。59 款中有 57 款没有发现任何问题，
+包括 Google、Microsoft、ESET、Malwarebytes 和 Avast Mobile。另外两款给出警告，都是这类应用常见的误报：
+
+- **Bitdefender：`Android.Riskware.Repack`。** “Repack”指的是由别人修改并重新签名的另一个应用。这没错：
+  Pen 是在 Winlator 的基础上做的。Bitdefender 把它归为可能不需要的程序（PUA），而不是病毒。
+- **Bkav：`W32.Malware…`。** “W32”指 Windows 文件。为了运行 SAI，Pen 带有 Wine 及其 Windows 文件
+  （`.exe`、`.dll`）。后面的编号只是笼统的猜测，不是已知病毒，其他杀毒软件都不认同。
+
+VirusTotal 还会检查 APK 里的每个文件。只有一个文件有警告：我们自己的 `winhandler.exe`（69 款中 3 款）。
+
+**为什么 Android 应用里会有 Windows 的 `.exe`？** SAI 是 Windows 程序，运行在 Wine 里。Pen 是 Android 应用，
+够不到 Windows 内部：只有在 Wine 里运行的程序才能启动 SAI、找到它的窗口或在里面按键。`winhandler.exe` 就是这个助手。
+Pen 告诉它做什么，它会：
+
+- 启动 SAI，并告诉 Pen Wine 已就绪；
+- 像 SAI 的红色 ✕ 那样关闭 SAI，所以 SAI 仍会询问是否保存（Pen 里红色的 **Exit SAI**）；
+- 在 SAI 的窗口被最小化或移出屏幕时把它找回来（**Bring SAI back**）；
+- 把您在 Android 键盘上输入的文字打进 SAI，包括中文、日文等；
+- 把您在 Android 上复制的文字放进 SAI 的剪贴板；
+- 列出 Wine 里的程序，并选择 SAI 使用哪些处理器核心（这样 SAI 卡住时不会拖垮整台设备）；
+- 在 Android 浏览器里打开 SAI 打开的链接（比如它的帮助页面）。
+
+它只通过设备自己的本机地址（127.0.0.1）与 Pen 通信，从不连接互联网。Pen 所基于的 Winlator 自带一个未公开源码的
+`winhandler.exe`。Pen 用自己从零写的版本替换了它，所以 APK 里的每个程序都有源码：[`winhandler/`](winhandler) 文件夹。
+
+列出程序、输入文字、关闭程序、更改处理器核心，正是杀毒软件在小型未签名 `.exe` 里会怀疑的行为，因为恶意软件也会这么做。
+在这里，这是 Pen 替您操作 SAI 的方式。
+
+**APK 里两个 Windows 文件的源码：**
+
+- `winhandler.exe`：本仓库的 [`winhandler/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/winhandler)。每次构建都由这些代码编译而成。
+- `wintab32.dll`，本项目的核心。Android 上的 Wine 本身拿不到笔的压感，没有这个 DLL，SAI 画的每条线都是同样的力度。
+  源码：本项目 Mac 版的 [`wintab-src/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix/tree/main/wintab-src)。那里的 DLL 可能与 APK 里的略有不同：每个版本 DLL 的确切源码在该版本 `sources.tar` 的 `wintab-src/` 里。
+
+**您的 APK 是真的吗？** 请只从 [Releases](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases) 下载。它的签名证书（SHA-256）是：
+
+`e7beb526bb86b05b0dedf131e0191b42e18a66c2ebaad9b9806d598ce0791e61`
+
+可以用 AppVerifier 等应用或 `apksigner verify --print-certs` 查看。Android 只会在证书相同时把更新装在 Pen 上，
+所以被改过的副本无法悄悄替换您的 Pen。
+
+</details>
+
 ### 授权和 SAI 版本
 
 <details>
@@ -945,7 +996,8 @@ Pen 是为 `F:\` 设计的，所以把需要的图片复制到那里是最快的
 - **更新：** 把新的 APK 直接安装在旧版本上。所有东西都会保留。**请先保存作品并
   关闭 SAI：** 安装会立刻关闭 SAI，没保存的内容会丢失。
 - **卸载**会删除应用内部的所有东西：`C:\` 上的作品和已安装的授权。
-  `F:\` 上的作品、您的笔刷和“下载”中的 `.slc` 会保留。
+  `F:\` 上的作品、您的笔刷和“下载”中的 `.slc` 会保留。如果重新安装后 SAI 不显示您的笔刷，
+  请看下面的*重新安装后 SAI 的笔刷不见了*。
 
 <details>
 <summary>从 0.4.22 或更早版本更新？</summary>
@@ -965,6 +1017,26 @@ Pictures）里的作品会留在应用内部。把新的 APK 安装在旧版本�
 
 可以：在电脑上把 SAI 的 `settings` 文件夹压缩成 zip，然后在 Pen 的界面上添加。详细步骤见
 [从电脑带来您的工具和预设](#从电脑导入您的工具和预设)。
+
+</details>
+
+<details>
+<summary><b>重新安装后 SAI 的笔刷不见了（选区工具还能用）</b></summary>
+
+卸载后重新安装 Pen，SAI 可能会以空的笔刷列表启动：选区、移动等固定工具都在，却没有铅笔、笔刷和喷枪。
+您的笔刷并没有被删除。SAI 把它们存在设备上、应用之外的 *Documents → SYSTEMAX Software Development → SAIv2 → settings* 里，卸载时这个文件夹会保留。
+只是重新安装后 SAI 没有显示它们。找回的方法：
+
+1. 关闭 SAI。
+2. 在 **My Files**（我的文件）或其他文件管理器里打开 *Documents → SYSTEMAX Software Development → SAIv2*。长按 `settings` 文件夹，选择 **压缩**
+   （Compress，可能在 *更多* 里）。zip 留在原处。
+3. 把 `settings` 文件夹改名为 `settings-old`。不会删除任何东西。
+4. 从 Pen 启动 SAI。SAI 会新建一个带标准笔刷的 `settings` 文件夹，这样就能画画了。关闭 SAI。
+5. 在 Pen 界面依次点按 **笔刷**（Brushes）、**从电脑导入我的设置**（Bring my settings from a PC）、
+   **自己选择**（Choose it myself），选中第 2 步的 zip。Pen 会放回您原来的设置，并把标准设置留作备份。
+6. 启动 SAI。您自己的笔刷就回来了。
+
+避免这种情况：更新时把新的 APK 直接装在旧版本上。更新从不需要卸载。
 
 </details>
 
@@ -1444,7 +1516,7 @@ Precision Pen、OnePlus Stylo、荣耀和华为的笔），以及在支持 USI 2
 
 - **Huawei:** MatePad 11.5 PaperMatte, MatePad 11.5 S
 - **Huion:** Kamvas Pad 12, Kamvas Slate 11（慢速线条会抖动，原因是平板自带的笔，不是 SAI）
-- **Lenovo:** Legion Tab Gen 3, Yoga Tab Plus Gen 2
+- **Lenovo:** Legion Tab Gen 3, Yoga Tab (TB710FU), Yoga Tab Plus Gen 2
 - **NEC:** LAVIE Tab EX（还没有关于笔的反馈）
 - **Samsung:** Galaxy Tab S6 Lite, Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10+, Galaxy Tab S11
 - **Ugee:** UT2, Triopad UT3
@@ -1452,7 +1524,7 @@ Precision Pen、OnePlus Stylo、荣耀和华为的笔），以及在支持 USI 2
 - **Xiaomi:** Pad 7 Pro, Pad 6, Redmi Pad 2
 - **XP-Pen:** Magic Note Pad
 
-SAI 能在以上所有设备上运行（共 25 个型号，下表按厂商排序），除 NEC LAVIE Tab EX 外都能带笔压绘画：那份反馈里还没有提到笔。
+SAI 能在以上所有设备上运行（共 26 个型号，下表按厂商排序），除 NEC LAVIE Tab EX 外都能带笔压绘画：那份反馈里还没有提到笔。
 
 | 设备和笔 | Android | SAI 版本 | 结果 | 反馈 |
 |---|---|---|---|---|
@@ -1461,6 +1533,7 @@ SAI 能在以上所有设备上运行（共 25 个型号，下表按厂商排序
 | Huion Kamvas Pad 12, Huion 笔 |  |  | 目前运行稳定，笔压完美。这是一款还没有任何反馈的新平板，用户抱着试试看的心态装上，结果直接就能用 | [1](https://x.com/rin5sao2/status/2126494673028124926) |
 | Huion Kamvas Slate 11 |  |  | 能用，有一些输入延迟。Pen 自己找到了下载好的 SAI，用户自己的笔刷也顺利添加。慢速线条抖动很明显：用户说这是平板本身和它的笔的问题，不是 SAI | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4pkpibg3cz/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tfkrglkouf6/) |
 | Lenovo Legion Tab Gen 3, Lenovo Precision Pen 2（主动笔） |  |  | 能用，目前没有问题。同一个授权在两台 Lenovo 平板上都能用；电脑上的纹理文件很容易添加 | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
+| Lenovo Yoga Tab (TB710FU) |  |  | 能用。A4 画布上滚动等操作响应较慢，防手掌误触也还不够好。用户觉得为 Android 优化的 Clip Studio Paint 更强 | [1](https://x.com/tikasitu/status/2129894175982440488), [2](https://x.com/tikasitu/status/2130238731311599838) |
 | Lenovo Yoga Tab Plus Gen 2, Lenovo Precision Pen 3（主动笔） |  |  | 能用，目前没有问题（与 Legion Tab Gen 3 是同一位用户） | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
 | NEC LAVIE Tab EX |  |  | SAI 2 能运行，许可证也激活成功了。反馈里还没有提到笔和压感 | [1](https://x.com/kagamin/status/2130462039604900183) |
 | Samsung Galaxy Tab S6 Lite (2022), SM-P613, S Pen | 14 | Alpha.2026.10.19 | 笔、笔压、手势、带授权保存、延时视频：都正常。能用，但感觉有点慢（Snapdragon 720G，4 GB） | 作者本人 |
