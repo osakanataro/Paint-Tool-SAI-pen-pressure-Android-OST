@@ -245,7 +245,9 @@ public final class PenInput {
     private final long[] waitUs = new long[START_CAP];
     private int waitN = 0;
     private boolean startLifted = false;
-    private boolean startLeftRange = false;   /* SAI Pen OST: see onHover() */
+    /* SAI Pen OST: what the hover events said after the lift, while the click waited (see onHover()) */
+    private static final int RANGE_UNSAID = 0, RANGE_IN = 1, RANGE_LEFT = 2;
+    private int startRange = RANGE_UNSAID;
     private long startLiftUs;
     private final Runnable startNow = this::finishStart;
 
@@ -380,9 +382,10 @@ public final class PenInput {
         /* SAI Pen OST (review of the 0.7.1 merge): the pen that left the
          * glass AND its range while the click still waits. Said once the
          * click and its lift are out (finishStart); dropped here, the sender
-         * went on repeating "a pen is here" packets with no pen. A pen that
-         * comes back into range before the wait is over has not left. */
-        if (starting && startLifted) startLeftRange = action == ACTION_HOVER_EXIT;
+         * went on repeating "a pen is here" packets with no pen. The last
+         * hover event during the wait decides: a pen that came (back) into
+         * range is said to be in range. */
+        if (starting && startLifted) startRange = action == ACTION_HOVER_EXIT ? RANGE_LEFT : RANGE_IN;
         if (heldButton != 0 || starting) return;
         switch (action) {
             case ACTION_HOVER_ENTER:
@@ -449,7 +452,7 @@ public final class PenInput {
             startUs = e.timeUs(pos);
             waitN = 0;
             startLifted = false;
-            startLeftRange = false;
+            startRange = RANGE_UNSAID;
             scheduler.schedule(startNow, wait);
             return;
         }
@@ -531,12 +534,14 @@ public final class PenInput {
         if (startLifted) {
             startLifted = false;
             lift(startLiftUs);
-            if (startLeftRange) {   /* SAI Pen OST: as ACTION_HOVER_EXIT in onHover() */
-                startLeftRange = false;
+            /* SAI Pen OST: what onHover() would have said meanwhile */
+            if (startRange == RANGE_LEFT) {
                 hoverSide = false;
                 hoverSecond = false;
                 sink.setInRange(false);
             }
+            else if (startRange == RANGE_IN) sink.setInRange(true);
+            startRange = RANGE_UNSAID;
         }
     }
 

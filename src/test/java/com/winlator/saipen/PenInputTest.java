@@ -679,6 +679,17 @@ public class PenInputTest {
     }
 
     @Test
+    public void aPenThatCameIntoRangeDuringTheWaitIsSaidToBeInRange() {
+        Later later = waiting(80);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));   /* no hover before */
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
+        pen.onHover(PenInput.ACTION_HOVER_ENTER, ev(false, pt(210, 100, 0f, 40)));
+        assertEquals("not yet", null, rec.inRange);
+        later.fire();
+        assertEquals(Boolean.TRUE, rec.inRange);
+    }
+
+    @Test
     public void aPenStillInRangeAfterTheWaitStaysInRange() {
         Later later = waiting(80);
         hoverAt(200, 100, 5);
