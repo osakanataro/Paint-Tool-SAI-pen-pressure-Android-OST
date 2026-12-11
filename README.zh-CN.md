@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **本仓库是“Pen OST版”：ametrien 的
-> [Pen（原名 SAI Pen）](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) 的修改版。
+> [Pen（开发时的暂定名：SAI Pen）](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) 的修改版。
 > 它不是原版，也不是 ametrien 制作的。**
 >
 > - 修改内容：也能在 x86_64 的 Android 上运行（已在 Surface Pro 7 上的 Googlebook OS 确认）。

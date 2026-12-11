@@ -30,7 +30,7 @@ name.zh-rCN=Pen OST版
 credit=SAI Pen Pressure by ametrien
 # The line this version puts before that credit, and the address shown with
 # it: NOTICE, term (c).
-credit_line=Pen OST: a changed version of Pen (formerly SAI Pen), not the original
+credit_line=Pen OST: a changed version of Pen (former development name: SAI Pen), not the original
 credit_url=github.com/osakanataro/Paint-Tool-SAI-pen-pressure-Android-OST
 
 # --- the version and the file ---------------------------------------------

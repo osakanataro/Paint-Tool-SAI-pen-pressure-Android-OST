@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **このリポジトリは「Pen OST版」です。ametrien 氏の
-> [Pen（旧 SAI Pen）](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) を改変したもので、
+> [Pen（開発時の仮称：SAI Pen）](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) を改変したもので、
 > 元の Pen ではなく、ametrien 氏が作ったものでもありません。**
 >
 > - 変更点：x86_64 の Android でも動くようにしました（Surface Pro 7 上の Googlebook OS で確認）。

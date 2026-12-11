@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **Этот репозиторий — «Pen OST» (Pen OST版): изменённая версия
-> [Pen (ранее SAI Pen)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) от ametrien.
+> [Pen (во время разработки назывался SAI Pen)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android) от ametrien.
 > Это не оригинал, и сделана она не ametrien.**
 >
 > - Что изменено: работает и на Android x86_64 (проверено на Googlebook OS на Surface Pro 7).
