@@ -661,6 +661,8 @@ public class SaiLauncherActivity extends AppCompatActivity {
         /* the device */
         r.add("Device", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
         r.add("Android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")");
+        String oneUi = PinchLogs.oneUi();
+        if (oneUi != null) r.add("One UI", oneUi);
         String soc = android.os.Build.VERSION.SDK_INT >= 31
             ? android.os.Build.SOC_MANUFACTURER + " " + android.os.Build.SOC_MODEL : android.os.Build.HARDWARE;
         r.add("Processor", soc);
@@ -713,7 +715,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.item("Settings from a PC or brush packs", BrushImport.hasSaiSettings(SaiPenSetup.settingsFolder()) ? "yes" : "no");
 
         /* SAI Pen's own settings */
-        r.heading("SAI Pen's settings");
+        r.heading("Pen's settings");
         int h = screenHeight();
         r.item("Screen sharpness", h + (h == SaiLocator.defaultScreenHeight(shortSide()) ? " (default)" : ""));
         r.item("Screen drawing", FrontBuffer.readMode(getFilesDir()).name().toLowerCase(root).replace('_', ' '));
@@ -765,6 +767,12 @@ public class SaiLauncherActivity extends AppCompatActivity {
             r.item("Environment variables", container.getEnvVars());
         }
 
+        /* Wine's desktop and SAI's window at the start: did SAI keep its input (DesktopWatch, #14) */
+        java.util.List<String> starts = DesktopWatch.lastStarts(prefs);
+        r.heading("Start order, last starts (Wine's desktop, SAI's window)");
+        if (starts.isEmpty()) r.line(2, "nothing noted yet");
+        for (String s : starts) r.line(2, s);
+
         /* how fast SAI drew here */
         r.heading("Speed (this device's speed logs)");
         SpeedHistory history = SpeedHistory.fromFolder(new File(
@@ -781,6 +789,12 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.heading("SAI's processor use, last sessions (100% = one core, now and then)");
         if (cpu.isEmpty()) r.line(2, "nothing noted yet");
         for (int i = Math.max(0, cpu.size() - REPORT_CPU_LINES); i < cpu.size(); i++) r.line(2, cpu.get(i).trim().startsWith("session") ? cpu.get(i).trim() : "  " + cpu.get(i).trim());
+
+        /* how two-finger zoom, scroll and turn went (PinchLog) */
+        java.util.List<String> pinches = PinchLogs.lines(getFilesDir());
+        r.heading("Two-finger zoom, scroll and turn, last ones (median, max)");
+        if (pinches.isEmpty()) r.line(2, "none yet");
+        for (int i = Math.max(0, pinches.size() - PinchLog.REPORT_LINES); i < pinches.size(); i++) r.line(2, pinches.get(i).trim());
 
         r.heading("Last time SAI did not close by itself");
         r.item("What", prefs.getString(SaiEndedNotice.PREF_LAST, "never noticed"));
@@ -822,7 +836,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             .setView(scroll)
             .setPositiveButton(R.string.saipen_report_copy, (d, w) -> {
                 android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cb != null) cb.setPrimaryClip(android.content.ClipData.newPlainText("SAI Pen", text));
+                if (cb != null) cb.setPrimaryClip(android.content.ClipData.newPlainText("Pen", text));
                 android.widget.Toast.makeText(this, R.string.saipen_report_copied, android.widget.Toast.LENGTH_LONG).show();
             })
             .setNegativeButton(android.R.string.cancel, null)
