@@ -552,11 +552,13 @@
     <string name="saipen_whats_new_title">Что нового в Pen %1$s</string>
     <string name="saipen_whats_new_cheat">Все жесты и многое другое: «Ещё», «О Pen» на этом экране.</string>
     <string-array name="saipen_whats_new">
-        <item>Приложение теперь называется просто Pen (раньше SAI Pen). Эта версия только исправляет ошибки, новых функций в ней нет.</item>
-        <item>Перо снова рисует на графических планшетах со своим пером, например Huion Kamvas Slate 11, где оно ничего не делало начиная с 0.5.8. Чтобы печатать по-японски, по-китайски или по-корейски на внешней клавиатуре, сначала откройте ввод касанием тремя пальцами.</item>
-        <item>SAI больше не должен оставаться глухим к перу и касаниям после запуска (такое бывало после обновлений One UI). Если это всё же случится, пришлите мне, пожалуйста, текст отсюда: «Ещё», «Сообщить о проблеме», «Копировать». Теперь там видно, в каком порядке запускался SAI.</item>
-        <item>Если каждая линия начинается с серой точки размером с кисть: Перо → Нажим пера → Ещё → Задержка начала линии. Поднимайте её понемногу, пока точки не пропадут.</item>
-        <item>«Сообщить о проблеме» теперь также записывает, как идут масштабирование, прокрутка и поворот двумя пальцами, чтобы по отчёту о торможении было видно, куда уходит время.</item>
+        <item>Ref рядом с экранными клавишами: окно с референсом поверх SAI. Картинка рядом с рисунком (вставьте, перетащите из другого приложения или держите картинки в Documents/SAI Drawings/References), с размытием, чёрно-белым, тонами, отражением и прозрачностью.</item>
+        <item>3D в окне референса: фигура для поз, с готовыми позами и руками. Новая кнопка «3D-позы» на этом экране - настроить позы и сохранить их. Можно добавить и свои модели .glb.</item>
+        <item>Шрифты: ваши шрифты .ttf в инструменте Text в SAI. Добавьте их новой кнопкой «Шрифты» и запустите SAI заново.</item>
+        <item>SAI в книжной ориентации: выберите лежащий или стоящий планшет под «Сменить SAI». Пока SAI открыт: удерживайте четыре пальца, вкладка Windows, «Повернуть SAI в книжное». SAI сначала предложит сохранить рисунок.</item>
+        <item>Помощь: «Сообщить о проблеме» спрашивает, что не так, а для пера, клавиатуры или контроллера сначала делает короткую проверку.</item>
+        <item>Перо, которое приходит как перо и мышь (некоторые планшеты для рисования, графический планшет по USB), ничего не делало в SAI. Теперь Pen это замечает и предлагает исправить.</item>
+        <item>Исправления: строка Gestures для ластика на пере работает. Вопрос SAI, спрятанный за его окном, выходит вперёд. SAI становится активным окном после запуска - для случаев, когда SAI не реагирует на касания.</item>
     </string-array>
     <!-- the start screen's twelve buttons and their pages -->
     <string name="saipen_tile_brushes">Кисти</string>
@@ -665,8 +667,8 @@
     <string name="saipen_ended_low_memory">Android закрыл Pen, чтобы освободить память для других приложений, пока SAI был открыт.</string>
     <string name="saipen_ended_background">Android закрыл SAI, пока Pen был в фоне, после того как вы переключились на другое приложение.</string>
     <string name="saipen_ended_swiped">Pen смахнули из недавних приложений (или остановили в Настройках), пока SAI был открыт. В следующий раз закрывайте SAI его красным ✕ или через File > Exit.</string>
-    <string name="saipen_ended_sai_crashed">Сам SAI остановился с ошибкой, пока был открыт (код ошибки %1$s). Простите! Если это повторится, напишите мне, пожалуйста: «Ещё», «Сообщить о проблеме» на этом экране покажет, что прислать.</string>
-    <string name="saipen_ended_crashed">Pen остановился с ошибкой, пока SAI был открыт. Простите! Если это повторится, напишите мне, пожалуйста: «Ещё», «Сообщить о проблеме» на этом экране покажет, что прислать.</string>
+    <string name="saipen_ended_sai_crashed">Сам SAI остановился с ошибкой, пока был открыт (код ошибки %1$s). Простите! Если это повторится, напишите мне, пожалуйста: «Помощь», «Сообщить о проблеме» на этом экране покажет, что прислать.</string>
+    <string name="saipen_ended_crashed">Pen остановился с ошибкой, пока SAI был открыт. Простите! Если это повторится, напишите мне, пожалуйста: «Помощь», «Сообщить о проблеме» на этом экране покажет, что прислать.</string>
     <string name="saipen_ended_updated">Новый Pen установили, пока SAI был открыт, а установка сразу закрывает SAI. В следующий раз сохраните рисунок и закройте SAI перед обновлением.</string>
     <string name="saipen_ended_restarted">Устройство выключили или перезагрузили, пока SAI был открыт.</string>
     <string name="saipen_ended_unknown">Pen закрылся, пока SAI был открыт, скорее всего Android освобождал память.</string>
@@ -680,6 +682,59 @@
     <string name="saipen_report_copy">Копировать</string>
     <string name="saipen_report_copied">Скопировано. Вставьте это в своё сообщение.</string>
 
+    <!-- Test a device (DeviceTestDialog) -->
+    <string name="saipen_devtest">Проверить устройство</string>
+    <string name="saipen_devtest_intro">Пройдите шаги по очереди (вкладки сверху), затем на последнем нажмите «Копировать отчёт»: получится один текст, который нужно прислать мне на Reddit или GitHub. В нём видно, что присылает Android и куда Pen отправил бы это в SAI, а ниже обычный отчёт Pen. Только названия клавиш, никогда не то, что вы печатаете; сам по себе ничего не отправляется.</string>
+    <string name="saipen_devtest_step_n">Шаг %1$d из %2$d: %3$s</string>
+    <string name="saipen_devtest_step_draw">проведите пером линию по серой области.</string>
+    <string name="saipen_devtest_step_hover">подержите перо в воздухе прямо над серой областью, не касаясь.</string>
+    <string name="saipen_devtest_step_buttons">нажмите каждую кнопку пера: один раз в воздухе и один раз касаясь экрана.</string>
+    <string name="saipen_devtest_step_eraser">если у пера есть ластик на обратном конце, коснитесь им серой области.</string>
+    <string name="saipen_devtest_step_finger">коснитесь серой области пальцем и проведите по ней.</string>
+    <string name="saipen_devtest_step_keys">нажмите по очереди каждую клавишу или кнопку, которая не работает (пробел, Ctrl+Z, кнопки контроллера).</string>
+    <string name="saipen_devtest_step_free">всё остальное, что не работает. Затем нажмите «Копировать отчёт» и пришлите текст вместе с сообщением о проблеме.</string>
+    <string name="saipen_devtest_next">Следующий шаг ›</string>
+    <string name="saipen_devtest_nothing">Ничего не появилось</string>
+    <string name="saipen_devtest_share">Поделиться</string>
+    <string name="saipen_devtest_close">Закрыть</string>
+    <string name="saipen_devtest_pad">Касайтесь, рисуйте и держите перо над этой областью</string>
+    <string name="saipen_devtest_devices">Подключённые устройства:</string>
+    <string name="saipen_devtest_back">‹ Назад</string>
+    <string name="saipen_devtest_clear">Очистить</string>
+    <string name="saipen_devtest_copy_report">Копировать отчёт</string>
+    <string name="saipen_devtest_eraser_end">ластик</string>
+    <string name="saipen_devtest_finger">палец</string>
+    <string name="saipen_devtest_pen_button">с кнопкой пера</string>
+    <string name="saipen_devtest_in_air">в воздухе</string>
+    <string name="saipen_devtest_log">Что пришло (новое внизу):</string>
+    <string name="saipen_devtest_tab_draw">Линия</string>
+    <string name="saipen_devtest_tab_hover">Над экраном</string>
+    <string name="saipen_devtest_tab_buttons">Кнопки пера</string>
+    <string name="saipen_devtest_tab_eraser">Ластик</string>
+    <string name="saipen_devtest_tab_finger">Палец</string>
+    <string name="saipen_devtest_tab_keys">Клавиши</string>
+    <string name="saipen_devtest_tab_free">Другое</string>
+    <string name="saipen_devtest_conn_bluetooth">Bluetooth</string>
+    <string name="saipen_devtest_conn_plugged">Подключено или беспроводное</string>
+    <string name="saipen_devtest_conn_builtin">Встроено в планшет</string>
+    <string name="saipen_devtest_conn_virtual">Виртуальное</string>
+    <string name="saipen_devtest_kind_pen">перо</string>
+    <string name="saipen_devtest_kind_touchscreen">сенсорный экран</string>
+    <string name="saipen_devtest_kind_mouse">мышь</string>
+    <string name="saipen_devtest_kind_touchpad">тачпад</string>
+    <string name="saipen_devtest_kind_keyboard">клавиатура</string>
+    <string name="saipen_devtest_kind_controller">контроллер</string>
+    <string name="saipen_devtest_kind_buttons">кнопки</string>
+    <string name="saipen_devtest_seen_as">видится как: %1$s</string>
+    <string name="saipen_devtest_pressure_yes">нажим: есть</string>
+    <string name="saipen_devtest_pressure_no">нажим: нет</string>
+    <plurals name="saipen_devtest_hidden">
+        <item quantity="one">ещё %d встроенное (датчики, кнопки громкости): есть в скопированном тексте</item>
+        <item quantity="few">ещё %d встроенных (датчики, кнопки громкости): есть в скопированном тексте</item>
+        <item quantity="many">ещё %d встроенных (датчики, кнопки громкости): есть в скопированном тексте</item>
+        <item quantity="other">ещё %d встроенных (датчики, кнопки громкости): есть в скопированном тексте</item>
+    </plurals>
+
     <!-- страница «Язык»: три строки, каждая открывает короткий список (AppLanguage, SaiLanguage, FontLink) -->
     <string name="saipen_lang_app_title">Pen</string>
     <string name="saipen_lang_app_sub">Это приложение: его экраны и клавиши поверх SAI</string>
@@ -691,4 +746,109 @@
     <string name="saipen_font_title">Шрифт для японского текста</string>
     <string name="saipen_font_sub">Названия слоёв и файлов, японские меню в SAI</string>
     <string name="saipen_font_off_short">Выкл.</string>
+    <!-- PenGrab: pens Winlator's pointer capture takes away from SAI (issue #17) -->
+    <string name="saipen_pengrab_check_title">Коснитесь квадрата пером</string>
+    <string name="saipen_pengrab_check_text">Некоторые планшеты передают перо приложениям так же, как графический планшет, подключённый по USB. Тогда нужно изменить одну настройку, иначе перо в SAI ничего не делает. Одно касание пером покажет, так ли у вас.</string>
+    <string name="saipen_pengrab_square">Коснитесь здесь пером</string>
+    <string name="saipen_pengrab_finger">Это был палец. Коснитесь, пожалуйста, пером.</string>
+    <string name="saipen_pengrab_fingers_only">Я рисую только пальцами</string>
+    <string name="saipen_pengrab_fix_title">Перу нужна одна настройка, чтобы рисовать в SAI</string>
+    <string name="saipen_pengrab_fix_text">Android передаёт это перо приложениям как перо и мышь, как графический планшет, подключённый по USB. Настройка Winlator Capture pointer on external mouse забирает его у SAI, и перо там ничего не делает.\n\n«Исправить» выключит эту настройку. Мышь работает и без неё.</string>
+    <string name="saipen_pengrab_fix_start">Исправить и запустить</string>
+    <string name="saipen_pengrab_how">Как сделать самому</string>
+    <string name="saipen_pengrab_anyway">Всё равно запустить</string>
+    <string name="saipen_pengrab_how_title">Изменить самому</string>
+    <string name="saipen_pengrab_how_steps">1. Сначала закройте SAI (File &gt; Exit), если он открыт.\n2. На экране Pen нажмите «Ещё», затем «Настройки Winlator».\n3. Нажмите ☰ слева вверху, затем Settings.\n4. Снимите галочку Capture pointer on external mouse.\n5. Нажмите синюю ✓ справа внизу, чтобы сохранить.\n6. Полностью закройте Pen (смахните его из недавних приложений) и откройте снова.</string>
+    <string name="saipen_pengrab_sai_title">Перо пока не рисует в SAI</string>
+    <string name="saipen_pengrab_sai_text">Android передаёт это перо как перо и мышь, как графический планшет, подключённый по USB, и настройка Winlator Capture pointer on external mouse забирает его у SAI.\n\n«Исправить» выключит эту настройку сейчас. Только смотрите рисунки? Тогда можно нажать «Не сейчас».</string>
+    <string name="saipen_pengrab_fix">Исправить</string>
+    <string name="saipen_pengrab_not_now">Не сейчас</string>
+    <string name="saipen_pengrab_fixed">Готово. Попробуйте перо. Если оно всё ещё не рисует, сохраните рисунок, закройте SAI (File &gt; Exit) и запустите снова.</string>
+    <!-- свои шрифты для инструмента Text (#20) -->
+    <string name="saipen_tile_fonts">Шрифты</string>
+    <string name="saipen_section_fonts">Ваши шрифты для инструмента Text</string>
+    <string name="saipen_fonts_none">Своих шрифтов пока нет. В инструменте Text есть шрифты устройства.</string>
+    <plurals name="saipen_n_own_fonts">
+        <item quantity="one">%d свой шрифт в инструменте Text</item>
+        <item quantity="few">%d своих шрифта в инструменте Text</item>
+        <item quantity="many">%d своих шрифтов в инструменте Text</item>
+        <item quantity="other">%d своих шрифта в инструменте Text</item>
+    </plurals>
+    <string name="saipen_add_fonts">Добавить шрифты</string>
+    <string name="saipen_add_fonts_sub">Файлы .ttf или zip с ними</string>
+    <string name="saipen_fonts_folder_sub">Документы/SAI Drawings/Fonts</string>
+    <string name="saipen_fonts_info_title">Свои шрифты</string>
+    <string name="saipen_fonts_info_text">Шрифты, которые вы добавите здесь, появятся в инструменте Text рядом со шрифтами устройства. Они лежат в Документы/SAI Drawings/Fonts (F:\\Fonts в SAI), так что их можно и скопировать туда через приложение «Файлы», и удалить оттуда.\n\nSAI читает шрифты при запуске: после добавления закройте SAI и запустите заново.\n\nРаботают только шрифты TrueType (.ttf и некоторые .otf). Большинство .otf внутри CFF, а их SAI читает не всегда. Переведите такие шрифты в .ttf на компьютере, например в бесплатной FontForge (File, Open, затем File, Generate Fonts, TrueType), если лицензия шрифта это разрешает.</string>
+    <plurals name="saipen_fonts_added">
+        <item quantity="one">Добавлен %d шрифт. Он появится в инструменте Text при следующем запуске SAI.</item>
+        <item quantity="few">Добавлено %d шрифта. Они появятся в инструменте Text при следующем запуске SAI.</item>
+        <item quantity="many">Добавлено %d шрифтов. Они появятся в инструменте Text при следующем запуске SAI.</item>
+        <item quantity="other">Добавлено %d шрифта. Они появятся в инструменте Text при следующем запуске SAI.</item>
+    </plurals>
+    <string name="saipen_fonts_not_truetype">Не добавлены, потому что внутри не TrueType: %1$s. Сначала переведите их в .ttf (см. (i) на этой странице).</string>
+    <string name="saipen_fonts_none_in_pick">В выбранном не нашлось шрифтов.</string>
+    <string name="saipen_fonts_add_failed">Не получилось добавить шрифты.</string>
+    <!-- Помощь -->
+    <string name="saipen_tile_help">Помощь</string>
+    <string name="saipen_section_help">Что-то не работает?</string>
+    <string name="saipen_report_sub">Выберите, что не так: для каждого случая свой отчёт, который можно мне отправить</string>
+    <string name="saipen_cheat_sub">Короткая подсказка с первого запуска</string>
+    <!-- 3D-позы -->
+    <string name="saipen_tile_3d">3D-позы</string>
+    <string name="saipen_section_3d">3D-тело</string>
+    <string name="saipen_3d_how">Настройте здесь позу, вид и свет ещё до запуска SAI. В меню (☰), «Мои позы», нажмите «+ Сохранить эту позу». Ваши позы есть и в окне референсов поверх SAI: Ref, 3D, ☰, «Мои позы».</string>
+    <string name="saipen_3d_info_title">3D-тело</string>
+    <string name="saipen_3d_info_text">Позу можно ставить только двум телам, «Женщина» и «Мужчина»: тяните часть пером или выберите её и двигайте ползунки.\n\nСвои 3D-модели (файлы .glb, например кисть руки или череп) можно поворачивать, освещать и смотреть с любой стороны, но не ставить в позу. Добавьте их ниже или скопируйте в Документы/SAI Drawings/3D models (F:\\3D models в SAI).\n\nСохранённая поза помнит тело, позу, вид, объектив и свет. Позы лежат файлами в Документы/SAI Drawings/3D models/My poses, так что их можно перенести на другое устройство.</string>
+    <string name="saipen_section_my_poses">Мои позы</string>
+    <string name="saipen_3d_poses_none">Сохранённых поз пока нет. Откройте меню (☰) в 3D-виде и нажмите «+ Сохранить эту позу».</string>
+    <string name="saipen_3d_rename">Переименовать</string>
+    <string name="saipen_3d_name_pose">Название позы</string>
+    <string name="saipen_3d_rename_failed">Такое имя уже есть или его нельзя использовать.</string>
+    <string name="saipen_3d_delete">Удалить</string>
+    <string name="saipen_3d_delete_ask">Удалить позу «%1$s»?</string>
+    <string name="saipen_section_3d_models">Ваши 3D-модели</string>
+    <string name="saipen_3d_models_none">Своих моделей пока нет. Их можно поворачивать и освещать, но не ставить в позу.</string>
+    <plurals name="saipen_3d_n_models">
+        <item quantity="one">%d своя модель (поворот и свет, без позы)</item>
+        <item quantity="few">%d свои модели (поворот и свет, без позы)</item>
+        <item quantity="many">%d своих моделей (поворот и свет, без позы)</item>
+        <item quantity="other">%d своих модели (поворот и свет, без позы)</item>
+    </plurals>
+    <string name="saipen_3d_add_models">Добавить 3D-модели</string>
+    <string name="saipen_3d_add_models_sub">Файлы .glb, до 150 МБ каждый</string>
+    <string name="saipen_3d_models_folder_sub">Документы/SAI Drawings/3D models</string>
+    <string name="saipen_3d_add_failed">Не получилось добавить модели.</string>
+    <plurals name="saipen_3d_models_added">
+        <item quantity="one">Добавлена %d модель. Выберите её в меню 3D-вида, в разделе «Тело».</item>
+        <item quantity="few">Добавлено %d модели. Выберите их в меню 3D-вида, в разделе «Тело».</item>
+        <item quantity="many">Добавлено %d моделей. Выберите их в меню 3D-вида, в разделе «Тело».</item>
+        <item quantity="other">Добавлено %d модели. Выберите их в меню 3D-вида, в разделе «Тело».</item>
+    </plurals>
+    <string name="saipen_3d_models_refused">Не добавлены (только файлы .glb до 150 МБ): %1$s</string>
+    <string name="saipen_report_what">Что не так?</string>
+    <string name="saipen_report_choice_device">Перо, клавиатура или контроллер работают в SAI не так (сначала короткая проверка)</string>
+    <string name="saipen_report_choice_other">Другое: SAI падает, не запускается, зависает или тормозит</string>
+    <string name="saipen_problem_pen">Перо рисует не так</string>
+    <string name="saipen_problem_pen_sub">Нет нажима, линии не там, или перо ничего не делает (сначала короткая проверка)</string>
+    <string name="saipen_problem_keys">Клавиатура или контроллер</string>
+    <string name="saipen_problem_keys_sub">Клавиши или кнопки в SAI ничего не делают или делают не то (сначала короткая проверка)</string>
+    <string name="saipen_problem_not_reacting">SAI не реагирует на нажатия</string>
+    <string name="saipen_problem_not_reacting_sub">SAI открыт, но не отвечает на перо и касания</string>
+    <string name="saipen_problem_crash">SAI вылетает или закрывается</string>
+    <string name="saipen_problem_crash_sub">SAI или Pen закрывается сам или показывает ошибку</string>
+    <string name="saipen_problem_wont_start">SAI не запускается</string>
+    <string name="saipen_problem_wont_start_sub">«Запустить SAI» ничего не делает, или SAI остаётся чёрным или застревает при запуске</string>
+    <string name="saipen_problem_slow">Медленно или лагает</string>
+    <string name="saipen_problem_slow_sub">Линии появляются с опозданием, зум или перемещение холста медленные</string>
+    <string name="saipen_problem_other">Что-то другое</string>
+    <string name="saipen_problem_other_sub">Всё, чего нет выше, или идея</string>
+    <string name="saipen_problem_tip_not_reacting">Сначала попробуйте: задержите четыре пальца на экране, откройте вкладку «Окна» и нажмите «Собрать окна SAI». Ещё SAI может проснуться, если несколько раз нажать Tab на экранных клавишах. Не помогло? Отправьте этот отчёт.</string>
+    <string name="saipen_problem_tip_slow">Сначала попробуйте: на странице «Скорость» есть настройки для этого, а на некоторых планшетах помогает закрыть другие приложения. Всё ещё медленно? Отправьте этот отчёт: в нём видно, как быстро рисовал SAI.</string>
+    <string name="saipen_report_words_hint">Что случилось, своими словами (не обязательно)</string>
+    <string name="saipen_report_share">Поделиться</string>
+    <string name="saipen_screen_landscape">Альбомное</string>
+    <string name="saipen_screen_portrait">Книжное</string>
+    <string name="saipen_turn_to_portrait">Повернуть SAI в книжное</string>
+    <string name="saipen_turn_to_landscape">Повернуть SAI в альбомное</string>
+    <string name="saipen_turn_note">SAI закроется, как по красному крестику: сначала спросит, сохранить ли рисунок. Потом запустится снова уже повёрнутым. Рисунок откройте заново через меню File в SAI.</string>
 </resources>

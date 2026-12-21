@@ -72,6 +72,8 @@ public final class SaiSession {
      */
     public static void watch(Activity activity, FrameLayout root, XServer xServer, String exeName,
                              Runnable exitSession) {
+        /* a second screen, if the X screen has a strip for it (prototype) */
+        SecondScreen.attach(activity, xServer);
         final SaiProcessWatch watch = new SaiProcessWatch();
         final SaiClosing closing = new SaiClosing();
         final View[] cover = {null};
@@ -87,6 +89,7 @@ public final class SaiSession {
             FloatingKeys.hideForClosing();
             PadKeyboard.hideForClosing();
             PenPanel.hideForClosing();
+            ReferencePanel.hideForClosing();
             /* the renderer may draw again once this frame, with the cover and
              * without the keys, is on its way to the screen (holdFrames) */
             final Runnable release = () -> holdFrames(activity, false);
@@ -104,6 +107,7 @@ public final class SaiSession {
             FloatingKeys.showAfterClosing();
             PadKeyboard.showAfterClosing();
             PenPanel.showAfterClosing();
+            ReferencePanel.showAfterClosing();
         };
         coverUp = showCover;
         final Runnable checkBack = () -> {

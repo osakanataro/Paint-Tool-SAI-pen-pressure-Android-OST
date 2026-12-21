@@ -1,4 +1,4 @@
-# Pen：S Pen の筆圧に対応した Android 版 PaintTool SAI
+# Pen：Samsung の Android タブレット・スマホで PaintTool SAI を S Pen の筆圧付きで動かす、Winlator ベースのエミュレーター（SAI のファイルは含まれていません。他の Android 端末では動く場合も、動かない場合もあります）
 
 [English](README.md) · [Русский](README.ru.md) · [中文](README.zh-CN.md) · **日本語**
 
@@ -19,6 +19,7 @@
 [![release](https://img.shields.io/github/v/release/ametrien/Paint-Tool-SAI-pen-pressure-Android?include_prereleases&sort=semver)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases/latest)
 [![downloads](https://img.shields.io/github/downloads/ametrien/Paint-Tool-SAI-pen-pressure-Android/total)](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/releases)
 [![license](https://img.shields.io/badge/license-GPL--3.0%20with%20attribution%20terms-blue)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/ametrien)
 
 <p align="center"><img src="docs/images/readme/sai-drawing.webp" width="100%" alt="タブレット上の SAI で描画：筆圧のあるストローク、Pen のキーボード、Ctrl+U と色の変更（3倍速）"></p>
 
@@ -28,7 +29,7 @@
 >
 > 本プロジェクトは、約15年にわたりPaintTool SAIを愛用させていただいている一ファンが、SAIへの深い愛情から個人的に制作した、非公式のファンプロジェクトでございます。SAIをAndroidやmacOSでも使わせていただけたら、というのが長年の夢であり、本プロジェクトはその夢を形にしようとした、ささやかな試みにすぎません。
 >
-> 本プロジェクトには、PaintTool SAI本体およびライセンスは一切含まれておりません。ご利用の皆様には、SAIをSYSTEMAX様の公式サイトから入手し、正規のライセンスをご購入いただくようお願いしております。
+> 本プロジェクトは、Windows版のPaintTool SAIをAndroidやmacOS上で動かすための、ささやかな移植版でございます。PaintTool SAI本体やそのファイル、ライセンスは一切含まれておりません。ご利用の皆様には、SAIをSYSTEMAX様の公式サイトから入手し、正規のライセンスをご購入いただくようお願いしております。
 >
 > このような素晴らしいソフトウェアを生み出し、長年にわたり大切に開発を続けてくださっているSYSTEMAX様に、心より御礼申し上げます。
 >
@@ -53,10 +54,28 @@
 **タッチジェスチャー**に対応しています：ピンチでズーム、2本指でキャンバスの移動と回転、タップで右クリックと
 キーボード。**キャンバスのタイムラプス**も録画できます（試験的な機能）。無料・オープンソースです。
 
+Pen は一番の課題である **Android の SAI で筆圧を使うこと** を解決していますが、完璧ではありません。
+まだ開発中です（ベータ版のため、バージョンは 0 から始まっています）。遅延やバグ、粗いところがあるかもしれず、バージョンごとに変わる部分もあります。一人で趣味として空き時間に作っているもので、完成された製品ではありません。
+
+> [!IMPORTANT]
+> **Pen は、S Pen 付きの Samsung のタブレットとスマホ向けに開発しています。** テストできるのがこれらの端末だけだからです。**次のものは対象外です：**
+>
+> - Samsung DeX、外部ディスプレイ・モニター、画面ミラーリング
+> - 外付けのペンタブレットや液晶ペンタブレット（USB・Bluetooth 接続）
+> - 左手デバイス（ショートカットリモコン、キーパッド、ゲームコントローラー）：対応しているのは **8BitDo Micro** だけです。友人がテストしてくれたためです。Star ボタン以外のすべてのボタンが使えます（Star ボタンは、Android での 8BitDo Micro の制限により使えません）。TourBox などほかのデバイスには対応していません。私はテストできる機材を持っておらず、追加する予定もありません。
+> - Intel や AMD（x86）のプロセッサで動く Android（Android-x86 や Googlebook OS を入れた PC、PC 上の Android エミュレーターなど）。今のところ x86 には対応していません。いつか対応するかもしれませんし、しないかもしれません。今の Android 端末は、ほぼすべて ARM プロセッサです。
+>
+> これらに向けては開発もテストもしておらず、おそらく正しく動きません。ほかの Android 端末では動く場合も、動かない場合もあります。私はテストしておらず、そこで起きる問題を直せるとはお約束できないので、ご自身の責任でお使いください。
+>
+> **どの端末からのバグ報告も歓迎します！** 空いた時間に見るようにしますが、その端末が手元にないので、お返事できるか、問題を直せるかはお約束できません。直せるものは直していますが、時間に限りがあり、ログを何度もやり取りすることになるかもしれません。それでもよろしければ、ぜひバグを報告してください（[問題の報告](#問題の報告)をご覧ください）。
+>
+> ほかの端末や環境に向けた機能のご要望をたくさんいただいていますが、**対象外**なので、お断りしています。Pen は、私が自分の Samsung 端末で絵を描くために一人で作っている、趣味のプロジェクトです。時間に限りがあるうえ、皆さんの端末や環境が手元にないので、動くかどうか、どう動くかを確かめる方法がありません。
+> ご自身でフォークして、お使いの環境に合わせて変更していただくのは歓迎です（[このコードを使う場合のクレジットの書き方](#このコードを使う場合のクレジットの書き方)をご覧ください）。
+
 > [!CAUTION]
 > **⛔ Pen を使うためだけに Android のタブレットやスマホを購入しないでください！ ⛔**
 >
-> **お使いの端末で動く保証はありません。** Pen は私が一人で開発しており、**私の** S Pen 付きの Samsung 端末2台（Galaxy Tab S6 Lite とスマホの Galaxy S26 Ultra）と、**その端末の** Android・One UI のバージョンで動くように作っています。
+> **お使いの端末で動く保証はありません。** Pen は私が一人で開発しており、**私の** S Pen 付きの Samsung 端末2台（Galaxy Tab S6 Lite (2022) とスマホの Galaxy S26 Ultra）と、**その端末の** Android・One UI のバージョンで動くように作っています。
 > 使ってみたい方、主に新しいことを試すのが好きな技術に詳しい方にも使っていただけるよう、無料で公開しています。
 >
 > - ❗ 私の端末で動いても、お使いの端末で動くとは**限りません**。端末や Android・One UI のバージョン（他社の端末ならそのシステム）が違えば、動作が変わることがあります。
@@ -69,6 +88,8 @@
 > [!TIP]
 > **お使いのタブレット・スマホ・ペンで動きますか？** [1分で確認できます](https://ametrien.github.io/Paint-Tool-SAI-pen-pressure-Android/check/?lang=ja)：
 > 端末を選ぶだけで答えがわかります（English、日本語、Русский、中文）。
+>
+> Pen は S Pen 付きの Samsung のタブレット・スマホ向けに開発しています。Samsung DeX、外部ディスプレイ、外付けのペンタブレット、x86 プロセッサは対象外です（上の説明をご覧ください）。
 
 > [!NOTE]
 > 🌱 **ご質問の前に、どうかこのページをお読みください。** Pen は私が一人で、無料で、空いた時間に
@@ -91,7 +112,7 @@ SAI で描くまでの5つのステップ：
    `sources.tar` や GitHub の「Source code」は不要です：ソースコードであり、アプリではありません。
 2. **SYSTEMAX の公式サイトから SAI Ver.2 をダウンロードしてください：** <https://www.systemax.jp/ja/sai/devdept.html>。
    - **64bit** 版をお選びください（ファイル名が `64bit-en.zip` で終わるもの）。
-   - **2026年のビルド**をお使いください：**Alpha.2026.12.06**、**Alpha.2026.12.01**、**Alpha.2026.10.19**、**Preview.2026.07.02b** で
+   - **2026年のビルド**をお使いください：**Alpha.2026.12.16**、**Alpha.2026.12.06**、**Alpha.2026.12.01**、**Alpha.2026.10.19**、**Preview.2026.07.02b** で
      動作を確認しています。それより古いビルドでは筆圧が効きません（[SAI のバージョン](#sai-のバージョン)を参照）。
    - zip は「ダウンロード」フォルダーに置いたままで大丈夫です：Pen が見つけて展開します。
 
@@ -256,9 +277,6 @@ Pen は何かを見る前に必ず確認し、SAI とライセンスについて
 
 Mac をお使いですか？同じものを私が作っています：
 **[SAI Pen Pressure for macOS](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix)**。
-
-ソフトウェアエンジニアで、絵も描きます。応援していただけるなら、Ko-fi で
-**[抹茶を一杯ごちそうしてください 🍵](https://ko-fi.com/ametrien)**！
 
 ▶ **[YouTube のデモ動画](https://www.youtube.com/watch?v=5Gq2pFAc1_M)**（英語）：
 [0:00](https://www.youtube.com/watch?v=5Gq2pFAc1_M) Pen の画面（動画では旧名の SAI Pen） ·
@@ -709,7 +727,7 @@ SAI 自体にも同じ設定があります：**Other > Options > Environment** 
 設定は **A**（初期値）のままにしておきます。
 
 0.4.34 以前では、SAI で設定してください：**C** を選び、端末の **高速** コアの数を設定し
-（最低2つ。プロセッサー名と「cores」でウェブ検索してください。Galaxy Tab S6 Lite は2つです）、
+（最低2つ。プロセッサー名と「cores」でウェブ検索してください。Galaxy Tab S6 Lite (2022) は2つ、2020年モデルは4つです）、
 **OK** を押して SAI を再起動します。Pen の画面の *速度 > 高速コア*（Speed > Fast cores）では **描画**（Drawing）を
 選んだままにしてください。
 
@@ -782,8 +800,8 @@ Samsung 端末2台で作っており、ほかの方の端末で動いた機種�
 |---|---|---|---|
 | **快適** | Snapdragon 8 Gen 2 / 8 Gen 3 / 8 Elite 以降、Dimensity 9300 / 9400 | Galaxy S26 Ultra ✓、Galaxy S25 Ultra ✓ (?)、Galaxy Tab S9 / S9+ / S9 Ultra ✓（FE 以外）、Galaxy Tab S10+ ✓ / S10 Ultra、Galaxy Tab S11 ✓、Lenovo Legion Tab Gen 3 ✓、OnePlus Pad 2 | S26 Ultra：すべてが速い |
 | **良好、重いブラシで少し遅延** | Snapdragon 8 Gen 1、8s Gen 3、870 | Galaxy Tab S8 / S8+ / S8 Ultra ✓、Xiaomi Pad 7 Pro ✓、Xiaomi Pad 6 ✓、Wacom MovinkPad 14 ✓ | 動く、わずかに遅延あり |
-| **普通、重いブラシで遅延** | Exynos 1380 / 1580、Snapdragon 7 シリーズ | Galaxy Tab S9 FE / FE+ ✓、Galaxy Tab S10 FE / FE+、Xiaomi Pad 7（Pro 以外）、Huawei MatePad 11.5 PaperMatte ✓ | 丸いブラシは問題なし、形のあるブラシは速いストロークで遅れる |
-| **遅い** | Snapdragon 720G 以下、Helio、Unisoc | Galaxy Tab S6 Lite ✓、Ugee UT2 ✓（Helio G99）、Galaxy Tab A などの格安タブレット | 動くが、ときどき遅くなる。大きなキャンバスや 4 GB ではさらに |
+| **普通、重いブラシで遅延** | Exynos 1380 / 1580、Snapdragon 7 シリーズ | Galaxy Tab S9 FE / FE+ ✓、Galaxy Tab S10 Lite ✓, Galaxy Tab S10 FE / FE+ ✓、Xiaomi Pad 7（Pro 以外）、Huawei MatePad 11.5 PaperMatte ✓ | 丸いブラシは問題なし、形のあるブラシは速いストロークで遅れる |
+| **遅い** | Snapdragon 720G 以下、Exynos 9611、Helio、Unisoc | Galaxy Tab S6 Lite (2022) ✓、Galaxy Tab S6 Lite (2020) ✓（Exynos 9611、2022年モデルより遅い）、Ugee UT2 ✓（Helio G99）、Galaxy Tab A などの格安タブレット | 動くが、ときどき遅くなる。大きなキャンバスや 4 GB ではさらに |
 
 ✓ は、誰かがその端末で Pen を動かしたことを表します。ほかはプロセッサーだけで分類しています。どの端末を
 使うにしても、筆圧のあるペンが必要です：[1分でペンを確認](#sai-なしで1-分でペンをチェック)。
@@ -796,8 +814,9 @@ Samsung 端末2台で作っており、ほかの方の端末で動いた機種�
 よく聞かれるのですが、正直なところ、どれがいちばんかは言えません：私自身が描いたことがあるのは Samsung の
 端末だけです。自分の端末についてわかることは：
 
-- **Galaxy Tab S6 Lite：** 少し遅いですが、Pen の初期設定どおり SAI に高速コアだけを見せていれば問題ありません
-  （*速度 > SAI に見せるコア*（Speed > Cores SAI sees））。
+- **Galaxy Tab S6 Lite (2022)：** 少し遅いですが、Pen の初期設定どおり SAI に高速コアだけを見せていれば問題ありません
+  （*速度 > SAI に見せるコア*（Speed > Cores SAI sees））。ご注意ください：同じ名前の2020年モデルはプロセッサが古く遅いため（Exynos 9611）、
+  SAI もさらに遅くなります（[動作確認済みの端末](#動作確認済みの端末)）。
 - **Galaxy S24 Ultra：** SAI がサクサク動きます。
 
 古い端末でもよく動くように、コードの中でできるところはどこでも Pen を速くし続けています。
@@ -853,7 +872,7 @@ Winlator の設定の1つが、ペンを SAI から取り上げてしまって�
 5. 右下の青い **✓** をタップして保存します。
 6. Pen を完全に閉じて（最近使ったアプリからスワイプして消します）、もう一度開きます。
 
-これでペンが SAI で筆圧付きで描けるようになります（今のところ Galaxy S26 Ultra と Infinix Note 40 で確認）。
+これでペンが SAI で筆圧付きで描けるようになります（今のところ Galaxy S26 Ultra と Infinix Note 40 で確認）。XP-Pen Magic Drawing Pad も同じ設定で直ります。Android がこのタブレットのペンを、USB でつないだペンタブレットと同じように扱うためです。
 
 **パッドが画面と 1 対 1 で対応しないことがあります。** Infinix ではパッド全体が画面全体に対応します。
 Galaxy S26 Ultra では、パッドの一部（約5分の1）だけが対応します。これはスマホの Android によるもので、
@@ -1132,6 +1151,16 @@ Alpha.2026.11.20 では、テキストツールを選ぶと、右下に「An exc
 選んだままにしていると起動のたびに表示されます。SAI はそのまま動き続けます
 （作者が Galaxy Tab S6 Lite で確認）。
 
+**テキストツールで自分のフォントを使う：** `.ttf` ファイルを **Documents/SAI Drawings/Fonts**
+（SAI では `F:\Fonts`。中のフォルダも 2 階層まで使えます）に入れて、SAI を起動し直すと、テキストツールの一覧に出ます。
+TrueType フォントのみです。`.otf` の多くは CFF フォントで、SAI が読めないことがあるため、Pen は入れません。
+フォルダからファイルを消すと、次の起動で SAI からも消えます。
+
+> **`.otf` のフォントしかないときは？** まずはそのままフォルダに入れてみてください。中身が TrueType の `.otf` もあり、
+> その場合はそのまま使えます。テキストツールに出てこないときは、パソコンで `.ttf` に変換します。たとえば無料の
+> [FontForge](https://fontforge.org) で、**File → Open** で `.otf` を開き、**File → Generate Fonts…** で
+> **TrueType** を選んで保存します。変換してよいか、先にフォントのライセンスを確認してください。
+
 日本語に設定された端末で、ユーザーの方がテストしてくれました：SAI が日本語で開き、
 [すべて正しく表示されました](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4oinyuuqkh/)。ありがとうございます！
 
@@ -1178,7 +1207,7 @@ SAI に役立つもの：
 |---|---|
 | **Cursor Speed**、**Cursor Size**、**Color** | マウスカーソルの見た目と動き |
 | **Move Cursor to Touchpoint** | 指の下にカーソルが来る（Pen では初期設定でオン） |
-| **Capture pointer on external mouse** | タブレットにつないだマウス用。USB でつないだ Wacom Intuos やほかのペンタブレットではチェックを外してください。外さないと、そのペンは SAI で何も反応しません |
+| **Capture pointer on external mouse** | タブレットにつないだマウス用。USB でつないだ Wacom Intuos やほかのペンタブレット、XP-Pen Magic Drawing Pad ではチェックを外してください。外さないと、ペンは SAI で何も反応しません |
 | **Enable Background Protection** | アプリを切り替えても SAI を開いたままにする（新しいバージョンでは初期設定でオン） |
 | **Enable wakelock when the device is locked** | 画面がオフの間も SAI を動かし続ける |
 | **Box64 Preset** | SAI の Windows コードをどう動かすか。何かが遅い、または壊れるのでなければ、そのままにしてください |
@@ -1534,15 +1563,15 @@ SAI と同じ名前のフォルダ（`brushtex`、`papertex`、`scatter`、`blot
 - **ほかのペンも理論上は動くはず**です。Android に筆圧を伝えるペンであれば：アプリは Android 標準の
   ペンイベントしか使っていません。ただし多少の問題は覚悟してください：私は Samsung のデバイスしか持っていないので、
   ほかのデバイスだけで起きる問題は簡単には直せません。
-- **まだ動かないもの：Intel や AMD（x86）のプロセッサで動く Android**（Surface などの PC に Googlebook OS や
+- **今のところ対象外：Intel や AMD（x86）のプロセッサで動く Android**（Surface などの PC に Googlebook OS や
   Android-x86 を入れたものなど）。Pen の中の Box64 は ARM 向けなので、SAI が起動しません（ユーザーの
-  Surface Pro 7 で確認）。x86 への対応には来年（2027年）取り組む予定です。
+  Surface Pro 7 で確認）。今のところ x86 には対応していません。いつか対応するかもしれませんし、しないかもしれません。今は、私がテストできる S Pen 付きの Samsung 端末向けに開発しています。
   ほとんどの人には関係ありません：Android のスマートフォンやタブレットはほぼすべて ARM で、Android 内蔵の
   液タブ（Wacom MovinkPad、Huion Kamvas Pad、XP-Pen Magic Note Pad）も ARM です。x86 は主に
   Windows の PC やノートPC、Surface、一部の Chromebook です。
 - **動かないもの：パッシブスタイラス**（ゴム、メッシュ、透明ディスクのペン先、またはデバイスとペアリング
   しない「アクティブ」スタイラス）。Android はこれらを指として扱い、筆圧はありません。
-- **USB でつないだ Wacom Intuos は、設定を 1 つ変えれば使えます。** 変えないと、SAI でペンが
+- **対象外ですが、USB でつないだ Wacom Intuos は、設定を 1 つ変えれば使えることがあります。** 変えないと、SAI でペンが
   何もしません。先に SAI を閉じ（**File > Exit**）、Pen の画面で **その他**（More）> **Winlator の設定**（Winlator
   settings）をタップし、**☰** > **Settings** をタップして、**Capture pointer on external mouse** のチェックを外し、青い
   **✓** をタップして保存します。Pen を完全に閉じて（最近使ったアプリからスワイプして消す）、もう一度開きます。
@@ -1586,29 +1615,33 @@ Precision Pen、OnePlus Stylo、Honor と Huawei のペン）、対応タブレ�
 
 Pen は、純正の S Pen が付いた自分の端末2台、**Galaxy Tab S6 Lite (2022)** と **Galaxy S26 Ultra**（スマホ）で作り、テストしています。ほかの端末でだけ出る不具合は手元で再現するのが難しいため、今のところ S Pen 付きの Samsung のタブレットとスマホがいちばん多くテストされていて、わかっている不具合もいちばん少ないです。下のそれ以外の結果は、ご自分の端末で試した方が教えてくれたものです。
 
-- **Huawei:** MatePad 11.5 PaperMatte, MatePad 11.5 S
+- **Huawei:** MatePad 11.5 PaperMatte, MatePad 11.5 S, MatePad 12 X (2025)（ストロークの始まりに点が残ります）
 - **Huion:** Kamvas Pad 12, Kamvas Slate 11（ゆっくり引いた線が揺れるのは SAI ではなく、タブレット自体のペンが原因です）
 - **Lenovo:** Legion Tab Gen 3, Yoga Tab (TB710FU), Yoga Tab Plus Gen 2
 - **NEC:** LAVIE Tab EX（ペンについてはまだ報告がありません）
-- **Samsung:** Galaxy Tab S6 Lite, Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10+, Galaxy Tab S11
+- **Samsung:** Galaxy Tab S6 Lite (2022), Galaxy Tab S6 Lite (2020), Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10 Lite, Galaxy Tab S10 FE+, Galaxy Tab S10+, Galaxy Tab S11
 - **Ugee:** UT2, Triopad UT3
 - **Wacom:** MovinkPad 14
 - **Xiaomi:** Pad 7 Pro, Pad 6, Redmi Pad 2
-- **XP-Pen:** Magic Note Pad
+- **XP-Pen:** Magic Note Pad, Magic Drawing Pad（設定を 1 つ変えると動きます）
 
-SAI はこの 26 機種で動作します（下の表はメーカー順です）。NEC LAVIE Tab EX はペンについてまだ報告がありませんが、それ以外の端末では筆圧付きで描けます。
+この 30 機種のうち（下の表はメーカー順です）、29 機種で SAI が筆圧付きで描けます（XP-Pen Magic Drawing Pad は設定を 1 つ変えると描けます）。NEC LAVIE Tab EX は SAI が動くという報告で、ペンについてはまだ報告がありません。
+
+**キーボード：** Itbit（一部のキーが効きにくい：スペースキーが効かず、Ctrl+Z / Ctrl+Y は何度か押さないと効かないことがあります）、Galaxy Tab S10 FE+ で使用。
 
 | 端末とペン | Android | SAI のビルド | 結果 | 報告 |
 |---|---|---|---|---|
 | Huawei MatePad 11.5 PaperMatte |  |  | すべて動作します | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxnbcop9ngk/) |
 | Huawei MatePad 11.5 S, Magic Pen Pro（報告による） |  |  | 完璧に動作します。指で描かないようにするスイッチの要望がありました | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19t5ko27l3dpd/) |
-| Huion Kamvas Pad 12, Huion のペン |  |  | 今のところしっかり動作し、筆圧も完璧です。まだ報告のない新しいタブレットだったので、ユーザーさんは賭けで試したそうですが、そのまま動きました | [1](https://x.com/rin5sao2/status/2126494673028124926) |
+| Huawei MatePad 12 X (2025), LRT-W09 |  |  | 筆圧付きで描けますが、ストロークの始まりごとに灰色の点が残ります（報告に写真あり）。まだ解決していません | [1](https://www.reddit.com/r/PaintToolSAI/comments/1ygmauw/sai_for_android_help/) |
+| Huion Kamvas Pad 12, Huion のペン |  |  | 今のところしっかり動作し、筆圧も完璧です。まだ報告のない新しいタブレットだったので、ユーザーさんは賭けで試したそうですが、そのまま動きました。その後：600dpi の原稿データもサクッと開け、ペン入れも普通にできそうとのこと。左手デバイスの 8BitDo のボタンを押しながら、ペンが空中にあるままスポイトが使え、ほぼ PC と同じ感覚で描けるそうです | [1](https://x.com/rin5sao2/status/2126494673028124926), [2](https://x.com/rin5sao2/status/2131409532459122898) |
 | Huion Kamvas Slate 11 |  |  | 動作しますが、入力に少し遅延があります。Pen はダウンロードした SAI を自動で見つけ、ユーザーさん自身のブラシも問題なく追加できました。ゆっくり引いた線が大きく揺れますが、ユーザーさんによると SAI ではなくタブレット自体とそのペンが原因です | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4pkpibg3cz/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tfkrglkouf6/) |
 | Lenovo Legion Tab Gen 3, Lenovo Precision Pen 2 (active) |  |  | 動作します。今のところ問題なし。同じライセンスが 2 台の Lenovo タブレットの両方で使えます。PC のテクスチャファイルも簡単に追加できました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
 | Lenovo Yoga Tab (TB710FU) |  |  | 動作します。A4 サイズだとスクロールなどの反応が重く、パームリジェクションもいまひとつ。Android 向けに最適化されたクリスタのほうが強い印象とのこと | [1](https://x.com/tikasitu/status/2129894175982440488), [2](https://x.com/tikasitu/status/2130238731311599838) |
 | Lenovo Yoga Tab Plus Gen 2, Lenovo Precision Pen 3 (active) |  |  | 動作します。今のところ問題なし（Legion Tab Gen 3 と同じユーザーさん） | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t8neucgwsg1/) |
 | NEC LAVIE Tab EX |  |  | SAI 2 が動作し、ライセンスの認証もできました。ペンと筆圧についてはまだ報告にありません | [1](https://x.com/kagamin/status/2130462039604900183) |
 | Samsung Galaxy Tab S6 Lite (2022), SM-P613, S Pen | 14 | Alpha.2026.10.19 | ペン、筆圧、ジェスチャー、ライセンスありでの保存、タイムラプス：動作します。動きますが、少し遅く感じます（Snapdragon 720G、4 GB） | 作者 |
+| Samsung Galaxy Tab S6 Lite (2020), SM-P610 / SM-P615, S Pen |  |  | 動作しますが遅く、SAI は最初、全画面で開きませんでした。2022年モデルより古く遅いプロセッサです（Snapdragon 720G ではなく Exynos 9611）。同じ報告によると、2022年モデルでは SAI がすぐ全画面で開き、快適に描けたそうです | ユーザー |
 | Samsung Galaxy S26 Ultra, S Pen |  | Alpha.2026.10.19 | ライセンスなし：SAI を自動で見つけ、起動し、ペンが筆圧付きで描けます。精細さ 1080、拡大率 200% できれいに見えます | 作者 |
 | Samsung Galaxy S26 Ultra, Wacom Intuos (USB) |  | Alpha.2026.10.19 | Winlator の設定で *Capture pointer on external mouse* のチェックを外すと、筆圧付きで描けます（外す前はペンが何も反応しませんでした）。パッドの隅、約 5 分の 1 だけが画面全体に対応します。これは SAI だけでなく、Android がスマホ全体でこうしています | 作者 |
 | Samsung Galaxy S24 Ultra, S Pen |  |  | すべてとても滑らかで速く動き、SAI の読み込みもとても速く、Windows の SAI とまったく同じ感覚です。S Pen のエアアクションも使えて楽しいです | 作者 |
@@ -1618,6 +1651,8 @@ SAI はこの 26 機種で動作します（下の表はメーカー順です）
 | Samsung Galaxy Tab S8, S Pen (Snapdragon 8 Gen 1) |  | 64bit Alpha | 動作しますが、ごくわずかに遅延があります。32bit の SAI はライセンスを追加した後にクラッシュしました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t14tbgwe9kx/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t1papotytqb/) |
 | Samsung Galaxy Tab S8 Ultra |  | Preview.2026.07.02b | 動作します | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t33xaqqyj9e/) |
 | Samsung Galaxy S25 Ultra (?)（スマホ。S Pen 付きなので、おそらく Ultra） |  | 2024 年のビルド、その後最新版 | 動作します。ブラシの設定は、SAI 自体の *save tool settings* ボタンで保存すれば残ります。絵は Documents/SAI Drawings にありました。Bluetooth キーボードもショートカットも使えます。パースツールには Ctrl が必要なので、キーボードが要ります。APK はスマホに直接インストールできず、パソコンからインストールしました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sx40z5pvegy/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxoy0rei2o2/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxxynt6o4qr/) |
+| Samsung Galaxy Tab S10 Lite |  |  | 最初はかなり遅延しましたが、設定をいくつか変えたら（主に高い優先度）、ほぼ完璧に動くようになりました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u494mwx5e6d/) |
+| Samsung Galaxy Tab S10 FE+ |  |  | とてもよく動作します。Itbit のキーボードではスペースキーが効かず、Ctrl+Z / Ctrl+Y は何度か押すか、ペンを画面から離さないと効かないことがあります | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u3p2z9eh5hh/) |
 | Samsung Galaxy Tab S10+ |  | Alpha.2026.12.06 | 動作します。ユーザーさんが 2011 年に描いた初期のデジタル絵の一枚を SAI 2 で描き直しました。線画と色塗り、たくさんのレイヤー（報告にスクリーンショットがあります） | [1](https://x.com/Kogameh/status/2130440476646080646), [2](https://x.com/Kogameh/status/2130723014442623126) |
 | Samsung Galaxy Tab S11, S Pen |  |  | とてもよく動き、PC の SAI とまったく同じ感覚です（最初の 15 分を過ぎてから）。 | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tao3vw01ssg/) |
 | Ugee UT2 |  | Alpha.2026.10.19 | ペンは筆圧付きで描けます。ペンにホバーはありません。0.4.20 より前は、ほとんどのストロークがブラシの最大サイズの点から始まっていました。0.4.20 で修正し、ユーザーさんが Ugee で確認してくれました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sw7m7yipvy9/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19swb9t3uq5fm/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sz9ycgcwwed/) |
@@ -1626,6 +1661,7 @@ SAI はこの 26 機種で動作します（下の表はメーカー順です）
 | Xiaomi Pad 7 Pro, Xiaomi Focus Pen |  | Alpha.2026.10.19 | ペンは筆圧付きで描けます（2024.11.23 と 2019.08.12 では筆圧なし）。0.4.19 より前は、手のひらで余計な線が描かれることがありました。0.4.19 でパームリジェクションのスイッチを追加しました。少し遅延があります | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw3614hityb/), [2](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw5lbtctq1v/) |
 | Xiaomi Pad 6 (6 GB, 128 GB), Xiaomi Smart Pen 2nd gen | 14 | Alpha.2026.10.19 | ペンは筆圧付きで描け、かなりよく動きます（Pad 7 Pro ほどは試していません） | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw5lbtctq1v/) |
 | Xiaomi Redmi Pad 2, Redmi のペン |  | Preview.2026.07.02b | とてもよく動作します。SAI 2 での初めての絵で、線画と色塗り、たくさんのレイヤー（報告にスクリーンショットがあります） | [@MelyArts55](https://x.com/MelyArts55/status/2130503762615599327) |
+| XP-Pen Magic Drawing Pad (2024) |  |  | Winlator の設定で *Capture pointer on external mouse* のチェックを外すと、筆圧付きで描けます（手順は FAQ に）。Android はこのタブレットのペンを、USB でつないだペンタブレットと同じように扱います。外す前は 3 人とも SAI の中でペンが反応しませんでした（1 人は XP-Pen X3 液タブのペンでも同じ、1 人は YouTube で報告）。[issue #17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17) | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tt1d9utwl4y/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u8uaiw9htdv/), [@azumaxpixiv](https://x.com/azumaxpixiv/status/2130350531214553519), [YouTube](https://www.youtube.com/watch?v=88dX_TE7W-A&lc=Ugz2Kkrz0l9y3UohiXF4AaABAg) |
 | XP-Pen Magic Note Pad |  |  | 問題なく動作します | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4vb6r1sohs/) |
 | 日本語設定の端末（機種はまだ報告なし）、ペン |  | Alpha.2026.11.20 | 0.4.33 で日本語の SAI：メニュー、パネル、テキストが正しく表示されます。SAI の *Pen Tablet Control API* が *Use WinTab API with Ver.1 Compatible Method* のときは、ペンの 1 回のタップが複数のクリックとして数えられていました。*Use WinTab API* にすると直りました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4mhaoc2cjo/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4nrfajyb5u/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4oinyuuqkh/) |
 
@@ -1644,6 +1680,7 @@ SAI はこの 26 機種で動作します（下の表はメーカー順です）
 
 | SAI Ver.2 (64bit) のビルド | 結果 | 確認した端末 |
 |---|---|---|
+| Alpha.2026.12.16 | 動作します（Pen 0.7.1） | Galaxy S24 Ultra |
 | Alpha.2026.12.06 | 動作します | Galaxy Tab S10+（ユーザーさんによる） |
 | Alpha.2026.12.01 | 動作します。ペンは筆圧付きで描けます（[スクリーンショット](docs/images/sai-alpha-2026-12-01.jpg)、[描画、6 秒](docs/images/sai-alpha-2026-12-01-drawing.webp)） | Galaxy Tab S6 Lite（Pen 0.6.4） |
 | Alpha.2026.11.20 | 動作します。日本語でも動きます（Pen 0.4.33） | 日本語設定の端末（ユーザーさんによる） |
@@ -2041,3 +2078,10 @@ Winlator のチェックアウトはリポジトリの外、`~/Documents/sai-and
 | `third_party/wintab/` | macOS プロジェクトの `wintab32.dll`（`SOURCE.txt` を参照） |
 
 </details>
+
+> [!TIP]
+> 🍵 **ソフトウェアエンジニアで、絵も描きます。** Pen を応援していただけるなら、Ko-fi で
+> **[抹茶を一杯ごちそうしてください](https://ko-fi.com/ametrien)**！無料で、一人で空いた時間に作っているので、
+> 抹茶一杯でも大きな励みになります。
+>
+> [![Support me on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/ametrien)

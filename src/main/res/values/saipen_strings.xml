@@ -555,8 +555,8 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_ended_low_memory">Android closed Pen to free memory for other apps, while SAI was open.</string>
     <string name="saipen_ended_background">Android ended SAI while Pen was in the background, after you switched to another app.</string>
     <string name="saipen_ended_swiped">Pen was swiped away in the recent apps (or stopped in Settings) while SAI was open. Next time close SAI with its own red ✕ or File > Exit.</string>
-    <string name="saipen_ended_sai_crashed">SAI itself stopped with an error while it was open (error code %1$s). Sorry! If it happens again, please tell me: More, Report a problem, on this screen, shows what to send.</string>
-    <string name="saipen_ended_crashed">Pen stopped with an error while SAI was open. Sorry! If it happens again, please tell me: More, Report a problem, on this screen, shows what to send.</string>
+    <string name="saipen_ended_sai_crashed">SAI itself stopped with an error while it was open (error code %1$s). Sorry! If it happens again, please tell me: Help, Report a problem, on this screen, shows what to send.</string>
+    <string name="saipen_ended_crashed">Pen stopped with an error while SAI was open. Sorry! If it happens again, please tell me: Help, Report a problem, on this screen, shows what to send.</string>
     <string name="saipen_ended_updated">A new Pen was installed while SAI was open, and installing closes SAI at once. Next time, save your drawing and close SAI before you update.</string>
     <string name="saipen_ended_restarted">The device was turned off or restarted while SAI was open.</string>
     <string name="saipen_ended_unknown">Pen was closed while SAI was open, most likely by Android to free memory.</string>
@@ -570,6 +570,58 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_report_copy">Copy</string>
     <string name="saipen_report_copied">Copied. Paste it into your report.</string>
 
+    <!-- Test a device (DeviceTestDialog): what a pen, tablet, keyboard or
+         controller sends, for a report; the text itself stays English -->
+    <string name="saipen_devtest">Test a device</string>
+    <string name="saipen_devtest_intro">Do the steps one by one (the tabs above), then tap Copy report on the last one: you get one text to send me, on Reddit or GitHub. It shows what Android sends and where Pen would send it in SAI, with Pen\'s usual report under it. Key names only, never what you type; nothing is sent by itself.</string>
+    <string name="saipen_devtest_step_n">Step %1$d of %2$d: %3$s</string>
+    <string name="saipen_devtest_step_draw">draw a line on the grey area with the pen.</string>
+    <string name="saipen_devtest_step_hover">hold the pen in the air just above the grey area, without touching.</string>
+    <string name="saipen_devtest_step_buttons">press each of the pen\'s buttons, once in the air and once while touching.</string>
+    <string name="saipen_devtest_step_eraser">if the pen has an eraser end, touch the grey area with it.</string>
+    <string name="saipen_devtest_step_finger">tap and draw on the grey area with a finger.</string>
+    <string name="saipen_devtest_step_keys">press each key or button that doesn\'t work, one at a time (Space, Ctrl+Z, a controller\'s buttons).</string>
+    <string name="saipen_devtest_step_free">anything else that doesn\'t work. Then tap Copy report and send the text with your report.</string>
+    <string name="saipen_devtest_next">Next step ›</string>
+    <string name="saipen_devtest_nothing">Nothing showed up</string>
+    <string name="saipen_devtest_share">Share</string>
+    <string name="saipen_devtest_close">Close</string>
+    <string name="saipen_devtest_pad">Touch, draw and hover here</string>
+    <string name="saipen_devtest_devices">Connected devices:</string>
+    <string name="saipen_devtest_back">‹ Back</string>
+    <string name="saipen_devtest_clear">Clear</string>
+    <string name="saipen_devtest_copy_report">Copy report</string>
+    <string name="saipen_devtest_eraser_end">eraser end</string>
+    <string name="saipen_devtest_finger">finger</string>
+    <string name="saipen_devtest_pen_button">pen button held</string>
+    <string name="saipen_devtest_in_air">in the air</string>
+    <string name="saipen_devtest_log">What came in (newest at the bottom):</string>
+    <string name="saipen_devtest_tab_draw">Draw</string>
+    <string name="saipen_devtest_tab_hover">Hover</string>
+    <string name="saipen_devtest_tab_buttons">Pen buttons</string>
+    <string name="saipen_devtest_tab_eraser">Eraser</string>
+    <string name="saipen_devtest_tab_finger">Finger</string>
+    <string name="saipen_devtest_tab_keys">Keys</string>
+    <string name="saipen_devtest_tab_free">Other</string>
+    <string name="saipen_devtest_conn_bluetooth">Bluetooth</string>
+    <string name="saipen_devtest_conn_plugged">Plugged in or wireless</string>
+    <string name="saipen_devtest_conn_builtin">Built into the tablet</string>
+    <string name="saipen_devtest_conn_virtual">Virtual</string>
+    <string name="saipen_devtest_kind_pen">pen</string>
+    <string name="saipen_devtest_kind_touchscreen">touchscreen</string>
+    <string name="saipen_devtest_kind_mouse">mouse</string>
+    <string name="saipen_devtest_kind_touchpad">touchpad</string>
+    <string name="saipen_devtest_kind_keyboard">typing keyboard</string>
+    <string name="saipen_devtest_kind_controller">controller</string>
+    <string name="saipen_devtest_kind_buttons">buttons</string>
+    <string name="saipen_devtest_seen_as">seen as %1$s</string>
+    <string name="saipen_devtest_pressure_yes">pressure: yes</string>
+    <string name="saipen_devtest_pressure_no">pressure: no</string>
+    <plurals name="saipen_devtest_hidden">
+        <item quantity="one">%d more of the tablet\'s own (sensors, volume keys): in the copied text</item>
+        <item quantity="other">%d more of the tablet\'s own (sensors, volume keys): in the copied text</item>
+    </plurals>
+
     <!-- What's new (WhatsNew): opens once after an update. FOR EACH RELEASE
          replace the lines of saipen_whats_new with that release's (here and
          in values-ru); an empty array shows nothing. A picture under a
@@ -579,11 +631,13 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_whats_new_title">What\'s new in Pen %1$s</string>
     <string name="saipen_whats_new_cheat">Every gesture and more: \u201cMore\u201d, \u201cAbout Pen\u201d on this screen.</string>
     <string-array name="saipen_whats_new">
-        <item>The app is renamed to just Pen (formerly SAI Pen). This version only fixes problems, it adds no new features.</item>
-        <item>The pen draws again on drawing tablets with their own pen, such as the Huion Kamvas Slate 11, where it did nothing since 0.5.8. Typing Japanese, Chinese or Korean on a hardware keyboard: open typing with a three-finger tap first.</item>
-        <item>SAI should no longer stay deaf to the pen and taps after it starts (seen after One UI updates). If it still happens, please send me the text from here: More, Report a problem, Copy. It now shows the order in which SAI started.</item>
-        <item>If every stroke starts with a grey dot the size of the brush: Pen → Pen pressure → More → Stroke start wait. Raise it a little at a time until the dots are gone.</item>
-        <item>Report a problem now also notes how zooming, scrolling and turning with two fingers go, so a lag report tells me where the time went.</item>
+        <item>Ref, next to the on-screen keys: a reference window over SAI. A picture beside your drawing (paste it, drop it from another app, or keep pictures in Documents/SAI Drawings/References) with blur, black and white, values, flip and see-through.</item>
+        <item>3D in the reference window: a body to pose, with ready poses and hands. The new 3D poses button on this screen sets up poses and saves them. Your own .glb models can be added too.</item>
+        <item>Fonts: your own .ttf fonts in SAI\'s Text tool. Add them with the new Fonts button, then start SAI again.</item>
+        <item>SAI in portrait: pick the lying or the standing tablet under Change SAI. While SAI runs: hold four fingers, Windows tab, Turn SAI to portrait. SAI asks to save first.</item>
+        <item>Help: Report a problem asks what\'s wrong, and for a pen, keyboard or controller makes a short check first.</item>
+        <item>A pen that comes as pen and mouse (some drawing pads, a pen tablet by USB) did nothing in SAI. Pen now notices it and offers the fix.</item>
+        <item>Fixes: the Gestures row for the pen\'s eraser end works. A SAI question hidden behind its window comes to the front. SAI is made the active window after it starts, for SAI ignoring taps.</item>
     </string-array>
     <array name="saipen_whats_new_pictures" />
     <!-- the start screen's twelve buttons and their pages -->
@@ -638,4 +692,101 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_font_title">Font for Japanese text</string>
     <string name="saipen_font_sub">Layer names, file names and Japanese menus in SAI</string>
     <string name="saipen_font_off_short">Off</string>
+    <!-- PenGrab: pens Winlator's pointer capture takes away from SAI (issue #17) -->
+    <string name="saipen_pengrab_check_title">Touch the square with your pen</string>
+    <string name="saipen_pengrab_check_text">Some tablets send their pen to apps the way a pen tablet plugged in by USB does. Then one setting has to change, or the pen does nothing in SAI. One touch with your pen shows whether yours does.</string>
+    <string name="saipen_pengrab_square">Touch here with the pen</string>
+    <string name="saipen_pengrab_finger">That was a finger. Please touch with the pen.</string>
+    <string name="saipen_pengrab_fingers_only">I only use my fingers</string>
+    <string name="saipen_pengrab_fix_title">Your pen needs one setting to draw in SAI</string>
+    <string name="saipen_pengrab_fix_text">Android sends this pen to apps as a pen and a mouse, like a pen tablet plugged in by USB. Winlator\'s setting Capture pointer on external mouse then takes it away from SAI, and the pen does nothing there.\n\nFix it turns that setting off. A mouse still works without it.</string>
+    <string name="saipen_pengrab_fix_start">Fix it and start</string>
+    <string name="saipen_pengrab_how">Show me how</string>
+    <string name="saipen_pengrab_anyway">Start anyway</string>
+    <string name="saipen_pengrab_how_title">Change it yourself</string>
+    <string name="saipen_pengrab_how_steps">1. Close SAI first (File &gt; Exit), if it is open.\n2. On Pen\'s screen tap More, then Winlator settings.\n3. Tap ☰ at the top left, then Settings.\n4. Untick Capture pointer on external mouse.\n5. Tap the blue ✓ at the bottom right to save.\n6. Close Pen completely (swipe it away from recent apps) and open it again.</string>
+    <string name="saipen_pengrab_sai_title">Your pen can\'t draw in SAI yet</string>
+    <string name="saipen_pengrab_sai_text">Android sends this pen as a pen and a mouse, like a pen tablet plugged in by USB, and Winlator\'s setting Capture pointer on external mouse takes it away from SAI.\n\nFix it turns that setting off now. Only looking at drawings? Then Not now is fine.</string>
+    <string name="saipen_pengrab_fix">Fix it</string>
+    <string name="saipen_pengrab_not_now">Not now</string>
+    <string name="saipen_pengrab_fixed">Done. Try the pen now. If it still doesn\'t draw, save your drawing, close SAI (File &gt; Exit) and start it again.</string>
+    <!-- own fonts for SAI's Text tool (#20): the Fonts button and page -->
+    <string name="saipen_tile_fonts">Fonts</string>
+    <string name="saipen_section_fonts">Your fonts for the Text tool</string>
+    <string name="saipen_fonts_none">No fonts of your own yet. SAI\'s Text tool has the device\'s fonts.</string>
+    <plurals name="saipen_n_own_fonts">
+        <item quantity="one">%d font of your own in SAI\'s Text tool</item>
+        <item quantity="other">%d fonts of your own in SAI\'s Text tool</item>
+    </plurals>
+    <string name="saipen_add_fonts">Add fonts</string>
+    <string name="saipen_add_fonts_sub">.ttf files, or a zip of them</string>
+    <string name="saipen_fonts_folder_sub">Documents/SAI Drawings/Fonts</string>
+    <string name="saipen_fonts_info_title">Your own fonts</string>
+    <string name="saipen_fonts_info_text">Fonts you add here show up in SAI\'s Text tool, next to the device\'s fonts. They are kept in Documents/SAI Drawings/Fonts (F:\\Fonts in SAI), so you can also copy them there with the Files app, or delete them there.\n\nSAI reads fonts when it starts: after adding one, close SAI and start it again.\n\nOnly TrueType fonts work (.ttf, and some .otf). Most .otf fonts are CFF inside, which SAI can\'t always read. Convert those to .ttf on a computer, for example with the free FontForge (File, Open, then File, Generate Fonts, TrueType), if the font\'s licence allows it.</string>
+    <plurals name="saipen_fonts_added">
+        <item quantity="one">%d font added. It will be in SAI\'s Text tool the next time SAI starts.</item>
+        <item quantity="other">%d fonts added. They will be in SAI\'s Text tool the next time SAI starts.</item>
+    </plurals>
+    <string name="saipen_fonts_not_truetype">Not added, because they are not TrueType inside: %1$s. Convert them to .ttf first (see the (i) on this page).</string>
+    <string name="saipen_fonts_none_in_pick">There was no font in what you picked.</string>
+    <string name="saipen_fonts_add_failed">Couldn\'t add the fonts.</string>
+    <!-- Help (owner, 2026-12-17): Test a device, Report a problem, the cheat sheet -->
+    <string name="saipen_tile_help">Help</string>
+    <string name="saipen_section_help">Something not working?</string>
+    <string name="saipen_report_sub">Pick what\'s wrong: each one gets its own report to send me</string>
+    <string name="saipen_cheat_sub">The short guide from the first start</string>
+    <!-- 3D poses (owner, 2026-12-17): the 3D body on Pen's own screen, My poses, own models -->
+    <string name="saipen_tile_3d">3D poses</string>
+    <string name="saipen_section_3d">3D body</string>
+    <string name="saipen_3d_how">Set up a pose, a view and the light here before you start SAI. In the menu (☰), My poses, tap + Save this pose. Your poses are also in the reference window over SAI: Ref, 3D, ☰, My poses.</string>
+    <string name="saipen_3d_info_title">The 3D body</string>
+    <string name="saipen_3d_info_text">Only the two bodies, Woman and Man, can be posed: drag a part with the pen, or pick it and use the sliders.\n\nYour own 3D models (.glb files, a hand or a skull, say) can be turned, lit and seen from any view, but not posed. Add them below, or copy them into Documents/SAI Drawings/3D models (F:\\3D models in SAI).\n\nA saved pose keeps the body, its pose, the view, the lens and the light. Poses are files in Documents/SAI Drawings/3D models/My poses, so you can copy them to another device.</string>
+    <string name="saipen_section_my_poses">My poses</string>
+    <string name="saipen_3d_poses_none">No saved poses yet. Open the menu (☰) in the 3D view and tap + Save this pose.</string>
+    <string name="saipen_3d_rename">Rename</string>
+    <string name="saipen_3d_name_pose">Name this pose</string>
+    <string name="saipen_3d_rename_failed">That name is taken or can\'t be used.</string>
+    <string name="saipen_3d_delete">Delete</string>
+    <string name="saipen_3d_delete_ask">Delete the pose \u201c%1$s\u201d?</string>
+    <string name="saipen_section_3d_models">Your 3D models</string>
+    <string name="saipen_3d_models_none">No models of your own yet. They can be turned and lit, not posed.</string>
+    <plurals name="saipen_3d_n_models">
+        <item quantity="one">%d model of your own (turned and lit, not posed)</item>
+        <item quantity="other">%d models of your own (turned and lit, not posed)</item>
+    </plurals>
+    <string name="saipen_3d_add_models">Add 3D models</string>
+    <string name="saipen_3d_add_models_sub">.glb files, up to 150 MB each</string>
+    <string name="saipen_3d_models_folder_sub">Documents/SAI Drawings/3D models</string>
+    <string name="saipen_3d_add_failed">Couldn\'t add the models.</string>
+    <plurals name="saipen_3d_models_added">
+        <item quantity="one">%d model added. Pick it under Body in the 3D view\'s menu.</item>
+        <item quantity="other">%d models added. Pick them under Body in the 3D view\'s menu.</item>
+    </plurals>
+    <string name="saipen_3d_models_refused">Not added (only .glb files up to 150 MB): %1$s</string>
+    <string name="saipen_report_what">What\'s wrong?</string>
+    <string name="saipen_report_choice_device">My pen, keyboard or controller doesn\'t work right in SAI (a short check first)</string>
+    <string name="saipen_report_choice_other">Something else: SAI crashes, won\'t start, freezes or is slow</string>
+    <string name="saipen_problem_pen">My pen doesn\'t draw right</string>
+    <string name="saipen_problem_pen_sub">No pressure, lines in the wrong place, or the pen does nothing (a short check first)</string>
+    <string name="saipen_problem_keys">Keyboard or controller</string>
+    <string name="saipen_problem_keys_sub">Keys or buttons do nothing in SAI, or the wrong thing (a short check first)</string>
+    <string name="saipen_problem_not_reacting">SAI doesn\'t react to taps</string>
+    <string name="saipen_problem_not_reacting_sub">SAI is open but ignores the pen and taps</string>
+    <string name="saipen_problem_crash">SAI crashes or closes</string>
+    <string name="saipen_problem_crash_sub">SAI or Pen closes by itself, or shows an error</string>
+    <string name="saipen_problem_wont_start">SAI won\'t start</string>
+    <string name="saipen_problem_wont_start_sub">Start SAI does nothing, or SAI stays black or stops while starting</string>
+    <string name="saipen_problem_slow">Slow or laggy</string>
+    <string name="saipen_problem_slow_sub">Lines come late, zooming or moving the canvas is slow</string>
+    <string name="saipen_problem_other">Something else</string>
+    <string name="saipen_problem_other_sub">Anything not above, or an idea</string>
+    <string name="saipen_problem_tip_not_reacting">Try first: hold four fingers on the screen, open the Windows tab and tap Gather SAI\'s windows. Tapping Tab a few times on the on-screen keys can wake SAI too. Still nothing? Send this report.</string>
+    <string name="saipen_problem_tip_slow">Try first: the Speed page has settings for this, and closing other apps helps on some tablets. Still slow? Send this report: it shows how fast SAI drew.</string>
+    <string name="saipen_report_words_hint">What happened, in your own words (optional)</string>
+    <string name="saipen_report_share">Share</string>
+    <string name="saipen_screen_landscape">Landscape</string>
+    <string name="saipen_screen_portrait">Portrait</string>
+    <string name="saipen_turn_to_portrait">Turn SAI to portrait</string>
+    <string name="saipen_turn_to_landscape">Turn SAI to landscape</string>
+    <string name="saipen_turn_note">SAI closes as with its red cross: it asks to save your drawing first. Then it starts again turned. Open your drawing again from SAI\'s File menu.</string>
 </resources>

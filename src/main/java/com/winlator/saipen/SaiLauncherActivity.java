@@ -73,6 +73,9 @@ public class SaiLauncherActivity extends AppCompatActivity {
     private static final int REQUEST_STATS_EXPORT = 5;
     private static final int REQUEST_PC_SETTINGS = 6;
     private static final int REQUEST_SETTINGS_EXPORT = 7;
+    private static final int REQUEST_FONTS = 8;
+    private static final int REQUEST_MODELS = 9;
+    private Pose3dPage pose3dPage;
 
     /** The brushes card's tiles, in SettingsContents' kind order. */
     private static final int[] KIND_TILES = {R.id.SaiPenKind0, R.id.SaiPenKind1, R.id.SaiPenKind2,
@@ -175,6 +178,19 @@ public class SaiLauncherActivity extends AppCompatActivity {
     private Runnable homeFade;
     private String statsCsv;
 
+    /* a pen touch on this screen says how the pen comes (PenGrab) */
+    @Override
+    public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (prefs != null) PenGrabDialog.notice(this, prefs, e);
+        return super.dispatchTouchEvent(e);
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(android.view.MotionEvent e) {
+        if (prefs != null) PenGrabDialog.notice(this, prefs, e);
+        return super.dispatchGenericMotionEvent(e);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         AppUtils.setActivityTheme(this);
@@ -194,7 +210,10 @@ public class SaiLauncherActivity extends AppCompatActivity {
         }
         boolean afterSession = intent.hasExtra("container_id");
         prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        autoLaunch = savedInstanceState == null && prefs.getBoolean(PREF_AUTOSTART, FirstRun.AUTOSTART)
+        /* "Turn SAI" over SAI: SAI closed for it, so it starts again the other way (ScreenTurn) */
+        boolean turning = afterSession && savedInstanceState == null
+            && ScreenTurn.takeTurn(prefs, System.currentTimeMillis());
+        autoLaunch = turning || savedInstanceState == null && prefs.getBoolean(PREF_AUTOSTART, FirstRun.AUTOSTART)
             && SaiLocator.shouldAutoLaunch(true, afterSession, false, true)
             /* SAI did not close by itself last time: say so first (SaiEnded) */
             && !SaiEndedNotice.pending(this)
@@ -275,6 +294,10 @@ public class SaiLauncherActivity extends AppCompatActivity {
         findViewById(R.id.SaiPenExportSettings).setOnClickListener(v -> exportSettings());
         btnOpenBrushes = findViewById(R.id.SaiPenOpenBrushes);
         findViewById(R.id.SaiPenOpenBrushesRow).setOnClickListener(v -> openBrushesFolder());
+        /* own fonts for SAI's Text tool (#20): their own button and page */
+        findViewById(R.id.SaiPenFontsInfo).setOnClickListener(v -> rowInfo(R.string.saipen_fonts_info_title, R.string.saipen_fonts_info_text));
+        findViewById(R.id.SaiPenAddFonts).setOnClickListener(v -> pickFonts());
+        findViewById(R.id.SaiPenOpenFonts).setOnClickListener(v -> openFontsFolder());
         findViewById(R.id.SaiPenOpenDrawings).setOnClickListener(v -> openDrawingsFolder());
         findViewById(R.id.SaiPenDrivesInfo).setOnClickListener(v -> {
             List<String> cards = removableVolumes();
@@ -290,6 +313,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         autostart.setChecked(prefs.getBoolean(PREF_AUTOSTART, FirstRun.AUTOSTART));
         autostart.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(PREF_AUTOSTART, on).apply());
         setUpSharpness();
+        setUpScreenTurn();
         setUpLanguage();
         setUpFastCores();
         setUpProcessors();
@@ -333,7 +357,8 @@ public class SaiLauncherActivity extends AppCompatActivity {
             .setTitle(R.string.saipen_gestures).setMessage(R.string.saipen_gestures_text)
             .setPositiveButton(android.R.string.ok, null).show());
         findViewById(R.id.SaiPenCheatSheet).setOnClickListener(v -> CheatSheetDialog.show(this, prefs));
-        findViewById(R.id.SaiPenReport).setOnClickListener(v -> showBugReport());
+        /* one way to a text for the author (owner, 2026-12-17): What's wrong? first */
+        fillProblemKinds();
         findViewById(R.id.SaiPenSettings).setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
 
         TextView tvVersion = findViewById(R.id.SaiPenVersion);
@@ -346,9 +371,17 @@ public class SaiLauncherActivity extends AppCompatActivity {
             catch (Exception ignored) {}
         }
 
-        /* the twelve buttons and their pages: every setting above is
+        /* the 3D page (Pose3dPage): its 3D view only while the page is open */
+        pose3dPage = new Pose3dPage(this);
+        findViewById(R.id.SaiPen3dInfo).setOnClickListener(v -> rowInfo(R.string.saipen_3d_info_title, R.string.saipen_3d_info_text));
+        findViewById(R.id.SaiPenAddModels).setOnClickListener(v -> pickModels());
+        findViewById(R.id.SaiPenOpenModels).setOnClickListener(v -> openModelsFolder());
+
+        /* the start screen's buttons and their pages: every setting above is
            already set up, the pages only show them (SaiPenPages) */
         pages = new SaiPenPages(this);
+        pages.onOpen = p -> { if (SaiPenPages.PAGES[p] == R.id.SaiPenPage3d) pose3dPage.show(); else pose3dPage.hide(); };
+        pages.onClose = p -> pose3dPage.hide();
         pages.arrange();
         pages.restore(savedInstanceState);
 
@@ -412,6 +445,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         showReadiness();
         showRecent();
         showTimelapseRow();
+        showFontsCount();
         /* back from SAI: go on making the browser's previews */
         File settings = SaiPenSetup.settingsFolder();
         if (container != null && BrushImport.hasSaiSettings(settings)) BrowseThumbs.get(this).start(settings, false);
@@ -773,6 +807,21 @@ public class SaiLauncherActivity extends AppCompatActivity {
         if (starts.isEmpty()) r.line(2, "nothing noted yet");
         for (String s : starts) r.line(2, s);
 
+        /* our DLL making SAI active (SaiWake, #14, #18): fgBefore is the window
+         * that had the foreground before, the target is SAI's main window */
+        r.heading("SAI made active (our DLL's wake log, last lines)");
+        java.util.List<String> wakes = container == null ? new java.util.ArrayList<>()
+            : SaiWake.lastLines(new File(container.getRootDir(), SaiWake.WAKE_LOG), 12);
+        if (wakes.isEmpty()) r.line(2, "nothing noted yet");
+        for (String s : wakes) r.line(2, s);
+
+        /* SAI's windows when they changed: a question hidden behind SAI's window, the focus (SaiWindowLog) */
+        r.heading("SAI's windows, last changes (a question behind SAI's window? the focus?)");
+        java.util.List<String> windows = container == null ? java.util.Collections.emptyList()
+            : SaiWindowLog.last(new File(container.getRootDir(), ".wine/drive_c"), SaiWindowLog.REPORT_LINES);
+        if (windows.isEmpty()) r.line(2, "nothing noted yet");
+        for (String w : windows) r.line(2, w);
+
         /* how fast SAI drew here */
         r.heading("Speed (this device's speed logs)");
         SpeedHistory history = SpeedHistory.fromFolder(new File(
@@ -816,28 +865,135 @@ public class SaiLauncherActivity extends AppCompatActivity {
         return pm == null || pm.isIgnoringBatteryOptimizations(getPackageName());
     }
 
-    /** The report, to read before copying it: nothing is sent anywhere. */
+    /** Test a device: what a pen, tablet, keyboard or controller sends,
+     *  headed by which Pen and which device (as Report a problem says it). */
+    /** Report a problem: a pen, keyboard or controller goes through the device
+     *  check first (its text with the report under it); anything else gets
+     *  the report right away. */
+    /** Help lists what can be wrong, one row each (ProblemKind): a page to
+     *  pick from, not a pop-up (owner, 2026-12-17). */
+    private void fillProblemKinds() {
+        LinearLayout box = findViewById(R.id.SaiPenReportKinds);
+        if (box == null) return;
+        box.removeAllViews();
+        for (ProblemKind k : ProblemKind.values()) {
+            View row = getLayoutInflater().inflate(R.layout.saipen_problem_row, box, false);
+            ((TextView) row.findViewById(R.id.SaiPenProblemTitle)).setText(problemTitle(k));
+            ((TextView) row.findViewById(R.id.SaiPenProblemSub)).setText(problemSub(k));
+            row.findViewById(R.id.SaiPenProblemRow).setOnClickListener(v -> report(k));
+            box.addView(row);
+        }
+    }
+
+    private static int problemTitle(ProblemKind k) {
+        switch (k) {
+            case PEN: return R.string.saipen_problem_pen;
+            case KEYS: return R.string.saipen_problem_keys;
+            case NOT_REACTING: return R.string.saipen_problem_not_reacting;
+            case CRASH: return R.string.saipen_problem_crash;
+            case WONT_START: return R.string.saipen_problem_wont_start;
+            case SLOW: return R.string.saipen_problem_slow;
+            default: return R.string.saipen_problem_other;
+        }
+    }
+
+    private static int problemSub(ProblemKind k) {
+        switch (k) {
+            case PEN: return R.string.saipen_problem_pen_sub;
+            case KEYS: return R.string.saipen_problem_keys_sub;
+            case NOT_REACTING: return R.string.saipen_problem_not_reacting_sub;
+            case CRASH: return R.string.saipen_problem_crash_sub;
+            case WONT_START: return R.string.saipen_problem_wont_start_sub;
+            case SLOW: return R.string.saipen_problem_slow_sub;
+            default: return R.string.saipen_problem_other_sub;
+        }
+    }
+
+    private void report(ProblemKind k) {
+        if (k.deviceCheck) showDeviceTest(k);
+        else showKindReport(k);
+    }
+
+    private void showDeviceTest(ProblemKind k) {
+        java.util.List<String> header = new java.util.ArrayList<>();
+        String versionName = "?";
+        try {
+            versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        header.add("Pen " + versionName + " (" + SaiEndedNotice.versionCode(this) + ")");
+        header.add("Device: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL);
+        header.add("Android " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")");
+        new DeviceTestDialog(this, header).withReport(k.head("") + bugReportText()).show();
+    }
+
+    /** After SAI ended by itself (SaiEndedNotice): the crash report. */
     private void showBugReport() {
-        String text = bugReportText();
+        showKindReport(ProblemKind.CRASH);
+    }
+
+    /** One kind's report: a tip to try first for some, their own words, the
+     *  report to read; Copy or Share. Nothing is sent by itself. */
+    private void showKindReport(ProblemKind k) {
+        final String body = bugReportText();
         float dp = getResources().getDisplayMetrics().density;
-        TextView view = new TextView(this);
-        view.setText(text);
+        int pad = (int) (20 * dp);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, (int) (4 * dp), pad, 0);
+        int tip = k == ProblemKind.NOT_REACTING ? R.string.saipen_problem_tip_not_reacting
+            : k == ProblemKind.SLOW ? R.string.saipen_problem_tip_slow : 0;
         // The screen's theme is dark (white text) but this dialog is light.
+        if (tip != 0) {
+            TextView t = new TextView(this);
+            t.setText(tip);
+            t.setTextColor(0xFF1D1F23);
+            t.setTextSize(14);
+            t.setPadding(0, 0, 0, (int) (10 * dp));
+            box.addView(t);
+        }
+        android.widget.EditText words = new android.widget.EditText(this);
+        words.setHint(R.string.saipen_report_words_hint);
+        words.setTextColor(0xFF1D1F23);
+        words.setHintTextColor(0x991D1F23);
+        words.setMinLines(2);
+        words.setMaxLines(5);
+        words.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        box.addView(words);
+        TextView intro = new TextView(this);
+        intro.setText(R.string.saipen_report_intro);
+        intro.setTextColor(0xB31D1F23);
+        intro.setTextSize(13);
+        intro.setPadding(0, (int) (10 * dp), 0, (int) (6 * dp));
+        box.addView(intro);
+        TextView view = new TextView(this);
+        view.setText(body);
         view.setTextColor(0xFF1D1F23);
         view.setTextIsSelectable(true);
         view.setTypeface(android.graphics.Typeface.MONOSPACE);
         view.setTextSize(12);
-        view.setPadding((int) (20 * dp), (int) (8 * dp), (int) (20 * dp), (int) (8 * dp));
         android.widget.ScrollView scroll = new android.widget.ScrollView(this);
         scroll.addView(view);
+        box.addView(scroll, new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (220 * dp)));
+        android.widget.ScrollView outer = new android.widget.ScrollView(this);
+        outer.addView(box);
         new AlertDialog.Builder(this, DIALOG_THEME)
-            .setTitle(R.string.saipen_report)
-            .setMessage(R.string.saipen_report_intro)
-            .setView(scroll)
+            .setTitle(problemTitle(k))
+            .setView(outer)
             .setPositiveButton(R.string.saipen_report_copy, (d, w) -> {
+                String text = k.head(words.getText().toString()) + body;
                 android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
                 if (cb != null) cb.setPrimaryClip(android.content.ClipData.newPlainText("Pen", text));
                 android.widget.Toast.makeText(this, R.string.saipen_report_copied, android.widget.Toast.LENGTH_LONG).show();
+            })
+            .setNeutralButton(R.string.saipen_report_share, (d, w) -> {
+                String text = k.head(words.getText().toString()) + body;
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, getString(R.string.saipen_report)));
+                } catch (Exception ignored) {
+                }
             })
             .setNegativeButton(android.R.string.cancel, null)
             .show();
@@ -1258,6 +1414,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (pose3dPage != null) pose3dPage.hide();
         worker.shutdown();
         thumbs.shutdownNow();
         recapWorker.shutdown();
@@ -1335,7 +1492,8 @@ public class SaiLauncherActivity extends AppCompatActivity {
 
     private String wineScreenSize() {
         DisplayMetrics dm = realMetrics();
-        return SaiLocator.wineScreenSize(dm.widthPixels, dm.heightPixels, screenHeight());
+        return ScreenTurn.wineScreenSize(dm.widthPixels, dm.heightPixels, screenHeight(),
+            prefs.getBoolean(ScreenTurn.PREF_PORTRAIT, false));
     }
 
     private int shortSide() {
@@ -2065,6 +2223,30 @@ public class SaiLauncherActivity extends AppCompatActivity {
         }
     }
 
+    /** Landscape or portrait, under Change SAI: a lying and a standing
+     *  tablet, the chosen one on Start's blue. Wine's screen is made that
+     *  way when SAI starts (ScreenTurn). */
+    private void setUpScreenTurn() {
+        android.widget.ImageView[] halves = {findViewById(R.id.SaiPenTurnLandscape), findViewById(R.id.SaiPenTurnPortrait)};
+        Runnable show = () -> {
+            boolean portrait = prefs.getBoolean(ScreenTurn.PREF_PORTRAIT, false);
+            for (int i = 0; i < 2; i++) {
+                boolean on = (i == 1) == portrait;
+                halves[i].setBackgroundResource(on ? R.drawable.saipen_turn_on : 0);
+                halves[i].setColorFilter(on ? android.graphics.Color.WHITE : 0xffb8c0c8);
+                halves[i].setSelected(on);
+            }
+        };
+        for (int i = 0; i < 2; i++) {
+            boolean thisPortrait = i == 1;
+            halves[i].setOnClickListener(v -> {
+                prefs.edit().putBoolean(ScreenTurn.PREF_PORTRAIT, thisPortrait).apply();
+                show.run();
+            });
+        }
+        show.run();
+    }
+
     /* ---- finding SAI ---- */
 
     private void locate() {
@@ -2203,6 +2385,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         /* a 32-bit SAI: the big button changes SAI instead of starting it */
         btnStart.setVisibility(saiDir != null ? View.VISIBLE : View.GONE);
         findViewById(R.id.SaiPenAutostart).setVisibility(saiDir != null && !is32 ? View.VISIBLE : View.GONE);
+        findViewById(R.id.SaiPenTurnBox).setVisibility(saiDir != null && !is32 ? View.VISIBLE : View.GONE);
         btnStart.setText(is32 ? getString(R.string.saipen_change_sai) : startLabel());
         btnUnzip.setVisibility(zip != null ? View.VISIBLE : View.GONE);
         btnSite.setVisibility(saiDir == null && zip == null ? View.VISIBLE : View.GONE);
@@ -2409,6 +2592,26 @@ public class SaiLauncherActivity extends AppCompatActivity {
             }
             else if (data.getData() != null) uris.add(data.getData());
             if (!uris.isEmpty()) readBrushes(pickedFiles(uris), false);
+            return;
+        }
+        if (requestCode == REQUEST_MODELS) {
+            if (resultCode != RESULT_OK || data == null) return;
+            List<Uri> uris = new ArrayList<>();
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+            }
+            else if (data.getData() != null) uris.add(data.getData());
+            if (!uris.isEmpty()) addModels(uris);
+            return;
+        }
+        if (requestCode == REQUEST_FONTS) {
+            if (resultCode != RESULT_OK || data == null) return;
+            List<Uri> uris = new ArrayList<>();
+            if (data.getClipData() != null) {
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) uris.add(data.getClipData().getItemAt(i).getUri());
+            }
+            else if (data.getData() != null) uris.add(data.getData());
+            if (!uris.isEmpty()) addFonts(uris);
             return;
         }
         if (requestCode == REQUEST_PC_SETTINGS) {
@@ -3034,6 +3237,9 @@ public class SaiLauncherActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.saipen_wait_for_video, Toast.LENGTH_LONG).show();
             return;
         }
+        /* a pen Winlator's pointer capture would take away from SAI (#17):
+           one pen touch first, then the offer to untick it (PenGrab) */
+        if (PenGrabDialog.beforeStart(this, prefs, DIALOG_THEME, this::launch)) return;
         File root = container.getRootDir();
         if (TimelapseVideo.countFrames(TimelapseVideo.framesDir(root)) == 0) {
             launchNow();
@@ -3295,6 +3501,136 @@ public class SaiLauncherActivity extends AppCompatActivity {
         SaiPenSetup.scanDrawings(this);
         try {
             startActivity(folderIntent(SaiPenSetup.DRAWINGS));
+        }
+        catch (RuntimeException e) {
+            Toast.makeText(this, R.string.saipen_drawings_where_toast, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Documents/SAI Drawings/Fonts: own fonts for SAI's Text tool (#20). */
+    private static File fontsFolder() {
+        return new File(SaiPenSetup.drawingsFolder(), SaiPenSetup.OWN_FONTS);
+    }
+
+    /** The Fonts page's line: how many own fonts SAI's Text tool gets. */
+    private void showFontsCount() {
+        TextView line = findViewById(R.id.SaiPenFontsCount);
+        if (line == null) return;
+        others.execute(() -> {
+            int n = OwnFonts.count(fontsFolder());
+            ui.post(() -> line.setText(n == 0 ? getString(R.string.saipen_fonts_none)
+                : getResources().getQuantityString(R.plurals.saipen_n_own_fonts, n, n)));
+        });
+    }
+
+    private void pickFonts() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        /* fonts come as font/ttf, application/x-font-ttf, octet-stream...: any file, checked inside */
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(intent, REQUEST_FONTS);
+        }
+        catch (RuntimeException e) {
+            Toast.makeText(this, R.string.saipen_fonts_add_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Copies picked fonts (or zips of fonts) into the Fonts folder; CFF ones are named, not copied. */
+    private void addFonts(List<Uri> uris) {
+        List<String> names = new ArrayList<>();
+        for (Uri u : uris) names.add(displayName(u));
+        others.execute(() -> {
+            OwnFonts.Added added = new OwnFonts.Added();
+            boolean failed = false;
+            for (int i = 0; i < uris.size(); i++) {
+                try (InputStream in = open(uris.get(i))) {
+                    OwnFonts.add(fontsFolder(), names.get(i), in, added);
+                }
+                catch (IOException | RuntimeException e) {
+                    android.util.Log.w("SaiPen", "own font", e);
+                    failed = true;
+                }
+            }
+            final boolean anyFailed = failed;
+            ui.post(() -> {
+                showFontsCount();
+                StringBuilder msg = new StringBuilder();
+                if (!added.added.isEmpty())
+                    msg.append(getResources().getQuantityString(R.plurals.saipen_fonts_added, added.added.size(), added.added.size()));
+                else if (added.notTrueType.isEmpty())
+                    msg.append(getString(anyFailed ? R.string.saipen_fonts_add_failed : R.string.saipen_fonts_none_in_pick));
+                if (!added.notTrueType.isEmpty()) {
+                    if (msg.length() > 0) msg.append("\n\n");
+                    msg.append(getString(R.string.saipen_fonts_not_truetype, android.text.TextUtils.join(", ", added.notTrueType)));
+                }
+                new AlertDialog.Builder(this, DIALOG_THEME).setTitle(R.string.saipen_add_fonts)
+                    .setMessage(msg.toString()).setPositiveButton(android.R.string.ok, null).show();
+            });
+        });
+    }
+
+    private void pickModels() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try {
+            startActivityForResult(intent, REQUEST_MODELS);
+        }
+        catch (RuntimeException e) {
+            Toast.makeText(this, R.string.saipen_3d_add_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** Copies picked .glb models into F:\3D models (Pose3dPage.addModel). */
+    private void addModels(List<Uri> uris) {
+        List<String> names = new ArrayList<>();
+        for (Uri u : uris) names.add(displayName(u));
+        others.execute(() -> {
+            int added = 0;
+            List<String> refused = new ArrayList<>();
+            for (int i = 0; i < uris.size(); i++) {
+                boolean ok = false;
+                try (InputStream in = open(uris.get(i))) {
+                    ok = Pose3dPage.addModel(Pose3dView.ownFolder(), names.get(i), in);
+                }
+                catch (IOException | RuntimeException e) {
+                    android.util.Log.w("SaiPen", "own 3D model", e);
+                }
+                if (ok) added++;
+                else refused.add(names.get(i));
+            }
+            final int n = added;
+            ui.post(() -> {
+                pose3dPage.modelsChanged();
+                StringBuilder msg = new StringBuilder();
+                if (n > 0) msg.append(getResources().getQuantityString(R.plurals.saipen_3d_models_added, n, n));
+                if (!refused.isEmpty()) {
+                    if (msg.length() > 0) msg.append("\n\n");
+                    msg.append(getString(R.string.saipen_3d_models_refused, android.text.TextUtils.join(", ", refused)));
+                }
+                new AlertDialog.Builder(this, DIALOG_THEME).setTitle(R.string.saipen_3d_add_models)
+                    .setMessage(msg.toString()).setPositiveButton(android.R.string.ok, null).show();
+            });
+        });
+    }
+
+    private void openModelsFolder() {
+        Pose3dView.ownFolder().mkdirs();
+        try {
+            startActivity(folderIntent(SaiPenSetup.DRAWINGS + "/" + Pose3dView.OWN_MODELS));
+        }
+        catch (RuntimeException e) {
+            Toast.makeText(this, R.string.saipen_drawings_where_toast, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openFontsFolder() {
+        fontsFolder().mkdirs();
+        try {
+            startActivity(folderIntent(SaiPenSetup.DRAWINGS + "/" + SaiPenSetup.OWN_FONTS));
         }
         catch (RuntimeException e) {
             Toast.makeText(this, R.string.saipen_drawings_where_toast, Toast.LENGTH_LONG).show();
@@ -3665,6 +4001,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         progress.setVisibility(View.VISIBLE);
         btnStart.setVisibility(View.GONE);
         findViewById(R.id.SaiPenAutostart).setVisibility(View.GONE);
+        findViewById(R.id.SaiPenTurnBox).setVisibility(View.GONE);
         btnUnzip.setVisibility(View.GONE);
         btnSite.setVisibility(View.GONE);
         btnSearch.setEnabled(false);

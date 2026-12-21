@@ -206,6 +206,8 @@ rsync -a "$HERE/src/main/res/" "$APP/main/res/"
 # the app's name in its texts: over the original's, not in place of them
 rm -rf "$OSTRES"
 python3 -I "$HERE/tools/make_ost_res.py" "$HERE/BRANDING" "$APP/main/res" "$OSTRES"
+# our own assets (the 3D body of the reference window: page, three.js, two CC0 bodies)
+[ -d "$HERE/src/main/assets" ] && rsync -a "$HERE/src/main/assets/" "$APP/main/assets/"
 mkdir -p "$APP/test/java" "$APP/test/resources" "$APP/main/assets/saipen"
 rsync -a "$HERE/src/test/java/" "$APP/test/java/"
 cp "$HERE/tests/fixtures/android-pen-wire.txt" "$HERE/tests/fixtures/sai2-thumb.sai2" "$APP/test/resources/"

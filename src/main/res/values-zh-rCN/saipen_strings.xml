@@ -528,8 +528,8 @@
     <string name="saipen_ended_low_memory">SAI 打开时，Android 为了给其他应用腾出内存而关闭了 Pen。</string>
     <string name="saipen_ended_background">您切换到其他应用后，Pen 在后台时 Android 结束了 SAI。</string>
     <string name="saipen_ended_swiped">SAI 打开时，Pen 在最近使用的应用中被划掉了（或在“设置”中被停止）。下次请用 SAI 自己的红色 ✕ 或 File（文件）> Exit（退出）关闭 SAI。</string>
-    <string name="saipen_ended_sai_crashed">SAI 打开时，SAI 本身出错停止了（错误代码 %1$s）。很抱歉！如果再次发生，请告诉我：本屏幕上的“更多”>“报告问题”会显示需要发送的内容。</string>
-    <string name="saipen_ended_crashed">SAI 打开时，Pen 出错停止了。很抱歉！如果再次发生，请告诉我：本屏幕上的“更多”>“报告问题”会显示需要发送的内容。</string>
+    <string name="saipen_ended_sai_crashed">SAI 打开时，SAI 本身出错停止了（错误代码 %1$s）。很抱歉！如果再次发生，请告诉我：本屏幕上的“帮助”>“报告问题”会显示需要发送的内容。</string>
+    <string name="saipen_ended_crashed">SAI 打开时，Pen 出错停止了。很抱歉！如果再次发生，请告诉我：本屏幕上的“帮助”>“报告问题”会显示需要发送的内容。</string>
     <string name="saipen_ended_updated">SAI 打开时安装了新版 Pen，而安装会立即关闭 SAI。下次更新之前，请先保存作品并关闭 SAI。</string>
     <string name="saipen_ended_restarted">SAI 打开时，设备关机或重启了。</string>
     <string name="saipen_ended_unknown">SAI 打开时 Pen 被关闭了，很可能是 Android 为了释放内存。</string>
@@ -543,15 +543,67 @@
     <string name="saipen_report_copy">复制</string>
     <string name="saipen_report_copied">已复制。请粘贴到您的报告中。</string>
 
+    <!-- Test a device (DeviceTestDialog) -->
+    <string name="saipen_devtest">测试设备</string>
+    <string name="saipen_devtest_intro">按顺序完成上方标签中的步骤，然后在最后一步点“复制报告”：你会得到一段要发给我的文字（在 Reddit 或 GitHub 上）。它显示 Android 发送了什么、Pen 会把它发到 SAI 的哪里，下面附上 Pen 平时的报告。只有按键名称，从不包含你输入的内容；不会自动发送任何东西。</string>
+    <string name="saipen_devtest_step_n">第 %1$d 步，共 %2$d 步：%3$s</string>
+    <string name="saipen_devtest_step_draw">用笔在灰色区域画一条线。</string>
+    <string name="saipen_devtest_step_hover">把笔悬停在灰色区域正上方，不要接触。</string>
+    <string name="saipen_devtest_step_buttons">分别按下笔上的每个按键：悬停时按一次，接触时按一次。</string>
+    <string name="saipen_devtest_step_eraser">如果笔有橡皮擦端，用它接触灰色区域。</string>
+    <string name="saipen_devtest_step_finger">用手指在灰色区域点按并滑动。</string>
+    <string name="saipen_devtest_step_keys">逐个按下不起作用的按键或按钮（空格、Ctrl+Z、手柄按钮）。</string>
+    <string name="saipen_devtest_step_free">其他任何不起作用的操作。然后点“复制报告”，把文字随报告一起发送。</string>
+    <string name="saipen_devtest_next">下一步 ›</string>
+    <string name="saipen_devtest_nothing">没有任何显示</string>
+    <string name="saipen_devtest_share">分享</string>
+    <string name="saipen_devtest_close">关闭</string>
+    <string name="saipen_devtest_pad">在这里触摸、绘画和悬停</string>
+    <string name="saipen_devtest_devices">已连接的设备：</string>
+    <string name="saipen_devtest_back">‹ 上一步</string>
+    <string name="saipen_devtest_clear">清除</string>
+    <string name="saipen_devtest_copy_report">复制报告</string>
+    <string name="saipen_devtest_eraser_end">橡皮擦端</string>
+    <string name="saipen_devtest_finger">手指</string>
+    <string name="saipen_devtest_pen_button">按住笔按键</string>
+    <string name="saipen_devtest_in_air">悬停</string>
+    <string name="saipen_devtest_log">收到的输入（最新的在下面）：</string>
+    <string name="saipen_devtest_tab_draw">画线</string>
+    <string name="saipen_devtest_tab_hover">悬停</string>
+    <string name="saipen_devtest_tab_buttons">笔按键</string>
+    <string name="saipen_devtest_tab_eraser">橡皮擦</string>
+    <string name="saipen_devtest_tab_finger">手指</string>
+    <string name="saipen_devtest_tab_keys">按键</string>
+    <string name="saipen_devtest_tab_free">其他</string>
+    <string name="saipen_devtest_conn_bluetooth">蓝牙</string>
+    <string name="saipen_devtest_conn_plugged">外接或无线</string>
+    <string name="saipen_devtest_conn_builtin">平板内置</string>
+    <string name="saipen_devtest_conn_virtual">虚拟</string>
+    <string name="saipen_devtest_kind_pen">笔</string>
+    <string name="saipen_devtest_kind_touchscreen">触摸屏</string>
+    <string name="saipen_devtest_kind_mouse">鼠标</string>
+    <string name="saipen_devtest_kind_touchpad">触控板</string>
+    <string name="saipen_devtest_kind_keyboard">键盘</string>
+    <string name="saipen_devtest_kind_controller">手柄</string>
+    <string name="saipen_devtest_kind_buttons">按钮</string>
+    <string name="saipen_devtest_seen_as">识别为：%1$s</string>
+    <string name="saipen_devtest_pressure_yes">压感：有</string>
+    <string name="saipen_devtest_pressure_no">压感：无</string>
+    <plurals name="saipen_devtest_hidden">
+        <item quantity="other">另有 %d 个平板内置设备（传感器、音量键）：在复制的文字中</item>
+    </plurals>
+
     <!-- What's new (WhatsNew): opens once after an update. -->
     <string name="saipen_whats_new_title">Pen %1$s 的新功能</string>
     <string name="saipen_whats_new_cheat">所有手势及更多内容：本屏幕上的“更多”>“关于 Pen”。</string>
     <string-array name="saipen_whats_new">
-        <item>应用改名为 Pen（原名 SAI Pen）。这个版本只修复问题，没有新功能。</item>
-        <item>在带有自己笔的数位屏上（例如 Huion Kamvas Slate 11），从 0.5.8 起没有反应的笔现在又能画了。用外接键盘输入中文、日文或韩文时，请先用三指轻点打开输入。</item>
-        <item>SAI 启动后应该不会再对笔和点击没有反应（曾在 One UI 更新后出现）。如果还是发生了，请把这里“更多”>“报告问题”>“复制”的文字发给我。现在里面也会显示 SAI 启动的顺序。</item>
-        <item>如果每一笔开头都有一个与笔刷同样大小的灰点：笔 → 笔压 → 更多 → 笔画开始等待。一点一点调高，直到灰点消失。</item>
-        <item>“报告问题”现在也会记录双指缩放、滚动和旋转的情况，这样卡顿的报告能告诉我时间花在了哪里。</item>
+        <item>屏幕按键旁的 Ref：SAI 上方的参考窗口。在画作旁显示参考图（粘贴、从其他应用拖入，或放在 Documents/SAI Drawings/References 中），可模糊、黑白、明暗、翻转和半透明。</item>
+        <item>参考窗口中的 3D：可摆姿势的人体，附带现成的姿势和手势。此界面上新的「3D 姿势」按钮可设置并保存姿势。也可以添加自己的 .glb 模型。</item>
+        <item>字体：在 SAI 的 Text 工具中使用你自己的 .ttf 字体。用新的「字体」按钮添加，然后重新启动 SAI。</item>
+        <item>竖屏 SAI：在「更换 SAI」下方选择横放或竖放的平板。SAI 运行时：四指长按，Windows 标签，「将 SAI 转为竖屏」。SAI 会先询问是否保存。</item>
+        <item>帮助：「报告问题」会先问出了什么问题；对于笔、键盘或手柄，会先做一个简短检查。</item>
+        <item>以笔加鼠标形式出现的笔（部分绘画板、USB 数位板）在 SAI 中无法使用。现在 Pen 会发现并提供修复。</item>
+        <item>修复：笔的橡皮擦端的 Gestures 设置现在有效。藏在窗口后面的 SAI 提问会显示到前面。SAI 启动后会成为活动窗口，减少 SAI 不响应点按的情况。</item>
     </string-array>
     <!-- the start screen's twelve buttons and their pages -->
     <string name="saipen_tile_brushes">笔刷</string>
@@ -605,4 +657,97 @@
     <string name="saipen_font_title">日文字体</string>
     <string name="saipen_font_sub">SAI 中的图层名、文件名和日文菜单</string>
     <string name="saipen_font_off_short">关闭</string>
+    <!-- PenGrab: pens Winlator's pointer capture takes away from SAI (issue #17) -->
+    <string name="saipen_pengrab_check_title">请用笔点一下方框</string>
+    <string name="saipen_pengrab_check_text">有些平板把笔交给应用的方式和通过 USB 连接的数位板一样。这时需要改一项设置，否则笔在 SAI 里没有反应。用笔点一下，就能知道你的平板是不是这样。</string>
+    <string name="saipen_pengrab_square">请用笔点这里</string>
+    <string name="saipen_pengrab_finger">这是手指。请用笔点。</string>
+    <string name="saipen_pengrab_fingers_only">我只用手指</string>
+    <string name="saipen_pengrab_fix_title">要在 SAI 里用笔画画，需要改一项设置</string>
+    <string name="saipen_pengrab_fix_text">Android 把这支笔当作笔和鼠标交给应用，就像通过 USB 连接的数位板。于是 Winlator 的设置 Capture pointer on external mouse（捕获外接鼠标指针）会把笔从 SAI 那里拿走，笔在 SAI 里没有反应。\n\n“修复”会关闭这项设置。关闭后鼠标照样能用。</string>
+    <string name="saipen_pengrab_fix_start">修复并启动</string>
+    <string name="saipen_pengrab_how">查看方法</string>
+    <string name="saipen_pengrab_anyway">仍然启动</string>
+    <string name="saipen_pengrab_how_title">自己修改</string>
+    <string name="saipen_pengrab_how_steps">1. 先关闭 SAI（File &gt; Exit），如果它开着的话。\n2. 在 Pen 的界面点按“更多”，再点按“Winlator 设置”。\n3. 点按左上角的 ☰，再点按 Settings。\n4. 取消勾选 Capture pointer on external mouse。\n5. 点按右下角蓝色的 ✓ 保存。\n6. 完全关闭 Pen（从最近使用的应用中划掉），然后重新打开。</string>
+    <string name="saipen_pengrab_sai_title">笔暂时无法在 SAI 里画画</string>
+    <string name="saipen_pengrab_sai_text">Android 把这支笔当作笔和鼠标交给应用，就像通过 USB 连接的数位板，Winlator 的设置 Capture pointer on external mouse（捕获外接鼠标指针）把笔从 SAI 那里拿走了。\n\n“修复”会立刻关闭这项设置。只是看看画？那点“以后再说”也可以。</string>
+    <string name="saipen_pengrab_fix">修复</string>
+    <string name="saipen_pengrab_not_now">以后再说</string>
+    <string name="saipen_pengrab_fixed">好了。现在试试用笔画。如果还是画不了，请保存画作，关闭 SAI（File &gt; Exit）后重新启动。</string>
+    <!-- Text 工具的自定义字体 (#20) -->
+    <string name="saipen_tile_fonts">字体</string>
+    <string name="saipen_section_fonts">Text 工具的自定义字体</string>
+    <string name="saipen_fonts_none">还没有自定义字体。Text 工具中有设备自带的字体。</string>
+    <plurals name="saipen_n_own_fonts">
+        <item quantity="other">Text 工具中有 %d 个自定义字体</item>
+    </plurals>
+    <string name="saipen_add_fonts">添加字体</string>
+    <string name="saipen_add_fonts_sub">.ttf 文件，或包含它们的 zip</string>
+    <string name="saipen_fonts_folder_sub">Documents/SAI Drawings/Fonts</string>
+    <string name="saipen_fonts_info_title">自定义字体</string>
+    <string name="saipen_fonts_info_text">在这里添加的字体会和设备字体一起出现在 SAI 的 Text 工具中。它们保存在 Documents/SAI Drawings/Fonts（在 SAI 中是 F:\\Fonts），所以你也可以用“文件”应用把字体复制到那里，或从那里删除。\n\nSAI 在启动时读取字体：添加后请关闭 SAI 并重新启动。\n\n只支持 TrueType 字体（.ttf 和部分 .otf）。大多数 .otf 内部是 CFF，SAI 不一定能读取。如果字体的许可证允许，请在电脑上把它们转换为 .ttf，例如用免费的 FontForge：File、Open，然后 File、Generate Fonts，选择 TrueType。</string>
+    <plurals name="saipen_fonts_added">
+        <item quantity="other">已添加 %d 个字体。下次启动 SAI 时，它们会出现在 Text 工具中。</item>
+    </plurals>
+    <string name="saipen_fonts_not_truetype">未添加，因为内部不是 TrueType：%1$s。请先转换为 .ttf（见本页的 (i)）。</string>
+    <string name="saipen_fonts_none_in_pick">所选内容中没有字体。</string>
+    <string name="saipen_fonts_add_failed">无法添加字体。</string>
+    <!-- 帮助 -->
+    <string name="saipen_tile_help">帮助</string>
+    <string name="saipen_section_help">遇到问题？</string>
+    <string name="saipen_report_sub">选择遇到的问题：每种问题都有对应的报告可以发给我</string>
+    <string name="saipen_cheat_sub">首次启动时的简短指南</string>
+    <!-- 3D 姿势 -->
+    <string name="saipen_tile_3d">3D 姿势</string>
+    <string name="saipen_section_3d">3D 人体</string>
+    <string name="saipen_3d_how">启动 SAI 之前，可以先在这里摆好姿势、视角和光源。在菜单（☰）的“我的姿势”中点按“+ 保存这个姿势”。保存的姿势也会出现在 SAI 上方的参考窗口中：Ref、3D、☰、我的姿势。</string>
+    <string name="saipen_3d_info_title">3D 人体</string>
+    <string name="saipen_3d_info_text">只有“女性”和“男性”两个人体可以摆姿势：用笔拖动部位，或选中部位后使用滑块。\n\n你自己的 3D 模型（.glb 文件，例如一只手或一个头骨）可以转动、打光、从任何视角观看，但不能摆姿势。可以在下面添加，或复制到 Documents/SAI Drawings/3D models（在 SAI 中是 F:\\3D models）。\n\n保存的姿势会记住人体、姿势、视角、镜头和光源。姿势以文件形式保存在 Documents/SAI Drawings/3D models/My poses，所以也可以复制到另一台设备。</string>
+    <string name="saipen_section_my_poses">我的姿势</string>
+    <string name="saipen_3d_poses_none">还没有保存的姿势。打开 3D 视图的菜单（☰），点按“+ 保存这个姿势”。</string>
+    <string name="saipen_3d_rename">重命名</string>
+    <string name="saipen_3d_name_pose">姿势名称</string>
+    <string name="saipen_3d_rename_failed">这个名称已存在或无法使用。</string>
+    <string name="saipen_3d_delete">删除</string>
+    <string name="saipen_3d_delete_ask">删除姿势“%1$s”？</string>
+    <string name="saipen_section_3d_models">你的 3D 模型</string>
+    <string name="saipen_3d_models_none">还没有自己的模型。它们可以转动和打光，但不能摆姿势。</string>
+    <plurals name="saipen_3d_n_models">
+        <item quantity="other">%d 个自己的模型（可转动和打光，不能摆姿势）</item>
+    </plurals>
+    <string name="saipen_3d_add_models">添加 3D 模型</string>
+    <string name="saipen_3d_add_models_sub">.glb 文件，每个最大 150 MB</string>
+    <string name="saipen_3d_models_folder_sub">Documents/SAI Drawings/3D models</string>
+    <string name="saipen_3d_add_failed">无法添加模型。</string>
+    <plurals name="saipen_3d_models_added">
+        <item quantity="other">已添加 %d 个模型。在 3D 视图菜单的“人体”中选择。</item>
+    </plurals>
+    <string name="saipen_3d_models_refused">未添加（只支持最大 150 MB 的 .glb 文件）：%1$s</string>
+    <string name="saipen_report_what">出了什么问题？</string>
+    <string name="saipen_report_choice_device">我的笔、键盘或手柄在 SAI 中不能正常使用（先做一个简短检查）</string>
+    <string name="saipen_report_choice_other">其他：SAI 崩溃、无法启动、卡住或很慢</string>
+    <string name="saipen_problem_pen">笔画不对</string>
+    <string name="saipen_problem_pen_sub">没有压感、线画在别处，或笔没有反应（先做一个简短检查）</string>
+    <string name="saipen_problem_keys">键盘或手柄</string>
+    <string name="saipen_problem_keys_sub">在 SAI 里按键或按钮没反应，或者效果不对（先做一个简短检查）</string>
+    <string name="saipen_problem_not_reacting">SAI 对点按没有反应</string>
+    <string name="saipen_problem_not_reacting_sub">SAI 已打开，但不响应笔和点按</string>
+    <string name="saipen_problem_crash">SAI 崩溃或自己关闭</string>
+    <string name="saipen_problem_crash_sub">SAI 或 Pen 自己关闭，或显示错误</string>
+    <string name="saipen_problem_wont_start">SAI 无法启动</string>
+    <string name="saipen_problem_wont_start_sub">点“启动 SAI”没反应，或 SAI 一直黑屏、启动时卡住</string>
+    <string name="saipen_problem_slow">慢或卡顿</string>
+    <string name="saipen_problem_slow_sub">线条出来得晚，缩放或移动画布很慢</string>
+    <string name="saipen_problem_other">其他问题</string>
+    <string name="saipen_problem_other_sub">上面没有的问题，或者建议</string>
+    <string name="saipen_problem_tip_not_reacting">请先试试：四指按住屏幕，打开“窗口”标签，点“收拢 SAI 的窗口”。在屏幕按键上点几下 Tab 也可能让 SAI 恢复反应。还是不行？请发送这份报告。</string>
+    <string name="saipen_problem_tip_slow">请先试试：“速度”页面里有相关设置，有些平板关掉其他应用会更快。还是很慢？请发送这份报告：里面有 SAI 的绘画速度。</string>
+    <string name="saipen_report_words_hint">发生了什么，用你自己的话说（可不填）</string>
+    <string name="saipen_report_share">分享</string>
+    <string name="saipen_screen_landscape">横屏</string>
+    <string name="saipen_screen_portrait">竖屏</string>
+    <string name="saipen_turn_to_portrait">将 SAI 转为竖屏</string>
+    <string name="saipen_turn_to_landscape">将 SAI 转为横屏</string>
+    <string name="saipen_turn_note">SAI 会像点红色叉号一样关闭：先询问是否保存画作。然后以新的方向重新启动。请从 SAI 的 File 菜单重新打开画作。</string>
 </resources>

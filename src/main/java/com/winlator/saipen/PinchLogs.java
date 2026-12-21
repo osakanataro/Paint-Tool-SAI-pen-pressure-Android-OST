@@ -137,9 +137,8 @@ public final class PinchLogs {
             String first = head;
             String line = now + " " + text;
             writer.execute(() -> {
-                /* SAI Pen OST (review of the 0.7.1 merge): `file` is the file
-                 * itself; lines() takes the folder and looked for the file
-                 * inside the file, so every write began from nothing */
+                /* the file itself (lines() takes the folder: given the file, it
+                 * read nothing, and every gesture wrote over the ones before) */
                 List<String> lines = read(file);
                 if (first != null) lines = PinchLog.appended(lines, first, PinchLog.MAX_LINES);
                 lines = PinchLog.appended(lines, line, PinchLog.MAX_LINES);

@@ -524,8 +524,8 @@
     <string name="saipen_ended_low_memory">SAI が開いている間に、Android が他のアプリのメモリを空けるため Pen を閉じました。</string>
     <string name="saipen_ended_background">別のアプリに切り替えたあと、Pen がバックグラウンドにある間に Android が SAI を終了しました。</string>
     <string name="saipen_ended_swiped">SAI が開いている間に、Pen が最近使ったアプリからスワイプで消された（または設定で停止された）ようです。次からは SAI を赤い ✕ か File > Exit で閉じてください。</string>
-    <string name="saipen_ended_sai_crashed">SAI が開いている間に、SAI 自体がエラーで止まりました（エラーコード %1$s）。ごめんなさい！ また起きたら教えてください。この画面の「その他」→「問題を報告」で送る内容が表示されます。</string>
-    <string name="saipen_ended_crashed">SAI が開いている間に、Pen がエラーで止まりました。ごめんなさい！ また起きたら教えてください。この画面の「その他」→「問題を報告」で送る内容が表示されます。</string>
+    <string name="saipen_ended_sai_crashed">SAI が開いている間に、SAI 自体がエラーで止まりました（エラーコード %1$s）。ごめんなさい！ また起きたら教えてください。この画面の「ヘルプ」→「問題を報告」で送る内容が表示されます。</string>
+    <string name="saipen_ended_crashed">SAI が開いている間に、Pen がエラーで止まりました。ごめんなさい！ また起きたら教えてください。この画面の「ヘルプ」→「問題を報告」で送る内容が表示されます。</string>
     <string name="saipen_ended_updated">SAI が開いている間に新しい Pen がインストールされ、インストールで SAI がすぐに閉じました。次からは、更新する前に絵を保存して SAI を閉じてください。</string>
     <string name="saipen_ended_restarted">SAI が開いている間に、デバイスの電源が切れたか再起動しました。</string>
     <string name="saipen_ended_unknown">SAI が開いている間に Pen が閉じました。おそらく Android がメモリを空けるためです。</string>
@@ -539,15 +539,67 @@
     <string name="saipen_report_copy">コピー</string>
     <string name="saipen_report_copied">コピーしました。報告に貼り付けてください。</string>
 
+    <!-- Test a device (DeviceTestDialog) -->
+    <string name="saipen_devtest">デバイスをテスト</string>
+    <string name="saipen_devtest_intro">上のタブの手順を順番に進めて、最後の手順で「レポートをコピー」をタップしてください。Reddit や GitHub で送ってほしいテキストが 1 つできます。Android から届いた内容と Pen が SAI のどこへ送るかが分かり、その下にいつもの Pen のレポートが付きます。キー名だけで、入力した内容は含まれません。勝手に送信されることはありません。</string>
+    <string name="saipen_devtest_step_n">手順 %1$d / %2$d：%3$s</string>
+    <string name="saipen_devtest_step_draw">灰色の場所にペンで線を引いてください。</string>
+    <string name="saipen_devtest_step_hover">ペンを灰色の場所のすぐ上に浮かせて、触れずに保ってください。</string>
+    <string name="saipen_devtest_step_buttons">ペンのボタンをそれぞれ、浮かせたまま一回、触れたまま一回押してください。</string>
+    <string name="saipen_devtest_step_eraser">ペンに消しゴム側があれば、それで灰色の場所に触れてください。</string>
+    <string name="saipen_devtest_step_finger">灰色の場所を指でタップし、なぞってください。</string>
+    <string name="saipen_devtest_step_keys">動かないキーやボタンを一つずつ押してください（スペース、Ctrl+Z、コントローラーのボタンなど）。</string>
+    <string name="saipen_devtest_step_free">ほかに動かないものがあれば試してください。そのあと「レポートをコピー」を押して、文章を報告に添えて送ってください。</string>
+    <string name="saipen_devtest_next">次の手順 ›</string>
+    <string name="saipen_devtest_nothing">何も表示されない</string>
+    <string name="saipen_devtest_share">共有</string>
+    <string name="saipen_devtest_close">閉じる</string>
+    <string name="saipen_devtest_pad">ここに触れる・描く・ペンを浮かせる</string>
+    <string name="saipen_devtest_devices">接続中のデバイス：</string>
+    <string name="saipen_devtest_back">‹ 戻る</string>
+    <string name="saipen_devtest_clear">消去</string>
+    <string name="saipen_devtest_copy_report">レポートをコピー</string>
+    <string name="saipen_devtest_eraser_end">消しゴム側</string>
+    <string name="saipen_devtest_finger">指</string>
+    <string name="saipen_devtest_pen_button">ペンのボタンを押しながら</string>
+    <string name="saipen_devtest_in_air">浮かせた状態</string>
+    <string name="saipen_devtest_log">届いた入力（新しいものが下）：</string>
+    <string name="saipen_devtest_tab_draw">線</string>
+    <string name="saipen_devtest_tab_hover">浮かせる</string>
+    <string name="saipen_devtest_tab_buttons">ペンのボタン</string>
+    <string name="saipen_devtest_tab_eraser">消しゴム</string>
+    <string name="saipen_devtest_tab_finger">指</string>
+    <string name="saipen_devtest_tab_keys">キー</string>
+    <string name="saipen_devtest_tab_free">その他</string>
+    <string name="saipen_devtest_conn_bluetooth">Bluetooth</string>
+    <string name="saipen_devtest_conn_plugged">接続機器・ワイヤレス</string>
+    <string name="saipen_devtest_conn_builtin">タブレット内蔵</string>
+    <string name="saipen_devtest_conn_virtual">仮想</string>
+    <string name="saipen_devtest_kind_pen">ペン</string>
+    <string name="saipen_devtest_kind_touchscreen">タッチスクリーン</string>
+    <string name="saipen_devtest_kind_mouse">マウス</string>
+    <string name="saipen_devtest_kind_touchpad">タッチパッド</string>
+    <string name="saipen_devtest_kind_keyboard">キーボード</string>
+    <string name="saipen_devtest_kind_controller">コントローラー</string>
+    <string name="saipen_devtest_kind_buttons">ボタン</string>
+    <string name="saipen_devtest_seen_as">認識：%1$s</string>
+    <string name="saipen_devtest_pressure_yes">筆圧：あり</string>
+    <string name="saipen_devtest_pressure_no">筆圧：なし</string>
+    <plurals name="saipen_devtest_hidden">
+        <item quantity="other">ほか内蔵 %d 個（センサー、音量キー）：コピーした文章に含まれます</item>
+    </plurals>
+
     <!-- 新機能 (WhatsNew)：更新後に1回だけ表示 -->
     <string name="saipen_whats_new_title">Pen %1$s の新機能</string>
     <string name="saipen_whats_new_cheat">すべてのジェスチャーなど：この画面の「その他」→「Pen について」。</string>
     <string-array name="saipen_whats_new">
-        <item>アプリの名前が「Pen」だけになりました（以前は SAI Pen）。このバージョンは不具合の修正のみで、新しい機能はありません。</item>
-        <item>Huion Kamvas Slate 11 など、専用ペンのある液タブで、0.5.8 から反応しなかったペンがまた描けるようになりました。外付けキーボードで日本語・中国語・韓国語を入力するときは、先に3本指タップで入力を開いてください。</item>
-        <item>起動後に SAI がペンやタップに反応しなくなる問題（One UI の更新後に発生）が起きにくくなりました。それでも起きた場合は、ここで「その他」→「問題を報告」→「コピー」のテキストを送ってください。SAI がどの順番で起動したかも表示されるようになりました。</item>
-        <item>線の始めにブラシと同じ大きさの灰色の点が毎回つくとき：ペン → 筆圧 → その他 → 線の開始を待つ。点が消えるまで少しずつ上げてください。</item>
-        <item>「問題を報告」に、2本指でのズーム・スクロール・回転の動きも記録されるようになりました。遅いときの報告で、どこに時間がかかったかが分かります。</item>
+        <item>画面上のキーの隣の Ref：SAI の上に参考画像のウィンドウ。絵の横に参考画像を表示（貼り付け、ほかのアプリからドロップ、または Documents/SAI Drawings/References に保存）。ぼかし、白黒、明暗、反転、透かしも使えます。</item>
+        <item>参考画像ウィンドウの 3D：ポーズを付けられる人体と、用意されたポーズや手。この画面の新しい「3Dポーズ」ボタンでポーズを作って保存できます。自分の .glb モデルも追加できます。</item>
+        <item>フォント：自分の .ttf フォントを SAI のテキストツールで使えます。新しい「フォント」ボタンで追加して、SAI を起動し直してください。</item>
+        <item>縦向きの SAI：「SAI を変更」の下で横向きか縦向きのタブレットを選びます。SAI の起動中は、4 本指で長押し、Windows タブ、「SAI を縦向きにする」。先に保存を確認されます。</item>
+        <item>ヘルプ：「問題を報告」で何が起きたかを選べます。ペン、キーボード、コントローラーの場合は先に短いチェックをします。</item>
+        <item>ペンとマウスの両方として届くペン（一部の描画用パッドや USB のペンタブレット）は SAI で何もできませんでした。Pen が気づいて、直し方を提案します。</item>
+        <item>修正：ペンの消しゴム側のジェスチャー設定が効くようになりました。ウィンドウの後ろに隠れた SAI の質問が前に出ます。起動後の SAI がアクティブになり、タップを無視しにくくなりました。</item>
     </string-array>
     <!-- スタート画面の12個のボタンとそのページ -->
     <string name="saipen_tile_brushes">ブラシ</string>
@@ -601,4 +653,97 @@
     <string name="saipen_font_title">日本語テキストのフォント</string>
     <string name="saipen_font_sub">SAI のレイヤー名、ファイル名、日本語メニュー</string>
     <string name="saipen_font_off_short">オフ</string>
+    <!-- PenGrab: pens Winlator's pointer capture takes away from SAI (issue #17) -->
+    <string name="saipen_pengrab_check_title">ペンで四角に触れてください</string>
+    <string name="saipen_pengrab_check_text">タブレットによっては、ペンを USB でつないだペンタブレットと同じ形でアプリに渡します。その場合は設定を 1 つ変えないと、SAI の中でペンが反応しません。ペンで 1 回触れると、お使いのタブレットがそうかどうかがわかります。</string>
+    <string name="saipen_pengrab_square">ここにペンで触れてください</string>
+    <string name="saipen_pengrab_finger">指でした。ペンで触れてください。</string>
+    <string name="saipen_pengrab_fingers_only">指だけで描きます</string>
+    <string name="saipen_pengrab_fix_title">SAI でペンを使うには設定が 1 つ必要です</string>
+    <string name="saipen_pengrab_fix_text">Android はこのペンを、USB でつないだペンタブレットのように、ペンとマウスとしてアプリに渡します。すると Winlator の設定 Capture pointer on external mouse がペンを SAI から奪い、SAI の中でペンが反応しません。\n\n「直す」でこの設定をオフにします。マウスはオフでも使えます。</string>
+    <string name="saipen_pengrab_fix_start">直して起動</string>
+    <string name="saipen_pengrab_how">やり方を見る</string>
+    <string name="saipen_pengrab_anyway">このまま起動</string>
+    <string name="saipen_pengrab_how_title">自分で変える</string>
+    <string name="saipen_pengrab_how_steps">1. まず SAI を閉じます（File &gt; Exit）。開いている場合だけです。\n2. Pen の画面で「その他」、次に「Winlator の設定」をタップ。\n3. 左上の ☰ から Settings をタップ。\n4. Capture pointer on external mouse のチェックを外します。\n5. 右下の青い ✓ をタップして保存。\n6. Pen を完全に閉じて（最近使ったアプリからスワイプ）、もう一度開きます。</string>
+    <string name="saipen_pengrab_sai_title">ペンはまだ SAI で描けません</string>
+    <string name="saipen_pengrab_sai_text">Android はこのペンを、USB でつないだペンタブレットのようにペンとマウスとして渡すため、Winlator の設定 Capture pointer on external mouse がペンを SAI から奪っています。\n\n「直す」で今すぐこの設定をオフにします。絵を見るだけなら「今はしない」で大丈夫です。</string>
+    <string name="saipen_pengrab_fix">直す</string>
+    <string name="saipen_pengrab_not_now">今はしない</string>
+    <string name="saipen_pengrab_fixed">直しました。ペンで描いてみてください。まだ描けない場合は、絵を保存して SAI を閉じ（File &gt; Exit）、もう一度起動してください。</string>
+    <!-- テキストツール用の自分のフォント (#20) -->
+    <string name="saipen_tile_fonts">フォント</string>
+    <string name="saipen_section_fonts">テキストツール用の自分のフォント</string>
+    <string name="saipen_fonts_none">自分のフォントはまだありません。テキストツールには端末のフォントがあります。</string>
+    <plurals name="saipen_n_own_fonts">
+        <item quantity="other">テキストツールに自分のフォントが %d 個</item>
+    </plurals>
+    <string name="saipen_add_fonts">フォントを追加</string>
+    <string name="saipen_add_fonts_sub">.ttf ファイル、またはそれをまとめた zip</string>
+    <string name="saipen_fonts_folder_sub">Documents/SAI Drawings/Fonts</string>
+    <string name="saipen_fonts_info_title">自分のフォント</string>
+    <string name="saipen_fonts_info_text">ここで追加したフォントは、端末のフォントと一緒に SAI のテキストツールに表示されます。保存先は Documents/SAI Drawings/Fonts（SAI では F:\\Fonts）なので、「マイファイル」などでそこにコピーしたり、そこから削除したりもできます。\n\nSAI はフォントを起動時に読み込みます。追加したら SAI を閉じて、もう一度起動してください。\n\n使えるのは TrueType フォントだけです（.ttf と一部の .otf）。.otf の多くは中身が CFF で、SAI が読めないことがあります。フォントのライセンスが許す場合は、パソコンで .ttf に変換してください。たとえば無料の FontForge で File、Open、次に File、Generate Fonts で TrueType を選びます。</string>
+    <plurals name="saipen_fonts_added">
+        <item quantity="other">フォントを %d 個追加しました。次に SAI を起動したときにテキストツールに表示されます。</item>
+    </plurals>
+    <string name="saipen_fonts_not_truetype">中身が TrueType ではないため追加しませんでした：%1$s。先に .ttf に変換してください（このページの (i) を参照）。</string>
+    <string name="saipen_fonts_none_in_pick">選んだものの中にフォントがありませんでした。</string>
+    <string name="saipen_fonts_add_failed">フォントを追加できませんでした。</string>
+    <!-- ヘルプ -->
+    <string name="saipen_tile_help">ヘルプ</string>
+    <string name="saipen_section_help">うまく動かないときは</string>
+    <string name="saipen_report_sub">困っていることを選ぶと、それぞれに合ったレポートを作れます</string>
+    <string name="saipen_cheat_sub">最初の起動時に出る短いガイド</string>
+    <!-- 3Dポーズ -->
+    <string name="saipen_tile_3d">3Dポーズ</string>
+    <string name="saipen_section_3d">3D人体</string>
+    <string name="saipen_3d_how">SAI を起動する前に、ここでポーズ、視点、ライトを決めておけます。メニュー（☰）の「マイポーズ」で「+ このポーズを保存」をタップしてください。保存したポーズは、SAI の上の参考画像ウィンドウ（Ref、3D、☰、マイポーズ）にも出ます。</string>
+    <string name="saipen_3d_info_title">3D人体</string>
+    <string name="saipen_3d_info_text">ポーズを付けられるのは「女性」と「男性」の 2 体だけです。ペンでパーツをドラッグするか、パーツを選んでスライダーを使ってください。\n\n自分の 3D モデル（.glb ファイル。たとえば手や頭蓋骨）は、回したり、ライトを当てたり、好きな視点から見たりできますが、ポーズは付けられません。下から追加するか、Documents/SAI Drawings/3D models（SAI では F:\\3D models）にコピーしてください。\n\n保存したポーズには、体、ポーズ、視点、レンズ、ライトが残ります。ポーズは Documents/SAI Drawings/3D models/My poses にファイルとして保存されるので、別の端末にコピーすることもできます。</string>
+    <string name="saipen_section_my_poses">マイポーズ</string>
+    <string name="saipen_3d_poses_none">保存したポーズはまだありません。3D ビューのメニュー（☰）を開いて「+ このポーズを保存」をタップしてください。</string>
+    <string name="saipen_3d_rename">名前を変更</string>
+    <string name="saipen_3d_name_pose">ポーズの名前</string>
+    <string name="saipen_3d_rename_failed">その名前はすでにあるか、使えません。</string>
+    <string name="saipen_3d_delete">削除</string>
+    <string name="saipen_3d_delete_ask">ポーズ「%1$s」を削除しますか？</string>
+    <string name="saipen_section_3d_models">自分の 3D モデル</string>
+    <string name="saipen_3d_models_none">自分のモデルはまだありません。回したりライトを当てたりはできますが、ポーズは付けられません。</string>
+    <plurals name="saipen_3d_n_models">
+        <item quantity="other">自分のモデル %d 個（回転とライトのみ、ポーズなし）</item>
+    </plurals>
+    <string name="saipen_3d_add_models">3D モデルを追加</string>
+    <string name="saipen_3d_add_models_sub">.glb ファイル、1 つ 150 MB まで</string>
+    <string name="saipen_3d_models_folder_sub">Documents/SAI Drawings/3D models</string>
+    <string name="saipen_3d_add_failed">モデルを追加できませんでした。</string>
+    <plurals name="saipen_3d_models_added">
+        <item quantity="other">モデルを %d 個追加しました。3D ビューのメニューの「体型」から選んでください。</item>
+    </plurals>
+    <string name="saipen_3d_models_refused">追加しませんでした（150 MB までの .glb ファイルのみ）：%1$s</string>
+    <string name="saipen_report_what">どうしましたか？</string>
+    <string name="saipen_report_choice_device">ペン、キーボード、コントローラーが SAI でうまく動かない（先に短いチェック）</string>
+    <string name="saipen_report_choice_other">その他：SAI が落ちる、起動しない、固まる、遅い</string>
+    <string name="saipen_problem_pen">ペンでうまく描けない</string>
+    <string name="saipen_problem_pen_sub">筆圧がない、違う場所に線が出る、ペンが反応しない（先に簡単なチェック）</string>
+    <string name="saipen_problem_keys">キーボード・コントローラー</string>
+    <string name="saipen_problem_keys_sub">SAI でキーやボタンが効かない、または違う動きをする（先に簡単なチェック）</string>
+    <string name="saipen_problem_not_reacting">SAI がタップに反応しない</string>
+    <string name="saipen_problem_not_reacting_sub">SAI は開いているが、ペンやタップを受け付けない</string>
+    <string name="saipen_problem_crash">SAI が落ちる・閉じる</string>
+    <string name="saipen_problem_crash_sub">SAI や Pen が勝手に閉じる、またはエラーが出る</string>
+    <string name="saipen_problem_wont_start">SAI が起動しない</string>
+    <string name="saipen_problem_wont_start_sub">「SAI を起動」で何も起きない、黒い画面のまま、または起動中に止まる</string>
+    <string name="saipen_problem_slow">遅い・ラグがある</string>
+    <string name="saipen_problem_slow_sub">線が遅れて出る、ズームやキャンバスの移動が重い</string>
+    <string name="saipen_problem_other">その他</string>
+    <string name="saipen_problem_other_sub">上にないこと、またはアイデア</string>
+    <string name="saipen_problem_tip_not_reacting">まず試してください：画面を4本指で長押しして「ウィンドウ」タブを開き、「SAI のウィンドウを集める」をタップ。画面上のキーで Tab を何回か押すと SAI が反応するようになることもあります。それでもだめなら、このレポートを送ってください。</string>
+    <string name="saipen_problem_tip_slow">まず試してください：「速度」ページに設定があります。ほかのアプリを閉じると速くなるタブレットもあります。それでも遅ければ、このレポートを送ってください（SAI の描画速度が入っています）。</string>
+    <string name="saipen_report_words_hint">何が起きたか（任意）</string>
+    <string name="saipen_report_share">共有</string>
+    <string name="saipen_screen_landscape">横向き</string>
+    <string name="saipen_screen_portrait">縦向き</string>
+    <string name="saipen_turn_to_portrait">SAI を縦向きにする</string>
+    <string name="saipen_turn_to_landscape">SAI を横向きにする</string>
+    <string name="saipen_turn_note">SAI は赤い × と同じように閉じます。先に絵を保存するか確認されます。その後、向きを変えて再び起動します。絵は SAI の File メニューから開き直してください。</string>
 </resources>
