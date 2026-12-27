@@ -150,6 +150,8 @@ Five steps to draw in SAI:
 2. **Download SAI Ver.2 from SYSTEMAX:** <https://www.systemax.jp/en/sai/devdept.html>.
    - Take the **64bit** version (its file name ends in `64bit-en.zip`).
    - Use a **2026 build**: **Alpha.2026.12.16**, **Alpha.2026.12.06**, **Alpha.2026.12.01**, **Alpha.2026.10.19** and **Preview.2026.07.02b** are tested and work.
+     Not sure which one? Take **2026-07-02b**, at the top of that page: it is SAI's own stable
+     version, so it should run the most reliably.
      Older builds draw without pressure (see [SAI versions](#sai-versions)).
    - Leave the zip in Downloads: Pen finds it and unpacks it.
 
@@ -161,7 +163,7 @@ Five steps to draw in SAI:
    </details>
 
 3. **Open Pen.** Allow access to files, wait for the one-time setup (a couple of minutes),
-   then tap **Start SAI**.
+   then tap **Start SAI2**.
 4. **Make a licence certificate for this device.** Your PC's `.slc` file does not work here,
    because SAI on the device has its own System ID. It's free, you don't buy SAI again:
    step by step in [Your SAI licence](#your-sai-licence). You can try SAI first without one:
@@ -173,9 +175,10 @@ Five steps to draw in SAI:
 
 ### Good to know on the first day
 
-1. **Everything too small or too big?** In SAI open **Window > Scaling of User Interface**. SAI
-   Pen's screen also has **SAI's screen sharpness**: a lower one makes everything bigger and
-   faster.
+1. **Everything too small or too big?** On Pen's start screen tap **SAI2's UI size**, under
+   **Start SAI2**. A new install starts at 150%. A change shows the next time SAI starts. SAI has the same setting itself, **Window >
+   Scaling of User Interface**: a size you pick there stays, whatever Pen says, until you set it
+   back to **Auto**. A lower **Screen sharpness**, under **Speed**, can make SAI faster.
 
    <details>
    <summary>Settings that look good so far, and a screenshot</summary>
@@ -234,6 +237,8 @@ Five steps to draw in SAI:
      drawn next to a small pad to try the pen on), and **More: presets and fine tuning** has
      ready-made feels (**Normal**, **Light hand**, **Inking**, **Painting**, **Heavy hand**) and
      sliders for the curve's shape, the lightest touches and how hard a full line is.
+     **Pen tilt** (on at first) turns bristle and scatter brushes with your pen, once they are set
+     to **Pen Direction** in SAI.
 
      <img src="docs/images/readme/start-pen-curve.png" width="420" alt="The Pen pressure settings on Pen's start screen: the Softness slider, the pressure curve next to a pad to try the pen on, the presets Normal, Light hand, Inking, Painting and Heavy hand, and the sliders Shape, Light grazes and Full line at">
 
@@ -295,8 +300,8 @@ Pen asks before it looks at anything, and asks about SAI and about the licence s
    to four folders deep (and `Android/media`, where messaging apps such as WhatsApp or Telegram
    keep received files), for a folder with `sai2.exe`, `sai2.ini` and `init` (or for a SAI zip
    to unpack). Or **Choose the folder** yourself. SAI needs its whole folder, not only `sai2.exe`.
-4. **SAI found.** The screen shows the folder and a **Start SAI** button. SAI does not start
-   by itself. **Change SAI…** under it switches to another SAI (a newer one, say): see
+4. **SAI found.** The screen shows the folder and a **Start SAI2** button. SAI does not start
+   by itself. **Change SAI2…** under it switches to another SAI (a newer one, say): see
    [the FAQ](#i-downloaded-a-newer-sai-but-sai-pen-still-opens-the-old-one).
 5. **The licence, a question of its own.** **Look for it**: Pen looks for a `sai*.slc` file
    in Downloads and in SAI's folder, shows the one it found, and uses it only if you say so.
@@ -305,7 +310,7 @@ Pen asks before it looks at anything, and asks about SAI and about the licence s
 
 Nothing leaves the device. Pen never sends files or the licence anywhere.
 
-**Open SAI right away next time** (a switch under Start SAI, off at first): turn it on to skip the app's
+**Open SAI right away next time** (a switch under Start SAI2, off at first): turn it on to skip the app's
 screen and start SAI straight from the icon. While it is off, the icon always opens the app's
 screen with the settings.
 
@@ -390,7 +395,7 @@ is Winlator (Wine and Box64), which runs SAI.
 > [Reporting a problem](#reporting-a-problem).
 >
 > <details>
-> <summary>What's new, 0.4.19 to 0.7.2</summary>
+> <summary>What's new, 0.4.19 to 0.7.5</summary>
 >
 > Made in my free time, together with the
 > [macOS version](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix). After the
@@ -534,6 +539,19 @@ is Winlator (Wine and Box64), which runs SAI.
 >   as pen + mouse and offers the fix
 >   ([#17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17)). Fixes: the
 >   eraser end's Gestures row works, SAI's questions hidden behind its window come to the front.
+> - **0.7.3:** SAI2's UI size, under Start SAI2: new installs start at 150%. Exit and *Pen: licence and settings* let SAI
+>   ask about unsaved drawings first. Drawings shows previews of SAI's .psd files and a drawing's
+>   canvas size. If SAI stops answering, Pen offers Close SAI, and Report a problem says where SAI got
+>   stuck. To try if zooming lags ([#15](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/15)): a Screen sharpness of 1200 and an experimental smoother
+>   two-finger move. Pen tilt, as far as SAI has it: only half of it, in a few brushes, which turn to
+>   the side your pen leans. Fixes: a likely cause of SAI freezing ([#12](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/12), [#21](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/21)), SAI staying frozen after an
+>   app switch, and a possible fix for SAI ignoring taps ([#14](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/14), [#18](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/18)).
+> - **0.7.4:** SAI's Open window comes up much faster when a folder has hundreds of drawings: with 235
+>   of them on a Galaxy Tab S6 Lite, about 3 seconds instead of 16. Fix: a damaged file among SAI's
+>   thumbnails made SAI say "Internal state incoherence has occurred" there.
+> - **0.7.5:** SAI starts much faster: on a Galaxy Tab S6 Lite in about 8 seconds instead of 24. The ink
+>   follows the pen more closely (*Faster ink*, under Speed, can be turned off), and zooming with two
+>   fingers is smoother. The fix for SAI freezing is now part of Box64.
 >
 > </details>
 
@@ -671,18 +689,19 @@ here is how you can check Pen without taking my word for it.
 **It's open source.** Everything in the APK is built from the code in this repository and the parts
 listed in [THIRD_PARTY.md](THIRD_PARTY.md), and every release has its source archive next to the APK.
 
-**VirusTotal** checks a file with about 60 antivirus scanners: [Pen 0.7.1 there](https://www.virustotal.com/gui/file/61f17300006cfbda55f8dc816c5d72ca1ca879a6f3e82ca3803747dff222ea4e/detection). 57 of 59
-found nothing, among them Google, Microsoft, ESET, Malwarebytes and Avast Mobile. Two warn, and both
+**VirusTotal** checks a file with about 60 antivirus scanners: [Pen 0.7.2 there](https://www.virustotal.com/gui/file/13699707ec3883494e337ed9150951eb9ebc97b3806f4ca5f9faba29bd749293/detection). 60 of 62
+found nothing, among them Microsoft, ESET, Malwarebytes, Symantec and Avast Mobile. Two warn, and both
 are false alarms that apps like this one usually get:
 
 - **Bitdefender: `Android.Riskware.Repack`.** "Repack" means a changed copy of another app, signed by
   someone else. That's true: Pen is built on Winlator. Bitdefender counts it as an unwanted program
   (PUA), not as malware.
-- **Bkav: `W32.Malware…`.** "W32" means a Windows file. To run SAI, Pen carries Wine and its Windows
-  files (`.exe`, `.dll`). The number is a generic guess, not a known virus, and no other scanner agrees.
+- **Tamiza: `ML:Win64/Generic.T5`.** "ML" means machine learning: a guess from how a file looks, not a
+  known virus. "Win64" means a 64-bit Windows file. To run SAI, Pen carries Wine and its Windows files
+  (`.exe`, `.dll`). No other scanner agrees.
 
-VirusTotal also checks every file inside the APK. Only one of them gets warnings: our own
-`winhandler.exe` (3 of 69).
+VirusTotal also checks every file inside the APK. In the 0.7.1 check only one of them got warnings: our
+own `winhandler.exe` (3 of 69).
 
 **Why is there a Windows `.exe` in an Android app?** SAI is a Windows program, running inside Wine.
 Pen itself is an Android app and can't reach into Windows: only a program running inside Wine can
@@ -707,9 +726,12 @@ Listing programs, typing keys, closing programs and changing their processor cor
 guesswork looks for in a small unsigned `.exe`, because malware does those things too. Here it's how
 Pen works SAI for you.
 
-**The source of both Windows files in the APK:**
+**The source of our Windows files in the APK:**
 
 - `winhandler.exe`: [`winhandler/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/winhandler) in this repository. It is compiled from that code at every build.
+- `saistart.dll`: [`saistart/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/saistart) in this repository, compiled the same way. It makes SAI
+  start faster: `winhandler.exe` brings it into SAI, where it answers questions SAI otherwise asks
+  Wine thousands of times.
 - `wintab32.dll`, the core of the project. Wine on Android gets no pen pressure on its own, so
   without this DLL SAI would draw every line at the same strength. Its source: [`wintab-src/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix/tree/main/wintab-src) in the Mac version of
   this project. The DLL there may differ slightly from the one in the APK: the exact source of each
@@ -754,7 +776,7 @@ See [SAI versions](#sai-versions).
 <summary><a id="i-downloaded-a-newer-sai-but-sai-pen-still-opens-the-old-one"></a><b>I downloaded a newer SAI, but Pen still opens the old one</b></summary>
 
 Pen remembers the SAI it found first and doesn't look through the device again by itself.
-Unzip the new SAI (the whole folder), then on Pen's screen tap **Change SAI…**: it lists
+Unzip the new SAI (the whole folder), then on Pen's screen tap **Change SAI2…**: it lists
 every SAI on the device, newest first, with the one in use marked. Tap the one you want, or
 **Choose the folder myself…** at the end of the list. Your brushes, settings and licence stay.
 
@@ -790,10 +812,10 @@ faster processor and more RAM lag less.
   myself; if it bothers you, **Standard** is fine.
 - Open **Good to draw** on Pen's start screen: it shows what may slow SAI down right now (memory,
   battery saver, heat, storage) and what helps.
-- Try a lower **Screen sharpness** under **Speed** before you tap **Start SAI**. In theory,
+- Try a lower **Screen sharpness** under **Speed** before you tap **Start SAI2**. In theory,
   fewer pixels to draw means faster strokes. In my experience it doesn't change much, but it's
-  still worth a try on your device. If everything gets too big, change **Window > Scaling of User
-  Interface** in SAI.
+  still worth a try on your device. If everything gets too big, pick another
+  **SAI2's UI size** under **Start SAI2**.
 - Use a smaller canvas with fewer layers.
 - Close other apps before drawing, so that SAI has more RAM.
 - Use lighter brushes. The ones with texture or blending are the heaviest, and the plain round
@@ -852,7 +874,7 @@ something Pen adds. The round brush, smudge, transform and lasso fill don't lag.
 <details>
 <summary><b>Why does SAI take so long to start?</b></summary>
 
-How long SAI takes to open depends mostly on the processor. Measured from tapping **Start SAI**
+How long SAI takes to open depends mostly on the processor. Measured from tapping **Start SAI2**
 until SAI is open:
 
 | Device | Processor | Fastest core | SAI starts in |
@@ -866,8 +888,9 @@ Why it takes so long (our best understanding, not measured step by step yet):
   programs) starts its parts one after another, each waiting for the one before. That's why the
   speed of one core matters, not how many cores there are.
 - **SAI's code is translated on every start.** SAI and Wine are made for PC processors (x86), and
-  Box64 translates their code for your phone's or tablet's processor (ARM) while they run. Nothing
-  is kept between starts, so this happens again every time, and it is heavy work for a slow core.
+  Box64 translates their code for your phone's or tablet's processor (ARM) while they run. Pen keeps
+  what was translated of Wine for the next start. SAI's own code is translated again every time, and
+  that is heavy work for a slow core.
 - **Storage and RAM.** At the start Wine reads hundreds of megabytes of files. Cheaper tablets have
   slower storage (eMMC instead of UFS) and less RAM, so this takes longer too.
 
@@ -903,7 +926,7 @@ chip matters very little.
 | **Great** | Snapdragon 8 Gen 2 / 8 Gen 3 / 8 Elite and newer, Dimensity 9300 / 9400 | Galaxy S26 Ultra ✓, Galaxy S25 Ultra ✓ (?), Galaxy Tab S9 / S9+ / S9 Ultra ✓ (not FE), Galaxy Tab S10+ ✓ / S10 Ultra, Galaxy Tab S11 ✓, Lenovo Legion Tab Gen 3 ✓, OnePlus Pad 2 | S26 Ultra: everything is fast |
 | **Good, a little lag on heavy brushes** | Snapdragon 8 Gen 1, 8s Gen 3, 870 | Galaxy Tab S8 / S8+ / S8 Ultra ✓, Xiaomi Pad 7 Pro ✓, Xiaomi Pad 6 ✓, Wacom MovinkPad 14 ✓ | works, a slight lag |
 | **Medium, heavy brushes lag** | Exynos 1380 / 1580, Snapdragon 7 series | Galaxy Tab S9 FE / FE+ ✓, Galaxy Tab S10 Lite ✓, Galaxy Tab S10 FE / FE+ ✓, Xiaomi Pad 7 (not Pro), Huawei MatePad 11.5 PaperMatte ✓ | the round brush is fine, shaped brushes lag on fast strokes |
-| **Slow** | Snapdragon 720G and slower, Exynos 9611, Helio, Unisoc | Galaxy Tab S6 Lite (2022) ✓, Galaxy Tab S6 Lite (2020) ✓ (Exynos 9611, slower than the 2022 model), Ugee UT2 ✓ (Helio G99), budget tablets like the Galaxy Tab A | works, but slows down now and then, more on big canvases and with 4 GB |
+| **Slow** | Snapdragon 720G and slower, Exynos 9611, Helio, Unisoc | Galaxy Tab S6 Lite (2022) ✓, Galaxy Tab S6 Lite (2020) ✓ (Exynos 9611, slower than the 2022 model), Ugee UT2 ✓ (Helio G99), Wacom MovinkPad 11 ✓ (Helio G99), budget tablets like the Galaxy Tab A | works, but slows down now and then, more on big canvases and with 4 GB |
 
 ✓ means someone has run Pen on it. The others are placed only by their processor. Whichever device
 you use, it needs a pen with pressure: [check a pen in a minute](#check-a-pen-in-a-minute-without-sai).
@@ -1033,6 +1056,21 @@ two on.
 </details>
 
 <details>
+<summary><b>Pinching zooms the wrong way round</b></summary>
+
+Spreading two fingers zooms out and pinching them together zooms in? Most likely SAI's option to
+reverse the mouse wheel's zoom is ticked. SAI turns the pinch round as well, because Pen sends it
+to SAI as wheel turns. The setting can come along when you bring your own SAI folder from a computer.
+
+Either of these fixes it (one, not both):
+
+- **In Pen** (since 0.6.4): open **Pen > Mouse wheel (experimental)** and turn on
+  **Pinch zooms the other way**. A mouse wheel stays as you set it in SAI.
+- **In SAI:** untick the option that reverses the mouse wheel's zoom.
+
+</details>
+
+<details>
 <summary><b>How do I open the keyboard, to type a file name or a canvas size?</b></summary>
 
 1. In SAI, tap the box you want to type in (the file name, the width, the height).
@@ -1071,10 +1109,10 @@ The three-finger tap can be changed under **Gestures** on Pen's start screen.
 
 **Tap the screen with four fingers at once** and a menu slides in from the left:
 
-- **Pen: licence and settings** closes SAI and opens Pen's screen. Save your drawing
-  first: unsaved work is lost.
+- **Pen: licence and settings** closes SAI and opens Pen's screen. SAI asks about unsaved
+  drawings first.
 - **Keyboard** opens the tablet's keyboard, the same as a three-finger tap.
-- **Toggle Fullscreen**, **Magnifier** and **Exit** (closes SAI), and a few more of Winlator's own
+- **Toggle Fullscreen**, **Magnifier** and **Exit** (closes SAI, which asks about unsaved drawings first), and a few more of Winlator's own
   tools, such as **Task Manager** and **Logs**.
 
 Tap outside the menu, or swipe it back to the left, to close it.
@@ -1291,7 +1329,7 @@ SYSTEMAX's [download page](https://www.systemax.jp/en/sai/devdept.html) has two 
 
 
 Both work with Pen. Already using the stable one? Download the Alpha (**64bit**), unzip it,
-then tap **Change SAI…** on Pen's screen (see the answer above).
+then tap **Change SAI2…** on Pen's screen (see the answer above).
 
 <img src="docs/images/sai-dark-colors.png" width="600" alt="SAI's Window menu: Window Color, with Dark Colors and Light Colors">
 
@@ -1529,7 +1567,7 @@ Videos made before 0.4.31 stay in the folder.
   (**Ctrl+0**) and draw in it: the timelapse records that view. You get one video per view.
 - **Speed:** frames are taken between strokes. On the Galaxy Tab S6 Lite, drawing with recording
   on was about as fast as with it off.
-- The idea comes from [art-timelapse](https://github.com/cromachina/art-timelapse) by cromachina,
+- The idea comes from art-timelapse by cromachina,
   the timelapse tool for SAI on Windows and Linux (see [Licences](#licences)).
 
 </details>
@@ -1549,7 +1587,7 @@ with **Add textures and brush shapes**, **Bring my settings from a PC** and **Op
 3. **Tap Add textures and brush shapes** and pick the `.zip` (loose `.bmp` pictures work too).
 4. **Check what Pen found and tap Add.** It sorts the pictures into SAI's folders. Pictures
    SAI already has stay as they are, and only `.bmp` and `.ini` files are taken, never a program.
-5. **Start SAI** and pick them:
+5. **Start SAI2** and pick them:
 
    | What you added | Where you pick it in SAI |
    |---|---|
@@ -1730,11 +1768,11 @@ I make and test Pen on two devices of my own, both with Samsung's own S Pen: a *
 - **NEC:** LAVIE Tab EX (the pen not reported yet)
 - **Samsung:** Galaxy Tab S6 Lite (2022), Galaxy Tab S6 Lite (2020), Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10 Lite, Galaxy Tab S10 FE+, Galaxy Tab S10+, Galaxy Tab S11
 - **Ugee:** UT2, Triopad UT3
-- **Wacom:** MovinkPad 14
+- **Wacom:** MovinkPad 14, MovinkPad 11
 - **Xiaomi:** Pad 7 Pro, Pad 6, Redmi Pad 2
-- **XP-Pen:** Magic Note Pad, Magic Drawing Pad (works after one setting)
+- **XP-Pen:** Magic Note Pad, Magic Drawing Pad (2024, works since 0.7.2)
 
-Of these 30 models (sorted by company below), SAI draws with pressure on 29, on the XP-Pen Magic Drawing Pad after one setting. The NEC LAVIE Tab EX report says SAI runs but not yet how the pen does.
+Of these 31 models (sorted by company below), SAI draws with pressure on 30, on the XP-Pen Magic Drawing Pad since 0.7.2 (older versions need one setting). The NEC LAVIE Tab EX report says SAI runs but not yet how the pen does.
 
 **Keyboards:** Itbit (some keys unreliable: the space bar does nothing, Ctrl+Z / Ctrl+Y sometimes take a few presses), with a Galaxy Tab S10 FE+.
 
@@ -1769,10 +1807,11 @@ And one I never meant it for: a Meta Quest 3 VR headset ([below](#not-made-for-i
 | Ugee UT2 |  | Alpha.2026.10.19 | the pen draws with pressure; the pen has no hover. Before 0.4.20 most strokes started with a dot at the full brush size; fixed in 0.4.20, confirmed by the user on the Ugee | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sw7m7yipvy9/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19swb9t3uq5fm/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sz9ycgcwwed/) |
 | Ugee Triopad UT3 |  |  | works | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t38feshcxz5/) |
 | Wacom MovinkPad 14 |  |  | works great. Tab and Shift+Tab work since 0.4.27 | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxp79n24g04/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxqydwuxeyt/) |
+| Wacom MovinkPad 11 |  | Preview.2026.07.02b | works: a coloured drawing on many layers (photo in the report) | [1](https://x.com/arylrosiesstuff/status/2136894564258427076) |
 | Xiaomi Pad 7 Pro, Xiaomi Focus Pen |  | Alpha.2026.10.19 | the pen draws with pressure (2024.11.23 and 2019.08.12: no pressure). Before 0.4.19 the palm sometimes drew stray lines; 0.4.19 added the palm rejection switches. A little lag | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw3614hityb/), [2](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw5lbtctq1v/) |
 | Xiaomi Pad 6 (6 GB, 128 GB), Xiaomi Smart Pen 2nd gen | 14 | Alpha.2026.10.19 | the pen draws with pressure, runs quite well (tested less than the Pad 7 Pro) | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw5lbtctq1v/) |
 | Xiaomi Redmi Pad 2, Redmi pen |  | Preview.2026.07.02b | works great: a first drawing in SAI 2, line art and colour on many layers (screenshot in the report) | [@MelyArts55](https://x.com/MelyArts55/status/2130503762615599327) |
-| XP-Pen Magic Drawing Pad (2024) |  |  | draws with pressure once *Capture pointer on external mouse* is unticked in Winlator settings (steps in the FAQ): Android treats this tablet's pen like a pen tablet plugged in by USB. Before that the pen did nothing in SAI, for three users (one also with the pen of their XP-Pen X3 pen display, one on YouTube). [issue #17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17) | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tt1d9utwl4y/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u8uaiw9htdv/), [@azumaxpixiv](https://x.com/azumaxpixiv/status/2130350531214553519), [YouTube](https://www.youtube.com/watch?v=88dX_TE7W-A&lc=Ugz2Kkrz0l9y3UohiXF4AaABAg) |
+| XP-Pen Magic Drawing Pad (2024) |  |  | works without problems in 0.7.2, says a user whose pen did nothing before: since 0.7.2 Pen notices this pen and offers the fix. Another user says it works perfectly. In older versions it draws with pressure once *Capture pointer on external mouse* is unticked in Winlator settings (steps in the FAQ): Android treats this tablet's pen like a pen tablet plugged in by USB. Without this the pen did nothing in SAI, for three users (one also with the pen of their XP-Pen X3 pen display, one on YouTube). [issue #17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17) | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tt1d9utwl4y/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u8uaiw9htdv/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19uj9chwexurl/), [@azumaxpixiv](https://x.com/azumaxpixiv/status/2130350531214553519) ([0.7.2](https://x.com/azumaxpixiv/status/2135549744336548343)), [YouTube](https://www.youtube.com/watch?v=88dX_TE7W-A&lc=Ugz2Kkrz0l9y3UohiXF4AaABAg) |
 | XP-Pen Magic Note Pad |  |  | works fine | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4vb6r1sohs/) |
 | A device set to Japanese (model not reported yet), pen |  | Alpha.2026.11.20 | SAI in Japanese with 0.4.33: menus, panels and text show correctly. One pen tap counted as several clicks while SAI's *Pen Tablet Control API* was on *Use WinTab API with Ver.1 Compatible Method*; *Use WinTab API* fixed it | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4mhaoc2cjo/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4nrfajyb5u/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4oinyuuqkh/) |
 
@@ -1804,7 +1843,7 @@ Use the **64bit** SAI.
 | Alpha.2026.12.01 | works, the pen draws with pressure ([screenshot](docs/images/sai-alpha-2026-12-01.jpg), [drawing, 6 s](docs/images/sai-alpha-2026-12-01-drawing.webp)) | Galaxy Tab S6 Lite (Pen 0.6.4) |
 | Alpha.2026.11.20 | works, also in Japanese (Pen 0.4.33) | a device set to Japanese (by a user) |
 | Alpha.2026.10.19 | works, the pen draws with pressure | Galaxy Tab S6 Lite, Galaxy S26 Ultra, Xiaomi Pad 7 Pro, Xiaomi Pad 6, Ugee UT2 |
-| Preview.2026.07.02b | works | Galaxy Tab S9 FE+, Redmi Pad 2 (by users) |
+| Preview.2026.07.02b | works | Galaxy Tab S9 FE+, Redmi Pad 2, MovinkPad 11 (by users) |
 | 2024.11.23 | starts, but draws without pressure | |
 | 2019.08.12 | starts, but draws without pressure | |
 
@@ -1850,10 +1889,11 @@ it, reviewed the code and tested every release on real tablets.
 |---|---|---|
 | [Winlator](https://github.com/brunodev85/winlator-app) 11.2 | the Android app around everything: X server, screen, touch input | LGPL-2.1 |
 | [Wine](https://www.winehq.org) 10.10 | runs SAI, a Windows program | LGPL-2.1 or later |
-| [Box64](https://github.com/ptitSeb/box64) 0.4.4 | runs x86-64 code on the device's ARM processor | MIT |
+| [Box64](https://github.com/ptitSeb/box64) 0.4.4, with one addition of ours (`box64/`) | runs x86-64 code on the device's ARM processor. Our addition keeps threads that wait for each other from reading an old value, a likely cause of freezes | MIT; our addition: GPL-3.0 with our terms |
 | [Mesa](https://www.mesa3d.org), [DXVK](https://github.com/doitsujin/dxvk), [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) | graphics drivers Winlator ships | MIT, zlib, LGPL-2.1 |
 | Our `wintab32.dll`, from [SAI Pen Pressure for macOS](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix), the Mac version of this project | inside SAI: gives it the pen pressure | GPL-3.0 with our terms |
 | Our `winhandler.exe` (`winhandler/`) | inside Wine: starts SAI and answers the app (windows, clipboard, processor cores) | GPL-3.0 with our terms |
+| Our `saistart.dll` (`saistart/`) | inside SAI: makes SAI start faster | GPL-3.0 with our terms |
 | Pen's own code (`src/`, `patches/`) | the pen, gestures, the launcher screen, the timelapse | GPL-3.0 with our terms |
 
 [THIRD_PARTY.md](THIRD_PARTY.md) lists every part inside the APK with its version, licence and
@@ -2158,11 +2198,11 @@ builds the APK from it.
 ([Drawing icons created by gravisio - Flaticon](https://www.flaticon.com/free-icons/drawing)),
 used under Flaticon's free licence with this credit. It is not under the GPL.
 
-**The timelapse** comes from [cromachina/art-timelapse](https://github.com/cromachina/art-timelapse)
-(GPL-3.0), which records SAI's canvas on Windows and Linux. The idea of reading the canvas from the
+**The timelapse** comes from art-timelapse by cromachina
+(GPL-3.0; its page on GitHub is gone), which records SAI's canvas on Windows and Linux. The idea of reading the canvas from the
 running SAI, and where to look for it, are theirs. Our recorder, from the
 [Mac version](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix), is our own code:
-no code was copied. On a PC, use art-timelapse.
+no code was copied.
 
 </details>
 
@@ -2190,8 +2230,10 @@ with `SAIPEN_WORK`). To change a Winlator file, edit it in `winlator-app/` there
 | `tools/rewrite_tar.py` | rewrites the data path inside Winlator's archives |
 | `tools/make-icon.swift` | draws the app icon: the pen by gravisio from Flaticon on a light tile |
 | `winhandler/` | our `winhandler.exe`, which starts SAI inside Wine and answers the app |
+| `saistart/` | our `saistart.dll`, which makes SAI start faster from inside SAI |
+| `box64/`, `tools/box64_spin_wait.py` | our addition to Box64 against freezes, and what puts it in; `box64/freeze-test/` tries it on a device |
 | `tools/fetch-sources.py`, `third_party/sources.tsv` | the source archives attached to each release |
-| `tests/` | the DLL side of the pen wire check, winhandler's protocol, what the archive rewrite leaves out |
+| `tests/` | the DLL side of the pen wire check, winhandler's protocol, saistart's rules, our addition to Box64, what the archive rewrite leaves out |
 | `third_party/wintab/` | `wintab32.dll` from the macOS project (see `SOURCE.txt`) |
 
 </details>

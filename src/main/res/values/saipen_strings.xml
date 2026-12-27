@@ -13,7 +13,7 @@
     <string name="saipen_container_failed">Could not prepare Wine.</string>
     <string name="saipen_unzipping">Unpacking SAI</string>
     <string name="saipen_unzip_failed">Could not unpack the archive.</string>
-    <string name="saipen_start">Start SAI</string>
+    <string name="saipen_start">Start SAI2</string>
     <string name="saipen_unzip">Unpack SAI</string>
     <string name="saipen_site">Open the SAI site</string>
     <string name="saipen_choose">Choose the folder with SAI</string>
@@ -34,7 +34,7 @@
     <string name="saipen_credits_plain">SAI Pen Pressure by ametrien, https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android. GNU GPL 3.</string>
     <string name="saipen_starting">Starting SAI</string>
     <string name="saipen_menu">Pen: licence and settings</string>
-    <string name="saipen_menu_confirm">SAI will close and unsaved work will be lost. Open the Pen screen?</string>
+    <string name="saipen_menu_confirm">SAI will close first, and it asks about unsaved drawings itself. Open the Pen screen?</string>
     <string name="saipen_menu_hint">Menu: tap with four fingers, or the back gesture.</string>
     <string name="saipen_menu_hint_keyboard">Keyboard: %1$s.</string>
     <string name="saipen_gestures">Gestures</string>
@@ -52,9 +52,17 @@
     <string name="saipen_licence_q_later">Later</string>
     <string name="saipen_own_id_title">This device\'s System ID</string>
     <string name="saipen_own_id_text">SAI on this device has its own System ID, so a licence certificate made for another computer or device does not work here. You do not buy SAI again:\n\n1. Start SAI and open Other, System ID.\n2. On the SYSTEMAX site enter your licence number, password and that System ID, and download the certificate (sai….slc).\n3. Leave it in Downloads: at the next start Pen copies it into SAI by itself. It reads only that file; nothing is sent anywhere.\n\nPen reinstalled on this same device? The System ID stays the same: choose your earlier certificate with Choose the file.</string>
-    <string name="saipen_own_id_start">Start SAI</string>
+    <string name="saipen_own_id_start">Start SAI2</string>
     <string name="saipen_sharpness">SAI\'s screen sharpness. Higher is sharper, but slower and with smaller buttons.</string>
     <string name="saipen_sharpness_native">%1$d, the display\'s own</string>
+    <string name="saipen_sharpness_fit">SAI\'s screen sharpness. Higher is sharper, but slower. SAI\'s buttons stay about the same size.</string>
+    <!-- how big SAI's buttons and text are (SaiSize) -->
+    <string name="saipen_size_title">Size of SAI\'s buttons and text</string>
+    <string name="saipen_size_short">SAI2\'s UI size</string>
+    <string name="saipen_size_fit">Fits this screen (%1$d%%)</string>
+    <string name="saipen_size_unset">Set in SAI</string>
+    <string name="saipen_size_next">The new size shows the next time SAI starts.\n\nIf SAI stays the same size, a size was picked in SAI itself, and SAI keeps that one. In SAI, set Window > Scaling of User Interface to Auto once. After that, SAI follows this setting.</string>
+    <string name="saipen_size_what">How big SAI\'s buttons, text and panels are. A change shows the next time SAI starts.\n\nSAI has this setting itself: Window > Scaling of User Interface. When it is on Auto, SAI asks how big it should be, and Pen answers with the size you pick here. A new SAI is on Auto.\n\nNothing changed? Then a fixed size is picked in SAI, and that one wins. Set it to Auto once. After that, SAI follows Pen each time it starts.\n\n\u201cFits this screen\u201d goes by the size of your screen and its sharpness. The list shows the sizes your SAI has. Newer versions have bigger ones.</string>
     <string name="saipen_tip_keyboard">Tip: a short tap with three fingers opens the keyboard, and another one closes it.</string>
     <string name="saipen_tip_keys">Tip: hold three fingers still for a moment to show or hide the on-screen keys.</string>
     <string name="saipen_tip_keyboard_any">Tip: to open the keyboard, and to close it again: %1$s.</string>
@@ -95,8 +103,6 @@
     <string name="saipen_palm_big">Ignore large touches, like the side of a hand</string>
     <string name="saipen_palm_pen_near_warn">This one can get in the way of two-finger gestures (zoom, move, rotate): while the pen is near, fingers are not noticed at all. Turn it on only if the other two did not help.</string>
     <string name="saipen_speed_log">Keep speed logs, to compare the choices</string>
-    <string name="saipen_pen_unbuffered">Take pen input at once</string>
-    <string name="saipen_pen_unbuffered_note">Cuts a few milliseconds from the lag while a line is being drawn. On some devices it makes SAI heavier. Takes effect the next time SAI starts.</string>
     <string name="saipen_buffer">Screen drawing</string>
     <string name="saipen_buffer_warn">Front buffer is noticeably faster, but artifacts can appear: usually when dragging and dropping, scrolling or resizing, not so much while drawing. If they bother you, choose Standard.</string>
     <string name="saipen_buffer_front">Front buffer</string>
@@ -110,18 +116,27 @@
     <string name="saipen_cores_all">All of SAI</string>
     <string name="saipen_cores_off">Off</string>
     <string name="saipen_cores_drawing_what">The threads that draw get the fast cores. Menus and the rest of SAI stay as before.</string>
-    <string name="saipen_one_core_title">One part of SAI is stuck</string>
-    <string name="saipen_one_core">For %1$d seconds one part of SAI has kept a whole core busy while the pen rested, and that is how SAI froze before. So Pen now lets SAI use every core of this device until you close and start SAI again. Drawing may be a little slower, but SAI should keep answering.
-
-Save your drawing now. If SAI was only saving or opening a big file, you can ignore this.</string>
-    <string name="saipen_one_core_no_pin">For %1$d seconds one part of SAI has kept a whole core busy while the pen rested, and that is how SAI froze before. Save your drawing now, and close and start SAI again if it stays slow. If SAI was only saving or opening a big file, you can ignore this.</string>
-    <string name="saipen_busy_still_title">SAI may stop answering soon</string>
-    <string name="saipen_busy_still">SAI has used everything it can for %1$d seconds more, and there are no other cores left to give it. Save your drawing now and close SAI, then start it again.</string>
+    <string name="saipen_one_core_title">SAI seems to be stuck</string>
+    <string name="saipen_one_core">For over %1$d seconds one part of SAI has kept a whole core busy without a pause. SAI has frozen like that before.\n\nIf SAI still answers, save your drawing now. If it does not, close it here: Pen then also notes for \u201cReport a problem\u201d where SAI got stuck.\n\nIf SAI is only saving or opening a big file, just wait.</string>
+    <string name="saipen_silent">SAI has not reacted to the pen for a while, and it is not busy with anything either.\n\nIf SAI still answers, save your drawing now. If one of its windows is open, answer that first. If nothing helps, close SAI here: Pen then also notes for \u201cReport a problem\u201d where SAI got stuck.</string>
+    <string name="saipen_busy_still_title">SAI may have stopped answering</string>
+    <string name="saipen_busy_still">SAI has used everything it can for %1$d seconds more, and there are no other cores left to give it.\n\nIf SAI still answers, save your drawing now, then close SAI and start it again. If it does not, you can close it here.</string>
     <string name="saipen_busy_title">SAI is using every core it has</string>
-    <string name="saipen_busy_all_cores">For 10 seconds SAI has used all %1$d of the cores it may use, and a SAI that busy can stop answering. So Pen now lets it use every core of this device, out of necessity. It may draw a little slower until it calms down.
-
-Save your drawing now. Closing and starting SAI again brings back the fast cores.</string>
-    <string name="saipen_busy_no_pin">For 10 seconds SAI has used all %1$d of the cores it may use, and a SAI that busy can stop answering. Save your drawing now, and close and start SAI again if it stays slow.</string>
+    <string name="saipen_busy_all_cores">For 10 seconds SAI has used all %1$d of the cores it may use, and a SAI that busy can stop answering. So Pen now lets it use every core of this device, out of necessity. It may draw a little slower until it calms down.\n\nIf SAI still answers, save your drawing now. If it does not, wait a little, or close it here. Closing and starting SAI again brings back the fast cores.</string>
+    <string name="saipen_busy_no_pin">For 10 seconds SAI has used all %1$d of the cores it may use, and a SAI that busy can stop answering.\n\nIf SAI still answers, save your drawing now, and close and start SAI again if it stays slow. If it does not answer, wait a little, or close it here.</string>
+    <string name="saipen_close_sai">Close SAI</string>
+    <string name="saipen_close_sai_title">Close SAI now?</string>
+    <string name="saipen_close_sai_text">SAI is closed at once, without asking you to save, so what you drew since you last saved is not saved.\n\nSAI keeps copies of its own while you draw. When you start SAI again, its Recover Work may offer your drawing, but the last changes can be missing.</string>
+    <string name="saipen_exit_starting_title">SAI is still starting</string>
+    <string name="saipen_exit_starting">There is nothing to save yet. Leave now?</string>
+    <string name="saipen_exit_closing_title">SAI is already closing</string>
+    <string name="saipen_exit_closing">Pen is waiting for SAI to finish and is copying the drawings. This usually takes a few seconds. Leave without waiting?</string>
+    <string name="saipen_exit_window_title">SAI is waiting for an answer</string>
+    <string name="saipen_exit_window">SAI has a window open and will not close while it is there. Answer it or close it, then choose Exit again.\n\nIf you cannot get to that window, you can close SAI here.</string>
+    <string name="saipen_exit_silent_title">SAI is not answering</string>
+    <string name="saipen_exit_silent">Pen asked SAI to close, but nothing has happened for %1$d seconds. SAI may still be busy, for example saving a big drawing: then wait a little and choose Exit again.\n\nIf nothing changes, you can close SAI here.</string>
+    <string name="saipen_exit_leave">Leave</string>
+    <string name="saipen_exit_wait">Wait</string>
     <string name="saipen_cores_all_what">All of SAI on the fast cores. Drawing is fastest, but menus may be slower.</string>
     <string name="saipen_cores_off_what">SAI runs on every core, as Android decides.</string>
     <string name="saipen_cores_past">Pen to screen in past sessions. Less is faster.</string>
@@ -135,9 +150,9 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_processors_all">All %1$d, SAI\'s own default</string>
     <string name="saipen_processors_all_recommended">All %1$d (recommended: this device has no slow cores)</string>
     <string name="saipen_processors_what">SAI splits each stroke into one piece per core it sees. When it sees only the fast cores, every piece can run on a fast one. If SAI ever uses every core it can for 10 seconds in a row (both of 2, for example), it may have no room left to answer you. Pen then lets it onto every core of the device until it calms down, so it can answer again.\n\nA change takes effect the next time SAI starts.</string>
-    <string name="saipen_processors_cores">This device\'s %1$d cores by strength: %2$d fast (green), %3$d slower (yellow).</string>
+    <string name="saipen_processors_cores">This device\'s %1$d cores by strength: %2$d fast (blue), %3$d slower (grey).</string>
     <string name="saipen_processors_cores_alike">This device\'s %1$d cores by strength: none is much slower.</string>
-    <string name="saipen_processors_cores_pct">This device\'s %1$d cores by strength (the fastest is 100%%): %2$d fast (green), %3$d slower (yellow).</string>
+    <string name="saipen_processors_cores_pct">This device\'s %1$d cores by strength (the fastest is 100%%): %2$d fast (blue), %3$d slower (grey).</string>
     <string name="saipen_processors_cores_alike_pct">This device\'s %1$d cores by strength (the fastest is 100%%): none is much slower.</string>
     <string name="saipen_processors_ghz">%1$.1f GHz</string>
     <string name="saipen_processors_percent">%1$d%%</string>
@@ -270,7 +285,7 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_timelapse_note">Saving the frames takes some of the device\'s work, so drawing may be a little slower while recording, most of all with \"after every stroke\".</string>
     <string name="saipen_version">Pen %1$s</string>
     <string name="saipen_find_on_device">Find SAI on the device</string>
-    <string name="saipen_change_sai">Change SAI…</string>
+    <string name="saipen_change_sai">Change SAI2…</string>
     <string name="saipen_pick_title">Which SAI to use?</string>
     <string name="saipen_pick_folder">Choose the folder myself…</string>
     <string name="saipen_only_one">No other SAI was found on the device. If you downloaded a newer one, unzip it first (as a whole folder), or choose its folder yourself.</string>
@@ -343,7 +358,7 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_cheat_licence">Without a licence, SAI runs but does not save. The SAI licence is bought on SYSTEMAX\'s official website: &lt;a href="https://www.systemax.jp/en/sai/"&gt;systemax.jp/en/sai&lt;/a&gt;.</string>
     <string name="saipen_cheat_menu_closes">\"Pen: licence and settings\" in the four-finger menu closes SAI: save your drawing first.</string>
     <string name="saipen_cheat_exit">SAI keeps your brush settings only when it is closed properly, with File > Exit.</string>
-    <string name="saipen_cheat_scaling">Everything too small or too big? In SAI: Window > Scaling of User Interface.</string>
+    <string name="saipen_cheat_scaling">Everything too small or too big? Under Start SAI2, tap SAI2\'s UI size. Or in SAI: Window > Scaling of User Interface.</string>
     <string name="saipen_cheat_speed">So that SAI doesn\'t lag</string>
     <string name="saipen_cheat_speed_ram">This device has %1$d GB of memory, so closing other apps matters even more.</string>
     <string name="saipen_cheat_speed_why">SAI is made for PCs. Here its code is translated while it runs, so it needs a lot of memory and a fast processor, most of all on a device that isn\'t one of the most powerful (under 8 GB of memory, a slower processor).</string>
@@ -411,7 +426,9 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_date_range">%1$s to %2$s</string>
     <string name="saipen_drawing_folder">Folder</string>
     <string name="saipen_drawing_saved">Saved</string>
-    <string name="saipen_drawing_size">Size</string>
+    <string name="saipen_drawing_size">File size</string>
+    <string name="saipen_drawing_canvas">Canvas size</string>
+    <string name="saipen_drawing_canvas_px">%1$d × %2$d px</string>
     <string name="saipen_drawing_timelapse">Timelapse</string>
     <string name="saipen_drawing_timelapse_hint">Hover the pen over it to play it here.</string>
     <!-- by hand: timelapses linked or unlinked, things whose drawing file is gone (DrawingLinks) -->
@@ -526,6 +543,9 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_pressure_start_wait_off">Off</string>
     <string name="saipen_pressure_start_wait_value">%1$d ms</string>
     <string name="saipen_pressure_start_wait_note">Only if every stroke starts with a grey dot the size of the brush: SAI took the pen\'s first touch for a mouse click. This happens on some tablets. Raise this a little at a time until the dots are gone. Each stroke then waits this long before it starts, so SAI knows a pen is coming, and nothing you draw meanwhile is lost. Leave it Off if your strokes start cleanly.</string>
+    <string name="saipen_pen_direction">Pen tilt</string>
+    <string name="saipen_pen_direction_short">Turns bristle and scatter brushes that are set to Pen Direction in SAI.</string>
+    <string name="saipen_pen_direction_note">SAI itself supports part of pen tilt, in some brushes: it can turn the brush to the side your pen leans to. This switch passes your pen\'s tilt on to SAI.\n\nWhere you will see it:\n\n• Bristle and Flat Bristle brushes: in SAI, set the brush\'s Direction to Pen Direction\n• Scatter brushes and brush shapes: in SAI, set Angle Control to Pen Direction\n\nWhere you will not: plain round brushes look the same when they turn, and a brush that is not set to Pen Direction stays as it is.\n\nSAI does not use how far the pen leans, so leaning it more does not make the line wider or lighter.\n\nThe pen has to report tilt, like the S Pen. With other pens nothing changes.</string>
     <string name="saipen_home_tap_page">Show a drawing before opening it</string>
     <string name="saipen_home_fade">Fade from Starting SAI into SAI when it is ready</string>
     <string name="saipen_home_close_fade">Fade from SAI closed into Pen\'s screen</string>
@@ -566,7 +586,16 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
 
     <!-- Report a problem (BugReport) -->
     <string name="saipen_report">Report a problem</string>
-    <string name="saipen_report_intro">Paste this with your report (on Reddit or GitHub): the device, Pen\'s and SAI\'s settings and how fast SAI drew. No licence, System ID or file names are in it, and nothing is sent: it is only copied.</string>
+    <string name="saipen_caught">Something in Pen did not work. Help, Report a problem, on Pen\'s screen, says what it was.</string>
+    <string name="saipen_report_intro">Paste this into the Logs field on the bug report page; the button copies it and opens the page. It says what device you have, Pen\'s and SAI\'s settings, how fast SAI drew and which errors Pen and SAI noted. No licence, System ID or file names are in it, and nothing is sent by itself.</string>
+    <string name="saipen_report_page">Copy and open the bug report page</string>
+    <string name="saipen_report_page_opened">Copied. Paste it into the Logs field on the page.</string>
+    <string name="saipen_report_page_none">No browser could open the page. The report is copied, and the page is at %1$s</string>
+    <string name="saipen_report_not_copied">The report could not be copied. Try Share.</string>
+    <string name="saipen_sai_errors">SAI\'s own error log</string>
+    <string name="saipen_sai_errors_sub">Errors SAI noticed and wrote down itself. Every report has the latest ones too</string>
+    <string name="saipen_sai_errors_intro">SAI writes these down itself when something goes wrong inside it. File names and folders are hidden. A freeze often leaves nothing here.</string>
+    <string name="saipen_sai_errors_none">SAI hasn\'t written down any errors.</string>
     <string name="saipen_report_copy">Copy</string>
     <string name="saipen_report_copied">Copied. Paste it into your report.</string>
 
@@ -631,13 +660,11 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_whats_new_title">What\'s new in Pen %1$s</string>
     <string name="saipen_whats_new_cheat">Every gesture and more: \u201cMore\u201d, \u201cAbout Pen\u201d on this screen.</string>
     <string-array name="saipen_whats_new">
-        <item>Ref, next to the on-screen keys: a reference window over SAI. A picture beside your drawing (paste it, drop it from another app, or keep pictures in Documents/SAI Drawings/References) with blur, black and white, values, flip and see-through.</item>
-        <item>3D in the reference window: a body to pose, with ready poses and hands. The new 3D poses button on this screen sets up poses and saves them. Your own .glb models can be added too.</item>
-        <item>Fonts: your own .ttf fonts in SAI\'s Text tool. Add them with the new Fonts button, then start SAI again.</item>
-        <item>SAI in portrait: pick the lying or the standing tablet under Change SAI. While SAI runs: hold four fingers, Windows tab, Turn SAI to portrait. SAI asks to save first.</item>
-        <item>Help: Report a problem asks what\'s wrong, and for a pen, keyboard or controller makes a short check first.</item>
-        <item>A pen that comes as pen and mouse (some drawing pads, a pen tablet by USB) did nothing in SAI. Pen now notices it and offers the fix.</item>
-        <item>Fixes: the Gestures row for the pen\'s eraser end works. A SAI question hidden behind its window comes to the front. SAI is made the active window after it starts, for SAI ignoring taps.</item>
+        <item>SAI starts much faster: on a Galaxy Tab S6 Lite in about 8 seconds instead of 24. The first start after an update takes a little longer.</item>
+        <item>The ink follows your pen more closely. If you prefer how drawing felt before, turn off Faster ink: under Speed on this screen, or in the settings that open with four fingers over SAI.</item>
+        <item>Zooming with two fingers is smoother: SAI draws the canvas more often while you pinch.</item>
+        <item>The fix for SAI freezing now and then is now part of Box64, the program that runs SAI on your device\'s processor.</item>
+        <item>The line on the Starting SAI screen now follows how long SAI usually takes on your device.</item>
     </string-array>
     <array name="saipen_whats_new_pictures" />
     <!-- the start screen's twelve buttons and their pages -->
@@ -775,7 +802,7 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_problem_crash">SAI crashes or closes</string>
     <string name="saipen_problem_crash_sub">SAI or Pen closes by itself, or shows an error</string>
     <string name="saipen_problem_wont_start">SAI won\'t start</string>
-    <string name="saipen_problem_wont_start_sub">Start SAI does nothing, or SAI stays black or stops while starting</string>
+    <string name="saipen_problem_wont_start_sub">Start SAI2 does nothing, or SAI stays black or stops while starting</string>
     <string name="saipen_problem_slow">Slow or laggy</string>
     <string name="saipen_problem_slow_sub">Lines come late, zooming or moving the canvas is slow</string>
     <string name="saipen_problem_other">Something else</string>
@@ -789,4 +816,9 @@ Save your drawing now. Closing and starting SAI again brings back the fast cores
     <string name="saipen_turn_to_portrait">Turn SAI to portrait</string>
     <string name="saipen_turn_to_landscape">Turn SAI to landscape</string>
     <string name="saipen_turn_note">SAI closes as with its red cross: it asks to save your drawing first. Then it starts again turned. Open your drawing again from SAI\'s File menu.</string>
+    <string name="saipen_faster_ink">Faster ink</string>
+    <string name="saipen_faster_ink_switch">Show the ink as soon as SAI has drawn it</string>
+    <string name="saipen_faster_ink_note">The ink follows the pen more closely, most of all with the front buffer. If you prefer how drawing felt in Pen 0.7.4 and earlier, turn this off. Takes effect from the next stroke.</string>
+    <string name="saipen_points_switch">Send every pen point to SAI right away</string>
+    <string name="saipen_points_note">The pen measures several points per screen refresh. On: SAI gets each one as it is measured, so the line stays closer to the pen. Off: they go to SAI together, once per refresh. That is less work, so try it if drawing stutters. Takes effect from the next stroke.</string>
 </resources>

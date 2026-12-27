@@ -61,6 +61,17 @@ public final class GesturesSettings {
                 body.addView(row(a, dp, textColor, prefs, dialogTheme, in, again));
             }
             body.addView(note(a, a.getString(R.string.saipen_gestures_edge_note)));
+            /* its note is long: behind an (i), like the pen's (the owner, 2026-12-22) */
+            LinearLayout drag = new LinearLayout(a);
+            drag.setOrientation(LinearLayout.HORIZONTAL);
+            drag.setGravity(Gravity.CENTER_VERTICAL);
+            drag.addView(toggle(a, dp, textColor, prefs, Gestures.TWO_FINGER_DRAG_PREF, R.string.saipen_gestures_two_drag),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout.LayoutParams dragInfo = new LinearLayout.LayoutParams((int) (36 * dp), (int) (36 * dp));
+            dragInfo.setMarginStart((int) (8 * dp));
+            drag.addView(infoButton(a, dp, dialogTheme, R.string.saipen_gestures_two_drag,
+                () -> a.getString(R.string.saipen_gestures_two_drag_note)), dragInfo);
+            body.addView(drag);
             addReset(a, dp, body, prefs, Gestures.fingerInputs(), again);
             /* the heading with an (i): the notes about the button in the air
                and a Bluetooth S Pen's Air actions live behind it, not under the rows */
@@ -69,20 +80,12 @@ public final class GesturesSettings {
             penHead.setGravity(Gravity.BOTTOM);
             penHead.addView(heading(a, textColor, R.string.saipen_gestures_pen),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            ImageView info = new ImageView(a);
-            info.setImageResource(R.drawable.ic_saipen_info);
-            int ip = (int) (6 * dp);
-            info.setPadding(ip, ip, ip, ip);
-            info.setBackgroundResource(R.drawable.saipen_row);
-            info.setContentDescription(a.getString(R.string.saipen_gestures_pen));
-            info.setOnClickListener(v -> {
+            penHead.addView(infoButton(a, dp, dialogTheme, R.string.saipen_gestures_pen, () -> {
                 String text = a.getString(R.string.saipen_gestures_air_note);
                 if ("samsung".equalsIgnoreCase(android.os.Build.MANUFACTURER))
                     text += "\n\n" + a.getString(R.string.saipen_gestures_bluetooth_note);
-                new AlertDialog.Builder(a, dialogTheme).setTitle(R.string.saipen_gestures_pen)
-                    .setMessage(text).setPositiveButton(android.R.string.ok, null).show();
-            });
-            penHead.addView(info, new LinearLayout.LayoutParams((int) (36 * dp), (int) (36 * dp)));
+                return text;
+            }), new LinearLayout.LayoutParams((int) (36 * dp), (int) (36 * dp)));
             penBody.addView(penHead);
             /* a Bluetooth S Pen's button away from the screen (Samsung's Air
              * actions, AirActionKeys): explained behind the (i) above */
@@ -191,15 +194,41 @@ public final class GesturesSettings {
        among the finger gestures) */
     private static void addPinchReverse(Activity a, float dp, int textColor, LinearLayout body,
                                         SharedPreferences prefs) {
-        android.widget.Switch pinch = new android.widget.Switch(a);
-        pinch.setText(R.string.saipen_gestures_pinch_reverse);
-        pinch.setTextColor(textColor);
-        pinch.setMinHeight((int) (48 * dp));
-        pinch.setChecked(prefs.getBoolean(Gestures.PINCH_REVERSE_PREF, false));
-        pinch.setOnCheckedChangeListener((b, on) ->
-            prefs.edit().putBoolean(Gestures.PINCH_REVERSE_PREF, on).apply());
-        body.addView(pinch);
-        body.addView(note(a, a.getString(R.string.saipen_gestures_pinch_reverse_note)));
+        addSwitch(a, dp, textColor, body, prefs, Gestures.PINCH_REVERSE_PREF,
+            R.string.saipen_gestures_pinch_reverse, R.string.saipen_gestures_pinch_reverse_note);
+    }
+
+    /** A switch that is off unless turned on, with its note under it. */
+    private static void addSwitch(Activity a, float dp, int textColor, LinearLayout body, SharedPreferences prefs,
+                                  String pref, int text, int noteText) {
+        body.addView(toggle(a, dp, textColor, prefs, pref, text));
+        body.addView(note(a, a.getString(noteText)));
+    }
+
+    /** A switch that is off unless turned on, alone. */
+    private static android.widget.Switch toggle(Activity a, float dp, int textColor, SharedPreferences prefs,
+                                                String pref, int text) {
+        android.widget.Switch s = new android.widget.Switch(a);
+        s.setText(text);
+        s.setTextColor(textColor);
+        s.setMinHeight((int) (48 * dp));
+        s.setChecked(prefs.getBoolean(pref, false));
+        s.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(pref, on).apply());
+        return s;
+    }
+
+    /** An (i) that opens `text` in a window named `title`. */
+    static ImageView infoButton(Activity a, float dp, int dialogTheme, int title,
+                                        java.util.function.Supplier<String> text) {
+        ImageView info = new ImageView(a);
+        info.setImageResource(R.drawable.ic_saipen_info);
+        int ip = (int) (6 * dp);
+        info.setPadding(ip, ip, ip, ip);
+        info.setBackgroundResource(R.drawable.saipen_row);
+        info.setContentDescription(a.getString(title));
+        info.setOnClickListener(v -> new AlertDialog.Builder(a, dialogTheme).setTitle(title)
+            .setMessage(text.get()).setPositiveButton(android.R.string.ok, null).show());
+        return info;
     }
 
     /** Winlator's own "Capture pointer on external mouse" (its settings,

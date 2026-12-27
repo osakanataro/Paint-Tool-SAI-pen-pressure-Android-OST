@@ -13,7 +13,7 @@
     <string name="saipen_container_failed">Wine を準備できませんでした。</string>
     <string name="saipen_unzipping">SAI を展開しています</string>
     <string name="saipen_unzip_failed">アーカイブを展開できませんでした。</string>
-    <string name="saipen_start">SAI を起動</string>
+    <string name="saipen_start">SAI2 を起動</string>
     <string name="saipen_unzip">SAI を展開</string>
     <string name="saipen_site">SAI のサイトを開く</string>
     <string name="saipen_choose">SAI のあるフォルダを選ぶ</string>
@@ -32,7 +32,7 @@
     <string name="saipen_settings">Winlator の設定</string>
     <string name="saipen_starting">SAI を起動しています</string>
     <string name="saipen_menu">Pen：ライセンスと設定</string>
-    <string name="saipen_menu_confirm">SAI が閉じ、保存していない作業は失われます。Pen の画面を開きますか？</string>
+    <string name="saipen_menu_confirm">先に SAI を閉じます。保存していない絵があれば、SAI が確認します。Pen の画面を開きますか？</string>
     <string name="saipen_menu_hint">メニュー：4本指でタップ、または戻るジェスチャー。</string>
     <string name="saipen_menu_hint_keyboard">キーボード：%1$s。</string>
     <string name="saipen_gestures">ジェスチャー</string>
@@ -50,9 +50,17 @@
     <string name="saipen_licence_q_later">あとで</string>
     <string name="saipen_own_id_title">このデバイスのシステムID</string>
     <string name="saipen_own_id_text">このデバイスの SAI には独自のシステムID があるため、別のパソコンやデバイス用に作ったライセンス証明書はここでは使えません。SAI を買い直す必要はありません：\n\n1. SAI を起動して Other → System ID を開きます。\n2. SYSTEMAX のサイトでライセンス番号、パスワード、そのシステムID を入力し、証明書（sai….slc）をダウンロードします。\n3. 「ダウンロード」に置いたままにしてください。次回の起動時に Pen が自動で SAI にコピーします。読むのはそのファイルだけで、どこにも送信しません。\n\n同じデバイスに Pen を入れ直した場合は、システムID は変わりません。「ファイルを選ぶ」で以前の証明書を選んでください。</string>
-    <string name="saipen_own_id_start">SAI を起動</string>
+    <string name="saipen_own_id_start">SAI2 を起動</string>
     <string name="saipen_sharpness">SAI の画面の精細さ。高いほど鮮明ですが、遅くなりボタンも小さくなります。</string>
     <string name="saipen_sharpness_native">%1$d（ディスプレイ本来の値）</string>
+    <string name="saipen_sharpness_fit">SAI の画面の精細さ。高いほど鮮明ですが、遅くなります。SAI のボタンの大きさはほとんど変わりません。</string>
+    <!-- how big SAI's buttons and text are (SaiSize) -->
+    <string name="saipen_size_title">SAI のボタンと文字の大きさ</string>
+    <string name="saipen_size_short">SAI2 の UI サイズ</string>
+    <string name="saipen_size_fit">この画面に合わせる（%1$d%%）</string>
+    <string name="saipen_size_unset">SAI の設定</string>
+    <string name="saipen_size_next">新しい大きさは、次に SAI を起動したときに反映されます。\n\n変わらないときは、SAI の中で大きさが選ばれていて、SAI はそれを使い続けています。SAI で Window > Scaling of User Interface（日本語の SAI では「ウィンドウ > 操作パネルの部品のサイズ」）を一度 Auto（自動）にしてください。その後は、この設定のとおりになります。</string>
+    <string name="saipen_size_what">SAI のボタン、文字、パネルの大きさです。変更は次に SAI を起動したときに反映されます。\n\n同じ設定が SAI にもあります：Window > Scaling of User Interface（日本語の SAI では「ウィンドウ > 操作パネルの部品のサイズ」）。Auto（自動）のとき、SAI は起動時に大きさを問い合わせ、Pen がここで選んだ大きさを答えます。新しい SAI は Auto になっています。\n\n変わらないときは、SAI の中で大きさが選ばれていて、そちらが優先されています。一度 Auto にしてください。その後は、起動するたびに Pen の設定のとおりになります。\n\n「この画面に合わせる」は、画面の大きさと精細さから決まります。一覧には、お使いの SAI にある大きさが表示されます。新しい SAI にはもっと大きいものもあります。</string>
     <string name="saipen_tip_keyboard">ヒント：3本指で短くタップするとキーボードが開き、もう一度で閉じます。</string>
     <string name="saipen_tip_keys">ヒント：3本指を少しのあいだ動かさずに置くと、画面上のキーを表示／非表示にできます。</string>
     <string name="saipen_tip_keyboard_any">ヒント：キーボードを開く・閉じるには：%1$s。</string>
@@ -93,8 +101,6 @@
     <string name="saipen_palm_big">手の側面のような大きなタッチを無視</string>
     <string name="saipen_palm_pen_near_warn">これは2本指のジェスチャー（拡大縮小、移動、回転）の邪魔になることがあります。ペンが近くにある間は指をまったく認識しません。他の2つで効果がなかった場合だけオンにしてください。</string>
     <string name="saipen_speed_log">速度ログを記録して、選択肢を比較する</string>
-    <string name="saipen_pen_unbuffered">ペン入力をすぐに受け取る</string>
-    <string name="saipen_pen_unbuffered_note">線を引いている最中の遅れが数ミリ秒短くなります。端末によっては重くなることがあります。次に SAI を起動したときから有効です。</string>
     <string name="saipen_buffer">画面への描画</string>
     <string name="saipen_buffer_warn">フロントバッファはかなり速くなりますが、表示の乱れが出ることがあります。主にドラッグ＆ドロップ、スクロール、サイズ変更のときで、描画中はあまり出ません。気になる場合は「標準」を選んでください。</string>
     <string name="saipen_buffer_front">フロントバッファ</string>
@@ -108,14 +114,27 @@
     <string name="saipen_cores_all">SAI 全体</string>
     <string name="saipen_cores_off">オフ</string>
     <string name="saipen_cores_drawing_what">描画を行うスレッドが高速コアを使います。メニューなど SAI の他の部分はそのままです。</string>
-    <string name="saipen_one_core_title">SAI の一部が止まっています</string>
-    <string name="saipen_one_core">ペンを置いている間に、SAI の一部が %1$d 秒間コア1つをずっと使い続けています。以前 SAI がフリーズしたときと同じ状態です。そのため Pen は、SAI を閉じて再起動するまで、このデバイスのすべてのコアを使わせます。描画が少し遅くなるかもしれませんが、SAI は応答し続けるはずです。\n\n今すぐ絵を保存してください。SAI が大きなファイルを保存・読み込みしていただけなら、気にしなくて大丈夫です。</string>
-    <string name="saipen_one_core_no_pin">ペンを置いている間に、SAI の一部が %1$d 秒間コア1つをずっと使い続けています。以前 SAI がフリーズしたときと同じ状態です。今すぐ絵を保存し、遅いままなら SAI を閉じて再起動してください。SAI が大きなファイルを保存・読み込みしていただけなら、気にしなくて大丈夫です。</string>
-    <string name="saipen_busy_still_title">SAI がまもなく応答しなくなるかもしれません</string>
-    <string name="saipen_busy_still">SAI はさらに %1$d 秒間、使えるものをすべて使い続けていて、もう回せるコアがありません。今すぐ絵を保存して SAI を閉じ、もう一度起動してください。</string>
+    <string name="saipen_one_core_title">SAI が止まっているようです</string>
+    <string name="saipen_one_core">SAI の一部が %1$d 秒以上、休みなくコア1つを使い続けています。以前 SAI がフリーズしたときと同じ状態です。\n\nSAI がまだ反応するなら、今すぐ絵を保存してください。反応しない場合は、ここで閉じられます。そのとき Pen は、SAI がどこで止まったかを「問題を報告」用に記録します。\n\nSAI が大きなファイルを保存・読み込みしているだけなら、そのままお待ちください。</string>
+    <string name="saipen_silent">SAI がしばらくペンに反応していません。何かの処理をしているわけでもないようです。\n\nSAI がまだ反応するなら、今すぐ絵を保存してください。SAI のウィンドウが開いている場合は、先にそれに答えてください。何をしても反応しない場合は、ここで閉じられます。そのとき Pen は、SAI がどこで止まったかを「問題を報告」用に記録します。</string>
+    <string name="saipen_busy_still_title">SAI が応答しなくなった可能性があります</string>
+    <string name="saipen_busy_still">SAI はさらに %1$d 秒間、使えるものをすべて使い続けていて、もう回せるコアがありません。\n\nSAI がまだ反応するなら、今すぐ絵を保存して SAI を閉じ、もう一度起動してください。反応しない場合は、ここで閉じられます。</string>
     <string name="saipen_busy_title">SAI が使えるコアをすべて使っています</string>
-    <string name="saipen_busy_all_cores">SAI が 10 秒間、使ってよいコア %1$d 個をすべて使い続けています。これほど忙しいと SAI は応答しなくなることがあります。そのため Pen は、やむを得ずこのデバイスのすべてのコアを使わせます。落ち着くまで描画が少し遅くなるかもしれません。\n\n今すぐ絵を保存してください。SAI を閉じて再起動すると、高速コアの設定に戻ります。</string>
-    <string name="saipen_busy_no_pin">SAI が 10 秒間、使ってよいコア %1$d 個をすべて使い続けています。これほど忙しいと SAI は応答しなくなることがあります。今すぐ絵を保存し、遅いままなら SAI を閉じて再起動してください。</string>
+    <string name="saipen_busy_all_cores">SAI が 10 秒間、使ってよいコア %1$d 個をすべて使い続けています。これほど忙しいと SAI は応答しなくなることがあります。そのため Pen は、やむを得ずこのデバイスのすべてのコアを使わせます。落ち着くまで描画が少し遅くなるかもしれません。\n\nSAI がまだ反応するなら、今すぐ絵を保存してください。反応しない場合は、少し待つか、ここで閉じてください。SAI を閉じて再起動すると、高速コアの設定に戻ります。</string>
+    <string name="saipen_busy_no_pin">SAI が 10 秒間、使ってよいコア %1$d 個をすべて使い続けています。これほど忙しいと SAI は応答しなくなることがあります。\n\nSAI がまだ反応するなら、今すぐ絵を保存し、遅いままなら SAI を閉じて再起動してください。反応しない場合は、少し待つか、ここで閉じてください。</string>
+    <string name="saipen_close_sai">SAI を閉じる</string>
+    <string name="saipen_close_sai_title">今すぐ SAI を閉じますか？</string>
+    <string name="saipen_close_sai_text">SAI は保存の確認をせずにすぐ閉じます。最後に保存した後に描いた分は保存されません。\n\n描いている間、SAI は自分でもコピーを保存しています。次に SAI を起動すると、Recover Work で絵を戻せることがありますが、最後の変更は含まれていないかもしれません。</string>
+    <string name="saipen_exit_starting_title">SAI はまだ起動中です</string>
+    <string name="saipen_exit_starting">まだ保存するものはありません。今すぐ終了しますか？</string>
+    <string name="saipen_exit_closing_title">SAI はすでに終了中です</string>
+    <string name="saipen_exit_closing">Pen は SAI の終了を待ち、絵をコピーしています。通常は数秒で終わります。待たずに終了しますか？</string>
+    <string name="saipen_exit_window_title">SAI が返答を待っています</string>
+    <string name="saipen_exit_window">SAI のウィンドウが開いている間は、SAI を閉じられません。そのウィンドウに答えるか閉じてから、もう一度メニューの「Exit」を選んでください。\n\nそのウィンドウを操作できない場合は、ここで SAI を閉じられます。</string>
+    <string name="saipen_exit_silent_title">SAI が応答していません</string>
+    <string name="saipen_exit_silent">Pen は SAI に終了を求めましたが、%1$d 秒間何も起きていません。大きな絵を保存しているなど、SAI がまだ処理中かもしれません。その場合は少し待ってから、もう一度メニューの「Exit」を選んでください。\n\n変わらない場合は、ここで SAI を閉じられます。</string>
+    <string name="saipen_exit_leave">終了する</string>
+    <string name="saipen_exit_wait">待つ</string>
     <string name="saipen_cores_all_what">SAI 全体を高速コアで。描画は最速ですが、メニューが遅くなるかもしれません。</string>
     <string name="saipen_cores_off_what">SAI は Android の判断ですべてのコアで動きます。</string>
     <string name="saipen_cores_past">これまでのセッションでのペンから画面まで。小さいほど速いです。</string>
@@ -129,9 +148,9 @@
     <string name="saipen_processors_all">すべての %1$d 個（SAI の初期値）</string>
     <string name="saipen_processors_all_recommended">すべての %1$d 個（おすすめ：このデバイスには低速コアがありません）</string>
     <string name="saipen_processors_what">SAI は各ストロークを、見えているコアの数だけに分割します。高速コアだけが見えていれば、どの部分も高速コアで動けます。SAI が使えるコアをすべて 10 秒続けて使い切ると（例えば2個中2個）、応答する余裕がなくなるかもしれません。そのときは Pen が、落ち着くまでデバイスのすべてのコアを使わせ、再び応答できるようにします。\n\n変更は次に SAI を起動したときから有効です。</string>
-    <string name="saipen_processors_cores">このデバイスのコア %1$d 個（性能順）：高速 %2$d 個（緑）、低速 %3$d 個（黄）。</string>
+    <string name="saipen_processors_cores">このデバイスのコア %1$d 個（性能順）：高速 %2$d 個（青）、低速 %3$d 個（灰色）。</string>
     <string name="saipen_processors_cores_alike">このデバイスのコア %1$d 個（性能順）：特に遅いものはありません。</string>
-    <string name="saipen_processors_cores_pct">このデバイスのコア %1$d 個（性能順、最速を 100%%）：高速 %2$d 個（緑）、低速 %3$d 個（黄）。</string>
+    <string name="saipen_processors_cores_pct">このデバイスのコア %1$d 個（性能順、最速を 100%%）：高速 %2$d 個（青）、低速 %3$d 個（灰色）。</string>
     <string name="saipen_processors_cores_alike_pct">このデバイスのコア %1$d 個（性能順、最速を 100%%）：特に遅いものはありません。</string>
     <string name="saipen_processors_info_title">SAI に見せるコア</string>
     <string name="saipen_processors_info_device">このデバイスには高速コアが %1$d 個、低速コアが %2$d 個あります。</string>
@@ -254,7 +273,7 @@
     <string name="saipen_timelapse_note">フレームの保存にはデバイスの処理能力を少し使うので、録画中は描画が少し遅くなることがあります。特に「ストロークごと」のときです。</string>
     <string name="saipen_version">Pen %1$s</string>
     <string name="saipen_find_on_device">デバイス内の SAI を探す</string>
-    <string name="saipen_change_sai">SAI を変更…</string>
+    <string name="saipen_change_sai">SAI2 を変更…</string>
     <string name="saipen_pick_title">どの SAI を使いますか？</string>
     <string name="saipen_pick_folder">自分でフォルダを選ぶ…</string>
     <string name="saipen_only_one">デバイス内に他の SAI は見つかりませんでした。新しいものをダウンロードした場合は、先に（フォルダごと）展開するか、自分でそのフォルダを選んでください。</string>
@@ -323,7 +342,7 @@
     <string name="saipen_cheat_licence">ライセンスがなくても SAI は動きますが、保存はできません。SAI のライセンスは SYSTEMAX の公式サイトで購入できます：&lt;a href="https://www.systemax.jp/ja/sai/"&gt;systemax.jp/ja/sai&lt;/a&gt;。</string>
     <string name="saipen_cheat_menu_closes">4本指メニューの「Pen：ライセンスと設定」は SAI を閉じます。先に絵を保存してください。</string>
     <string name="saipen_cheat_exit">SAI がブラシの設定を保存するのは、File > Exit で正しく閉じたときだけです。</string>
-    <string name="saipen_cheat_scaling">全体が小さすぎる・大きすぎる？ SAI で：Window > Scaling of User Interface。</string>
+    <string name="saipen_cheat_scaling">全体が小さすぎる・大きすぎる？「SAI2 を起動」の下の「SAI2 の UI サイズ」で変えられます。SAI の中なら：Window > Scaling of User Interface。</string>
     <string name="saipen_cheat_speed">SAI を重くしないために</string>
     <string name="saipen_cheat_speed_ram">このデバイスのメモリは %1$d GB なので、他のアプリを閉じることがなおさら大切です。</string>
     <string name="saipen_cheat_speed_why">SAI は PC 用のソフトです。ここでは動かしながらコードを変換しているので、多くのメモリと速いプロセッサが必要です。特に最高性能ではないデバイス（メモリ 8 GB 未満、遅めのプロセッサ）ではそうです。</string>
@@ -385,7 +404,9 @@
     <string name="saipen_date_range">%1$s～%2$s</string>
     <string name="saipen_drawing_folder">フォルダ</string>
     <string name="saipen_drawing_saved">保存日時</string>
-    <string name="saipen_drawing_size">サイズ</string>
+    <string name="saipen_drawing_size">ファイルサイズ</string>
+    <string name="saipen_drawing_canvas">キャンバスサイズ</string>
+    <string name="saipen_drawing_canvas_px">%1$d × %2$d px</string>
     <string name="saipen_drawing_timelapse">タイムラプス</string>
     <string name="saipen_drawing_timelapse_hint">ペンを上に浮かせると、ここで再生します。</string>
     <!-- 手動で：タイムラプスのリンク／リンク解除、絵のファイルがなくなったもの (DrawingLinks) -->
@@ -495,6 +516,9 @@
     <string name="saipen_pressure_start_wait_off">オフ</string>
     <string name="saipen_pressure_start_wait_value">%1$d ミリ秒</string>
     <string name="saipen_pressure_start_wait_note">線の始めにブラシと同じ大きさの灰色の点が毎回つくときだけ使います。SAI がペンの最初のタッチをマウスのクリックと受け取っています。一部のタブレットで起きます。点が消えるまで少しずつ上げてください。線はその分だけ待ってから始まり、SAI はペンだと分かります。待つ間に描いた分も消えません。線がきれいに始まるならオフのままにしてください。</string>
+    <string name="saipen_pen_direction">ペンの傾き</string>
+    <string name="saipen_pen_direction_short">SAI で「ペンの方向」に設定した筆や散布のブラシが、ペンに合わせて回ります。</string>
+    <string name="saipen_pen_direction_note">SAI は、一部のブラシでペンの傾きの一部に標準で対応しています。ペンが傾いている側にブラシの向きを合わせる機能です。このスイッチは、ペンの傾きを SAI に伝えます。\n\n効果が見えるブラシ：\n\n• 筆毛のあるブラシ（丸筆、平筆など）：SAI でブラシの「方向」を「ペンの方向」にします\n• 散布のブラシとブラシ形状：SAI で「角度制御」を「ペンの方向」にします\n\n英語版の SAI では Direction、Angle Control、Pen Direction という名前です。\n\n効果が見えないブラシ：普通の丸いブラシは回っても見た目が変わりません。「ペンの方向」にしていないブラシも今までどおりです。\n\nSAI は傾きの大きさを使わないので、大きく傾けても線は太くも薄くもなりません。\n\nS Pen のように傾きを検知するペンが必要です。ほかのペンでは何も変わりません。</string>
     <string name="saipen_home_tap_page">開く前に絵を表示</string>
     <string name="saipen_home_fade">準備ができたら「SAI を起動しています」から SAI にフェード</string>
     <string name="saipen_home_close_fade">「SAI を閉じました」から Pen の画面にフェード</string>
@@ -535,7 +559,16 @@
 
     <!-- 問題を報告 (BugReport) -->
     <string name="saipen_report">問題を報告</string>
-    <string name="saipen_report_intro">報告（Reddit または GitHub）にこれを貼り付けてください：デバイス、Pen と SAI の設定、SAI の描画速度です。ライセンス、システムID、ファイル名は含まれず、何も送信しません。コピーするだけです。</string>
+    <string name="saipen_caught">Pen の一部が動作しませんでした。内容は Pen の画面の「ヘルプ」→「問題を報告」で確認できます。</string>
+    <string name="saipen_report_intro">これをバグ報告ページの Logs 欄に貼り付けてください。ボタンを押すと、コピーしてページを開きます。内容はデバイス、Pen と SAI の設定、SAI の描画速度、Pen と SAI が記録したエラーです。ライセンス、システムID、ファイル名は含まれず、自動で送信されることもありません。</string>
+    <string name="saipen_report_page">コピーしてバグ報告ページを開く</string>
+    <string name="saipen_report_page_opened">コピーしました。ページの Logs 欄に貼り付けてください。</string>
+    <string name="saipen_report_page_none">ページを開けるブラウザがありません。レポートはコピー済みです。ページ：%1$s</string>
+    <string name="saipen_report_not_copied">レポートをコピーできませんでした。「共有」をお試しください。</string>
+    <string name="saipen_sai_errors">SAI のエラーログ</string>
+    <string name="saipen_sai_errors_sub">SAI 自身が気づいて記録したエラーです。最新のものは各レポートにも含まれます</string>
+    <string name="saipen_sai_errors_intro">SAI の内部で問題が起きたときに、SAI 自身が記録したものです。ファイル名とフォルダ名は隠しています。フリーズの場合は、何も残らないことがよくあります。</string>
+    <string name="saipen_sai_errors_none">SAI が記録したエラーはありません。</string>
     <string name="saipen_report_copy">コピー</string>
     <string name="saipen_report_copied">コピーしました。報告に貼り付けてください。</string>
 
@@ -593,13 +626,11 @@
     <string name="saipen_whats_new_title">Pen %1$s の新機能</string>
     <string name="saipen_whats_new_cheat">すべてのジェスチャーなど：この画面の「その他」→「Pen について」。</string>
     <string-array name="saipen_whats_new">
-        <item>画面上のキーの隣の Ref：SAI の上に参考画像のウィンドウ。絵の横に参考画像を表示（貼り付け、ほかのアプリからドロップ、または Documents/SAI Drawings/References に保存）。ぼかし、白黒、明暗、反転、透かしも使えます。</item>
-        <item>参考画像ウィンドウの 3D：ポーズを付けられる人体と、用意されたポーズや手。この画面の新しい「3Dポーズ」ボタンでポーズを作って保存できます。自分の .glb モデルも追加できます。</item>
-        <item>フォント：自分の .ttf フォントを SAI のテキストツールで使えます。新しい「フォント」ボタンで追加して、SAI を起動し直してください。</item>
-        <item>縦向きの SAI：「SAI を変更」の下で横向きか縦向きのタブレットを選びます。SAI の起動中は、4 本指で長押し、Windows タブ、「SAI を縦向きにする」。先に保存を確認されます。</item>
-        <item>ヘルプ：「問題を報告」で何が起きたかを選べます。ペン、キーボード、コントローラーの場合は先に短いチェックをします。</item>
-        <item>ペンとマウスの両方として届くペン（一部の描画用パッドや USB のペンタブレット）は SAI で何もできませんでした。Pen が気づいて、直し方を提案します。</item>
-        <item>修正：ペンの消しゴム側のジェスチャー設定が効くようになりました。ウィンドウの後ろに隠れた SAI の質問が前に出ます。起動後の SAI がアクティブになり、タップを無視しにくくなりました。</item>
+        <item>SAI の起動がずっと速くなりました。Galaxy Tab S6 Lite で約 24 秒が約 8 秒になりました。アップデート後の最初の起動は少し長くかかります。</item>
+        <item>線がペンにより近く追従するようになりました。以前の描き心地のほうがよければ、「インクを早く表示」をオフにしてください。この画面の「速度」、または SAI の上で4本指で開く設定にあります。</item>
+        <item>2本指でのズームがなめらかになりました。ズーム中に SAI がキャンバスを描き直す回数が増えました。</item>
+        <item>SAI がときどき固まる問題への対策は、SAI を端末のプロセッサで動かすプログラム Box64 に組み込まれました。</item>
+        <item>SAI の起動画面のバーが、お使いの端末での普段の起動時間に合わせて進むようになりました。</item>
     </string-array>
     <!-- スタート画面の12個のボタンとそのページ -->
     <string name="saipen_tile_brushes">ブラシ</string>
@@ -732,7 +763,7 @@
     <string name="saipen_problem_crash">SAI が落ちる・閉じる</string>
     <string name="saipen_problem_crash_sub">SAI や Pen が勝手に閉じる、またはエラーが出る</string>
     <string name="saipen_problem_wont_start">SAI が起動しない</string>
-    <string name="saipen_problem_wont_start_sub">「SAI を起動」で何も起きない、黒い画面のまま、または起動中に止まる</string>
+    <string name="saipen_problem_wont_start_sub">「SAI2 を起動」で何も起きない、黒い画面のまま、または起動中に止まる</string>
     <string name="saipen_problem_slow">遅い・ラグがある</string>
     <string name="saipen_problem_slow_sub">線が遅れて出る、ズームやキャンバスの移動が重い</string>
     <string name="saipen_problem_other">その他</string>
@@ -746,4 +777,9 @@
     <string name="saipen_turn_to_portrait">SAI を縦向きにする</string>
     <string name="saipen_turn_to_landscape">SAI を横向きにする</string>
     <string name="saipen_turn_note">SAI は赤い × と同じように閉じます。先に絵を保存するか確認されます。その後、向きを変えて再び起動します。絵は SAI の File メニューから開き直してください。</string>
+    <string name="saipen_faster_ink">インクを早く表示</string>
+    <string name="saipen_faster_ink_switch">SAI が描いたインクをすぐに表示する</string>
+    <string name="saipen_faster_ink_note">インクがペンにより近くついてきます。フロントバッファのときに最も効果があります。Pen 0.7.4 以前の描き心地が好みの場合はオフにしてください。次のストロークから有効です。</string>
+    <string name="saipen_points_switch">ペンの点をすべてすぐに SAI へ送る</string>
+    <string name="saipen_points_note">ペンは画面が 1 回更新される間に複数の点を測ります。オン：測った点を 1 つずつすぐに SAI へ送るので、線がペンにより近くなります。オフ：画面の更新ごとに 1 回まとめて送ります。負荷が軽くなるので、描画がカクつくときに試してください。次のストロークから有効です。</string>
 </resources>

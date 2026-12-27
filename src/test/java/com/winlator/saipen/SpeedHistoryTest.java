@@ -46,4 +46,16 @@ public class SpeedHistoryTest {
         assertEquals("a log with only the first strokes", 0,
             SpeedHistory.fromTexts(Arrays.asList(log(1200, 0, 30))).bySharpness.size());
     }
+
+    /** No say in which sharpness is faster (an old test build's switch). */
+    @Test
+    public void freezeProtectionIsLeftOut() {
+        String on = "freeze protection: on (X=1)\n", off = "freeze protection: off\n";
+        SpeedHistory h = SpeedHistory.fromTexts(Arrays.asList(on + log(1200, 20, 90), off + log(1200, 20, 40),
+            on + log(900, 20, 70), on + log(1200, 0, 30)));
+        assertEquals(1, h.bySharpness.get(1200).sessions);
+        assertEquals(40, h.bySharpness.get(1200).median());
+        assertNull(h.bySharpness.get(900));
+        assertEquals("the last sessions are what the person had, with it or without", 70, h.recentMs);
+    }
 }

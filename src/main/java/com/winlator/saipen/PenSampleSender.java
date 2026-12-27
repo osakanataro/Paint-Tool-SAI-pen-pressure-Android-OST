@@ -11,7 +11,6 @@ import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -68,6 +67,7 @@ public final class PenSampleSender {
     private long seq = 0;
     private int lastP = -1;
     private float lastX, lastY;
+    private int lastAzimuth = 0;
     private long lastSendMs = 0;
     private boolean inRange = false;
     private long sent = 0, failed = 0;
@@ -83,11 +83,7 @@ public final class PenSampleSender {
         this.target = new InetSocketAddress(DLL_ADDRESS, port);
         this.screenW = screenW;
         this.screenH = screenH;
-        this.thread = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "pen-sample-sender");
-            t.setDaemon(true);
-            return t;
-        });
+        this.thread = Guard.timer("pen-sample-sender");
         thread.scheduleWithFixedDelay(this::keepAlive, KEEPALIVE_TICK_MS, KEEPALIVE_TICK_MS,
                                       TimeUnit.MILLISECONDS);
         thread.scheduleWithFixedDelay(this::writeStatus, STATUS_EVERY_MS, STATUS_EVERY_MS,
@@ -108,13 +104,17 @@ public final class PenSampleSender {
         screenH = h;
     }
 
-    /** p: 0 hovering, 1..pmax touching. sx, sy: X screen point (y down). */
-    public void send(int p, float sx, float sy, long evUs) {
+    /** p: 0 hovering, 1..pmax touching. sx, sy: X screen point (y down).
+     *  azimuth: which way the pen leans (PenDirection). */
+    public void send(int p, float sx, float sy, int azimuth, long evUs) {
+        InkLag lag = InkLag.current;
+        if (lag != null && p > 0 && evUs > 0) lag.point(evUs);
         post(() -> {
             lastP = p;
             lastX = sx;
             lastY = sy;
-            transmit(p, sx, sy, evUs, evUs > 0);
+            lastAzimuth = azimuth;
+            transmit(p, sx, sy, azimuth, evUs, evUs > 0);
         });
     }
 
@@ -126,6 +126,7 @@ public final class PenSampleSender {
      *  thread as the samples, so it keeps its place among them. */
     public void sendControl(String line) {
         if (line == null) return;
+        TimelapseRecorder.given();   /* no pause for the timelapse */
         post(() -> transmitRaw(line.getBytes(StandardCharsets.US_ASCII)));
     }
 
@@ -164,14 +165,14 @@ public final class PenSampleSender {
         long since = nowMs() - lastSendMs;
         if (PenWire.keepAliveShouldResend(inRange, lastP, since, keepAliveMs)) {
             /* a resend is not a new pen event: no event time (evok 0) */
-            transmit(0, lastX, lastY, 0, false);
+            transmit(0, lastX, lastY, lastAzimuth, 0, false);
         }
     }
 
-    private void transmit(int p, float sx, float sy, long evUs, boolean evOk) {
+    private void transmit(int p, float sx, float sy, int azimuth, long evUs, boolean evOk) {
         int[] w = PenWire.toWire(sx, sy, screenW, screenH);
         String line = PenWire.line(seq++, p, w[0], w[1], w[2], w[3],
-                                   evUs, evOk, System.nanoTime() / 1000, 0);
+                                   evUs, evOk, System.nanoTime() / 1000, 0, azimuth);
         lastSendMs = nowMs();
         transmitRaw(line.getBytes(StandardCharsets.US_ASCII));
     }

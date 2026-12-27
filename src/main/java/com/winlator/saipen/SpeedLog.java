@@ -212,6 +212,11 @@ public final class SpeedLog {
         if (firstStrokeAt < 0) firstStrokeAt = now;
     }
 
+    /** What this stroke is drawn with, at the end of its line ("": nothing to say). */
+    public synchronized void onStrokeKind(String mark) {
+        kind = mark;
+    }
+
     /** Another pen sample while it may touch; counted only while it does. */
     public synchronized void onPenMove(long now, long touchedAt) {
         if (down >= 0 && up < 0 && touchedAt > 0 && touchedAt <= now) add(inputs, now - touchedAt);
@@ -232,22 +237,33 @@ public final class SpeedLog {
 
     /**
      * Once a second. cpuSai and cpuAll are percent of one core (200 = two
-     * cores busy), -1 when unknown.
+     * cores busy), -1 when unknown. How often SAI's picture changed since the
+     * last tick.
      */
-    public synchronized void tick(long now, int cpuSai, int cpuAll) {
+    public synchronized int tick(long now, int cpuSai, int cpuAll) {
         if (up >= 0 && now - up > TAIL_MS) endStroke();
         /* a second wholly after SAI's window appeared */
-        if (saiWindow >= 0 && now - saiWindow >= 1000 && cpuSai >= 0 && calm.onReading(cpuSai, now)) {
+        if (saiWindow >= 0 && now - saiWindow >= 1000 && calm.onReading(cpuSai, now)) {
             settled = now;
             out.line(at(now) + "  SAI settled (" + cpuSai + "%, it loaded at " + calm.loadingLevel() + "%)");
         }
         out.line(at(now) + "  draws " + updatesThisSecond + "  cpu SAI " + cpu(cpuSai) + " app " + cpu(cpuAll));
+        int updates = updatesThisSecond;
         updatesThisSecond = 0;
+        return updates;
+    }
+
+    /** SAI has finished loading: it has settled, and the start-up cover is
+     *  gone. The cover alone says too little: it goes after a time anyway. */
+    public synchronized boolean loaded() {
+        return settled >= 0 && coverLifted >= 0;
     }
 
     private static String cpu(int v) {
         return v < 0 ? "?" : v + "%";
     }
+
+    private String kind = "";
 
     private void endStroke() {
         if (down < 0 || up < 0) return;
@@ -269,7 +285,7 @@ public final class SpeedLog {
         }
         out.line(at(down) + "  stroke " + strokes + "  " + dur + " ms  ink " + (ink < 0 ? "none" : ink + " ms")
                  + "  to screen " + screen + onGlass + "  draws/s " + rate + "  frames/s " + frameRate
-                 + "  tail " + tail + " ms");
+                 + "  tail " + tail + " ms" + kind);
         if (ink >= 0) inks.add(ink);
         tails.add(tail);
         if (dur >= 200) {                     /* a dab says little about a rate */

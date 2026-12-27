@@ -241,6 +241,10 @@ static void test_close_sai(void)
     CHECK(wh_close_step(1, 1, 1) == WH_CLOSE_POST, "SAI's window enabled: the close, even with a tool window about");
     CHECK(wh_close_step(1, 0, 1) == WH_CLOSE_SHOW_DIALOG, "a SAI dialog open: show it, close nothing");
     CHECK(wh_close_step(1, 0, 0) == WH_CLOSE_NOTHING, "disabled with no dialog to show: nothing");
+
+    CHECK(wh_sai_state_answer(0, 1) == 0, "SAI_STATE: no SAI window");
+    CHECK(wh_sai_state_answer(1, 1) == 1, "SAI_STATE: SAI's window takes input");
+    CHECK(wh_sai_state_answer(1, 0) == 2, "SAI_STATE: SAI waits for an answer");
 }
 
 static void test_type_text(void)
@@ -513,6 +517,112 @@ static void test_window_log(void)
     CHECK(strlen(tiny) == 7, "short buffer: cut, ended");
 }
 
+/* our DLL is in SAI (dll_in_sai in winhandler.c) */
+static int in_sai = 1;
+#define LOST(l, pid, st, sais, now) wh_lost_step(l, pid, st, sais, in_sai, now)
+
+/* a look at SAI every `every` ms from `from` to `to`; how many times told, *first: when */
+static int looks(struct wh_lost *l, const struct wh_sai_state *st, int fg_is_sais, int64_t from, int64_t to, int every, int64_t *first)
+{
+    int told = 0;
+    for (int64_t t = from; t <= to; t += every)
+        if (LOST(l, 7, st, fg_is_sais, t) && told++ == 0 && first) *first = t;
+    return told;
+}
+
+static void test_lost(void)
+{
+    struct wh_sai_state active = { 1, 1, 1, WH_Q_NONE, WH_FOCUS_MAIN }, away = active, nowhere = active, asks = active,
+                        view = active, other = active, none = { 0, 0, 0, 0, 0 };
+    away.focus = WH_FOCUS_NOT_SAI;
+    nowhere.focus = WH_FOCUS_NONE;
+    asks.focus = WH_FOCUS_NOT_SAI; asks.main_enabled = 0; asks.windows = 2; asks.question = WH_Q_BEHIND;
+    view.focus = WH_FOCUS_NOT_SAI; view.windows = 2;
+    other.focus = WH_FOCUS_OTHER_SAI; other.windows = 2;
+    int64_t at = 0;
+
+    struct wh_lost l = { 0 };
+    CHECK(looks(&l, &active, 0, 0, 60000, 2000, NULL) == 0, "SAI active: nothing to tell");
+    CHECK(wh_lost_next_ms(&l, 2000) == 2000, "SAI active: the slow look stays slow");
+    CHECK(!LOST(&l, 7, &away, 0, 62000), "the focus just went: not told yet");
+    CHECK(wh_lost_next_ms(&l, 2000) == WH_LOST_MS && wh_lost_next_ms(&l, 100) == 100, "the next look soon, never later than before");
+    CHECK(LOST(&l, 7, &away, 0, 62500), "still away half a second later: told");
+    CHECK(wh_lost_next_ms(&l, 2000) == 2000, "told: slow looks again");
+    CHECK(looks(&l, &active, 0, 64000, 90000, 2000, NULL) == 0, "SAI active again: nothing");
+    CHECK(looks(&l, &away, 0, 92000, 93000, 500, &at) == 1 && at == 92500, "lost once more later: told once more");
+
+    memset(&l, 0, sizeof l);
+    looks(&l, &active, 0, 0, 20000, 2000, NULL);
+    CHECK(looks(&l, &nowhere, 0, 22000, 23000, 500, &at) == 1 && at == 22500, "the focus nowhere: the same");
+    CHECK(looks(&l, &nowhere, 0, 23500, 600000, 500, NULL) == WH_LOST_TRIES - 1, "SAI cannot be made active: a few tries, no endless ones");
+
+    memset(&l, 0, sizeof l);
+    looks(&l, &active, 0, 0, 20000, 2000, NULL);
+    CHECK(!LOST(&l, 7, &asks, 0, 22000) && LOST(&l, 7, &asks, 0, 22500) == WH_LOST_QUESTION,
+          "SAI waits for an answer: its question gets the focus, SAI's window is not brought over it");
+    struct wh_sai_state typing = asks;
+    typing.focus = WH_FOCUS_QUESTION;
+    CHECK(looks(&l, &typing, 0, 24000, 60000, 500, NULL) == 0, "the question has the focus (typing in it): left alone");
+    asks.windows = 1; asks.question = WH_Q_NONE;
+    CHECK(looks(&l, &asks, 0, 60500, 61500, 500, NULL) == 0, "SAI waits for an answer, its question not found: left alone too");
+    CHECK(looks(&l, &view, 0, 62000, 90000, 500, NULL) == 0, "another window of SAI's open: left alone");
+    CHECK(looks(&l, &other, 0, 92000, 120000, 500, NULL) == 0, "another window of SAI's has the focus (typing in it): left alone");
+    CHECK(looks(&l, &away, 1, 122000, 150000, 500, NULL) == 0, "a hidden window of SAI's own has the focus: left alone");
+    CHECK(!LOST(&l, 7, &away, 0, 152000) && LOST(&l, 7, &away, 0, 152500) == WH_LOST_TELL,
+          "those closed, the focus away: told");
+
+    memset(&l, 0, sizeof l);
+    CHECK(looks(&l, &away, 0, 1000, 20000, 100, &at) >= 1 && at == 1000 + WH_LOST_SETTLED_MS, "SAI's start: left to the app's own wakes first");
+
+    /* THE TRAP (0.7.3-pretest11): SAI never active from its start on, and our
+     * DLL, which alone can make it active, in SAI only 17 s after its window */
+    memset(&l, 0, sizeof l);
+    in_sai = 0;
+    CHECK(looks(&l, &away, 0, 0, 17000, 500, NULL) == 0, "SAI's start, our DLL not in it yet: nobody would hear the app, not told");
+    CHECK(wh_lost_next_ms(&l, 2000) == 2000, "and no quicker looks for it");
+    in_sai = 1;
+    CHECK(looks(&l, &away, 0, 17500, 60000, 500, &at) == WH_LOST_TRIES && at == 17500 + WH_LOST_SETTLED_MS,
+          "our DLL there: a moment for the app's own wake, then all the tries, none used up before");
+    memset(&l, 0, sizeof l);
+    in_sai = 0;
+    looks(&l, &active, 0, 0, 16000, 2000, NULL);
+    in_sai = 1;
+    looks(&l, &active, 0, 18000, 30000, 2000, NULL);
+    CHECK(looks(&l, &away, 0, 32000, 33000, 500, &at) == 1 && at == 32500, "lost long after our DLL came: told at once");
+    memset(&l, 0, sizeof l);
+    in_sai = 0;
+    struct wh_sai_state start_question = { 1, 2, 0, WH_Q_BEHIND, WH_FOCUS_NOT_SAI };
+    CHECK(looks(&l, &start_question, 0, 100000, 110000, 500, &at) >= 1 && at == 100000 + WH_LOST_SETTLED_MS,
+          "a question at SAI's start needs no DLL: given the focus");
+    CHECK(!LOST(&l, 9, &away, 0, 120000), "another SAI, without our DLL so far");
+    in_sai = 1;
+    CHECK(!LOST(&l, 9, &away, 0, 120500) && !LOST(&l, 9, &away, 0, 126000) && LOST(&l, 9, &away, 0, 126500) == WH_LOST_TELL,
+          "and then with it: its time counts from there");
+
+    /* another program takes the focus every time SAI gets it */
+    memset(&l, 0, sizeof l);
+    looks(&l, &active, 0, 0, 20000, 2000, NULL);
+    int told = 0;
+    for (int64_t t = 22000; t < 322000; t += 3000) {
+        told += looks(&l, &away, 0, t, t + 2000, 500, NULL);
+        told += looks(&l, &active, 0, t + 2500, t + 2500, 500, NULL);
+    }
+    CHECK(told == WH_LOST_TRIES, "no fight over the focus");
+    CHECK(looks(&l, &active, 0, 330000, 341000, 1000, NULL) == 0 && looks(&l, &away, 0, 342000, 343000, 500, NULL) == 1,
+          "SAI kept it for ten seconds: told again");
+
+    /* SAI closed and started again: its start anew */
+    CHECK(!LOST(&l, 0, &none, 0, 400000) && !LOST(&l, 9, &away, 0, 401000) && !LOST(&l, 9, &away, 0, 402000)
+          && LOST(&l, 9, &away, 0, 407000), "another SAI: its start counts anew");
+
+    unsigned char out[WH_LOST_SIZE];
+    wh_pack_lost(out, 1, "explorer.exe");
+    CHECK(out[0] == 109 && out[1] == 1 && strcmp((char *)out + 2, "explorer.exe") == 0, "SAI_LOST: the bytes");
+    CHECK(WH_LOST_SIZE <= 64, "SAI_LOST: fits the app's 64-byte buffer");
+    wh_pack_lost(out, 0, "a program with a name far longer than forty characters.exe");
+    CHECK(out[1] == 0 && strlen((char *)out + 2) == WH_LOST_NAME - 1, "SAI_LOST: a long name cut, ended");
+}
+
 static void test_gather(void)
 {
     int32_t o[4];
@@ -525,6 +635,54 @@ static void test_gather(void)
           "a window off the right edge: moved onto the screen, size kept");
     CHECK(wh_gather_target(up, 2000, 1200, o) && o[0] == 100 && o[1] == 0, "a window above the top: moved down");
     CHECK(sizeof(int32_t) * 4 == sizeof o, "out holds x, y, w, h");
+}
+
+static int after_call(const char *bytes, int n)
+{
+    /* the n bytes of an instruction, right before the address; no call before them */
+    unsigned char b[7];
+    memset(b, 0x90, sizeof(b));
+    memcpy(b + 7 - n, bytes, (size_t)n);
+    return wh_after_call(b);
+}
+
+static void test_where_sai(void)
+{
+    /* WHERE_SAI: places in a stuck SAI's code */
+    static const struct wh_module m[] = {
+        { 0x140000000ULL, 0x500000, "sai2.exe" }, { 0x7ff812340000ULL, 0x1000, "wintab32.dll" }, { 0x10000, 0x10, "small.dll" },
+    };
+    char t[200];
+    CHECK(wh_place(m, 3, 0x1402f41a0ULL, t, sizeof(t)) && strcmp(t, "sai2.exe+0x2f41a0") == 0, "WHERE_SAI: a place in SAI");
+    CHECK(wh_place(m, 3, 0x7ff812340000ULL, t, sizeof(t)) && strcmp(t, "wintab32.dll+0x0") == 0, "WHERE_SAI: a DLL's first byte, far up in memory");
+    CHECK(wh_place(m, 3, 0x1000f, t, sizeof(t)) && strcmp(t, "small.dll+0xf") == 0, "WHERE_SAI: its last byte");
+    CHECK(!wh_place(m, 3, 0x10010, t, sizeof(t)) && strcmp(t, "?") == 0, "WHERE_SAI: one past it is in no program");
+    CHECK(!wh_place(m, 3, 0, t, sizeof(t)) && !wh_place(m, 0, 0x1402f41a0ULL, t, sizeof(t)), "WHERE_SAI: nowhere, and no programs known");
+
+    struct wh_spots s = { 0 };
+    CHECK(wh_spots_text(&s, m, 3, 6, t, sizeof(t)) == 0 && t[0] == 0, "WHERE_SAI: nothing seen, nothing said");
+    for (int i = 0; i < 20; i++) wh_seen(&s, i % 4 == 0 ? 0x140000010ULL : i == 5 ? 5 : 0x1402f41a0ULL);
+    CHECK(wh_spots_text(&s, m, 3, 6, t, sizeof(t)) == 3
+        && strcmp(t, "sai2.exe+0x2f41a0 (14 of 20 looks), sai2.exe+0x10 (5), ? (1)") == 0, "WHERE_SAI: the place it is at most often comes first");
+    CHECK(wh_spots_text(&s, m, 3, 1, t, sizeof(t)) == 1 && strcmp(t, "sai2.exe+0x2f41a0 (14 of 20 looks)") == 0, "WHERE_SAI: only as many as asked for");
+    char small[45];
+    CHECK(wh_spots_text(&s, m, 3, 6, small, sizeof(small)) == 1
+        && strcmp(small, "sai2.exe+0x2f41a0 (14 of 20 looks)") == 0, "WHERE_SAI: one that does not fit is left out whole");
+    memset(&s, 0, sizeof(s));
+    for (int i = 0; i < 3 * WH_SPOTS_MAX; i++) wh_seen(&s, 0x140000000ULL + (unsigned)i);
+    wh_seen(&s, 0x140000000ULL);
+    CHECK(s.n == WH_SPOTS_MAX && s.looks == 3 * WH_SPOTS_MAX + 1 && s.times[0] == 2, "WHERE_SAI: more places than there is room for");
+
+    CHECK(after_call("\xE8\x10\x20\x30\x40", 5), "WHERE_SAI: a call to a fixed place");
+    CHECK(after_call("\xFF\xD0", 2) && after_call("\x41\xFF\xD2", 3), "WHERE_SAI: a call through a register");
+    CHECK(after_call("\xFF\x15\x10\x20\x30\x40", 6), "WHERE_SAI: a call to Windows (through the import table)");
+    CHECK(after_call("\xFF\x50\x18", 3) && after_call("\xFF\x90\x10\x01\x00\x00", 6), "WHERE_SAI: a call to an object's function");
+    CHECK(after_call("\xFF\x54\x24\x08", 4) && after_call("\xFF\x94\x24\x10\x01\x00\x00", 7), "WHERE_SAI: a call through the stack");
+    CHECK(after_call("\xFF\x14\xC8", 3) && after_call("\xFF\x14\x85\x10\x20\x30\x40", 7), "WHERE_SAI: a call through a table");
+    CHECK(!after_call("", 0) && !after_call("\xE9\x10\x20\x30\x40", 5) && !after_call("\xFF\xE0", 2) && !after_call("\xFF\xC0", 2),
+        "WHERE_SAI: a jump or a sum is no call");
+    CHECK(!after_call("\xFF\xD0\x90", 3) && !after_call("\xE8\x10\x20\x30\x40\x90", 6) && !after_call("\xFF\x50\x18\x90", 4),
+        "WHERE_SAI: a call that ends elsewhere does not count");
 }
 
 int main(void)
@@ -543,10 +701,12 @@ int main(void)
     test_close_sai();
     test_hidden_question();
     test_window_log();
+    test_lost();
     test_gather();
     test_restore_sai();
     test_program_exit();
     test_type_text();
+    test_where_sai();
     printf("%d winhandler protocol case(s), %d failure(s)\n", cases, failures);
     return failures ? 1 : 0;
 }

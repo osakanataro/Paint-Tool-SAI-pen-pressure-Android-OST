@@ -15,7 +15,7 @@ not_app_before=(?:\bS |XP-|SAI |Surface )$
 not_app_after=(?: pressure| direction| touches| to screen| →|\)|\\'s (?:second )?button| by ametrien| [0-9]|: draws)
 # Texts where the word alone is the pen or the Pen page (in English nothing
 # around it says so): their names in src/main/res, with spaces between.
-not_app_keys=saipen_gestures_pen saipen_gesture_pen_eraser saipen_pen_tab saipen_cheat_pen saipen_air_actions saipen_tile_pen saipen_devtest_tab_buttons
+not_app_keys=saipen_gestures_pen saipen_gesture_pen_eraser saipen_pen_tab saipen_cheat_pen saipen_air_actions saipen_tile_pen saipen_devtest_tab_buttons saipen_pen_direction saipen_pen_direction_note saipen_pen_direction_short
 # The name this version puts in its place, on the launcher, in Android's
 # settings and wherever the app's texts name the app. "name" is for every
 # language without a line of its own; "name.<values qualifier>" for one.

@@ -184,6 +184,40 @@
                         android:src="@drawable/ic_saipen_portrait" />
                 </LinearLayout>
 
+                <!-- how big SAI's buttons and text are (SaiSize): a tap opens the
+                     list. Beside Start since 2026-12-24 (the owner), it was
+                     under Speed. Shown with Start -->
+                <LinearLayout
+                    android:id="@+id/SaiPenSizeBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/saipen_turn_track"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/SaiPenSizeRow"
+                        style="@style/SaiPenActionRow"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="10dp">
+                        <TextView style="@style/SaiPenRowTitle" android:text="@string/saipen_size_short" />
+                        <TextView android:id="@+id/SaiPenSizeValue" style="@style/SaiPenRowValue" android:layout_marginStart="8dp" />
+                        <!-- (i) in place of the arrow: beside the drawings the row is only 260dp wide -->
+                        <ImageView
+                            android:id="@+id/SaiPenSizeInfo"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_marginStart="4dp"
+                            android:padding="6dp"
+                            android:background="@drawable/saipen_row"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:contentDescription="@string/saipen_size_title"
+                            android:src="@drawable/ic_saipen_info" />
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- SAI right away next time: it belongs to Start, so it sits
                      under it (shown with Start, SaiLauncherActivity.showSai) -->
                 <Switch
@@ -1565,21 +1599,6 @@
                                     android:text="@string/saipen_speed_log"
                                     android:textColor="?attr/colorPrimaryText" />
 
-                                <!-- the pen's events as they come, not once per frame (PenInput.PREF_UNBUFFERED) -->
-                                <Switch
-                                    android:id="@+id/SaiPenPenUnbuffered"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:minHeight="44dp"
-                                    android:text="@string/saipen_pen_unbuffered"
-                                    android:textColor="?attr/colorPrimaryText" />
-
-                                <TextView
-                                    style="@style/SaiPenNote"
-                                    android:layout_marginTop="0dp"
-                                    android:text="@string/saipen_pen_unbuffered_note" />
-
                             </LinearLayout>
 
                         </LinearLayout>
@@ -1618,6 +1637,18 @@
                                     style="@style/SaiPenNote" />
                             </LinearLayout>
 
+                        </LinearLayout>
+                        <!-- Faster ink (FasterInk): on for everyone, off is Pen up to 0.7.4 -->
+                        <LinearLayout style="@style/SaiPenCard">
+                            <LinearLayout style="@style/SaiPenPageHead">
+                                <TextView style="@style/SaiPenRowTitle" android:text="@string/saipen_faster_ink" />
+                            </LinearLayout>
+                            <LinearLayout
+                                android:id="@+id/SaiPenFasterInkBody"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingBottom="8dp" />
                         </LinearLayout>
                         <LinearLayout style="@style/SaiPenCard">
 
@@ -1844,6 +1875,15 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:orientation="vertical" />
+                            <!-- what SAI itself wrote down (SaiErrorLog); every report carries its newest part -->
+                            <View style="@style/SaiPenDivider" />
+                            <LinearLayout android:id="@+id/SaiPenSaiErrors" style="@style/SaiPenActionRow">
+                                <LinearLayout style="@style/SaiPenRowText">
+                                    <TextView style="@style/SaiPenRowTitle" android:layout_width="match_parent" android:layout_weight="0" android:text="@string/saipen_sai_errors" />
+                                    <TextView style="@style/SaiPenRowSub" android:text="@string/saipen_sai_errors_sub" />
+                                </LinearLayout>
+                                <TextView style="@style/SaiPenArrow" />
+                            </LinearLayout>
                             <!-- the cheat sheet again (CheatSheetDialog): it opens by itself only the first time -->
                             <View style="@style/SaiPenDivider" />
                             <LinearLayout android:id="@+id/SaiPenCheatSheet" style="@style/SaiPenActionRow">

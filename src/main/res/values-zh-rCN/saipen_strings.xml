@@ -13,7 +13,7 @@
     <string name="saipen_container_failed">无法准备 Wine。</string>
     <string name="saipen_unzipping">正在解压 SAI</string>
     <string name="saipen_unzip_failed">无法解压该压缩包。</string>
-    <string name="saipen_start">启动 SAI</string>
+    <string name="saipen_start">启动 SAI2</string>
     <string name="saipen_unzip">解压 SAI</string>
     <string name="saipen_site">打开 SAI 官网</string>
     <string name="saipen_choose">选择 SAI 所在的文件夹</string>
@@ -32,7 +32,7 @@
     <string name="saipen_settings">Winlator 设置</string>
     <string name="saipen_starting">正在启动 SAI</string>
     <string name="saipen_menu">Pen：授权和设置</string>
-    <string name="saipen_menu_confirm">SAI 将会关闭，未保存的内容会丢失。要打开 Pen 屏幕吗？</string>
+    <string name="saipen_menu_confirm">将先关闭 SAI，如有未保存的作品，SAI 会自行询问。要打开 Pen 屏幕吗？</string>
     <string name="saipen_menu_hint">菜单：四指轻点，或使用返回手势。</string>
     <string name="saipen_menu_hint_keyboard">键盘：%1$s。</string>
     <string name="saipen_gestures">手势</string>
@@ -50,9 +50,17 @@
     <string name="saipen_licence_q_later">以后再说</string>
     <string name="saipen_own_id_title">这台设备的 System ID</string>
     <string name="saipen_own_id_text">这台设备上的 SAI 有自己的 System ID，所以为其他电脑或设备生成的授权证书在这里无法使用。不需要重新购买 SAI：\n\n1. 启动 SAI，打开 Other（其他）> System ID。\n2. 在 SYSTEMAX 官网输入您的授权号码、密码和这个 System ID，下载证书（sai….slc）。\n3. 把它留在“下载”中：下次启动时，Pen 会自动把它复制到 SAI 中。它只读取这个文件，不会发送到任何地方。\n\n在同一台设备上重新安装了 Pen？System ID 不变：用“选择文件”选择您之前的证书即可。</string>
-    <string name="saipen_own_id_start">启动 SAI</string>
+    <string name="saipen_own_id_start">启动 SAI2</string>
     <string name="saipen_sharpness">SAI 的屏幕清晰度。越高越清晰，但会更慢，按钮也更小。</string>
     <string name="saipen_sharpness_native">%1$d，屏幕原生分辨率</string>
+    <string name="saipen_sharpness_fit">SAI 的屏幕清晰度。越高越清晰，但会更慢。SAI 按钮的大小基本不变。</string>
+    <!-- how big SAI's buttons and text are (SaiSize) -->
+    <string name="saipen_size_title">SAI 按钮和文字的大小</string>
+    <string name="saipen_size_short">SAI2 界面大小</string>
+    <string name="saipen_size_fit">适合此屏幕（%1$d%%）</string>
+    <string name="saipen_size_unset">按 SAI 设置</string>
+    <string name="saipen_size_next">新的大小将在下次启动 SAI 时生效。\n\n如果 SAI 的大小没有变，说明在 SAI 里选过大小，SAI 会一直使用它。请在 SAI 中把 Window（窗口）> Scaling of User Interface（界面缩放）设为 Auto（自动）一次。之后 SAI 就会按此设置显示。</string>
+    <string name="saipen_size_what">SAI 的按钮、文字和面板有多大。更改会在下次启动 SAI 时生效。\n\nSAI 自己也有这个设置：Window（窗口）> Scaling of User Interface（界面缩放）。设为 Auto（自动）时，SAI 会询问应该用多大，Pen 就用您在这里选的大小来回答。新的 SAI 默认是 Auto。\n\n没有变化？说明在 SAI 里选了固定大小，那个优先。请把它设为 Auto 一次。之后每次启动，SAI 都会按 Pen 的设置显示。\n\n「适合此屏幕」由屏幕大小和清晰度决定。列表中是您的 SAI 所具有的大小。较新的版本有更大的。</string>
     <string name="saipen_tip_keyboard">提示：三指轻点一下打开键盘，再轻点一下关闭。</string>
     <string name="saipen_tip_keys">提示：三指按住不动片刻，可以显示或隐藏屏幕按键。</string>
     <string name="saipen_tip_keyboard_any">提示：打开键盘以及再次关闭键盘：%1$s。</string>
@@ -93,8 +101,6 @@
     <string name="saipen_palm_big">忽略大面积触摸，比如手的侧面</string>
     <string name="saipen_palm_pen_near_warn">这一项可能会妨碍双指手势（缩放、移动、旋转）：笔靠近时，完全不会识别手指。只有在其他两项都没用时才开启它。</string>
     <string name="saipen_speed_log">保存速度日志，以便比较各个选项</string>
-    <string name="saipen_pen_unbuffered">立即接收笔的输入</string>
-    <string name="saipen_pen_unbuffered_note">画线过程中的延迟会缩短几毫秒。在部分设备上可能会变卡。下次启动 SAI 时生效。</string>
     <string name="saipen_buffer">屏幕绘制</string>
     <string name="saipen_buffer_warn">前缓冲明显更快，但可能出现画面瑕疵：通常是在拖放、滚动或调整大小时，绘画时较少。如果介意，请选择“标准”。</string>
     <string name="saipen_buffer_front">前缓冲</string>
@@ -108,18 +114,27 @@
     <string name="saipen_cores_all">整个 SAI</string>
     <string name="saipen_cores_off">关闭</string>
     <string name="saipen_cores_drawing_what">负责绘画的线程使用高速核心。菜单和 SAI 的其他部分保持不变。</string>
-    <string name="saipen_one_core_title">SAI 的某个部分卡住了</string>
-    <string name="saipen_one_core">笔静止时，SAI 的某个部分已经连续 %1$d 秒占满一整个核心，之前 SAI 就是这样卡死的。所以在您关闭并重新启动 SAI 之前，Pen 会让 SAI 使用这台设备的所有核心。绘画可能会稍慢一些，但 SAI 应该能保持响应。
-
-请现在就保存您的作品。如果 SAI 只是在保存或打开一个大文件，可以忽略这条消息。</string>
-    <string name="saipen_one_core_no_pin">笔静止时，SAI 的某个部分已经连续 %1$d 秒占满一整个核心，之前 SAI 就是这样卡死的。请现在就保存您的作品；如果一直很慢，请关闭并重新启动 SAI。如果 SAI 只是在保存或打开一个大文件，可以忽略这条消息。</string>
-    <string name="saipen_busy_still_title">SAI 可能很快会停止响应</string>
-    <string name="saipen_busy_still">SAI 又满负荷运行了 %1$d 秒，而且已经没有其他核心可以分给它了。请现在就保存作品并关闭 SAI，然后重新启动。</string>
+    <string name="saipen_one_core_title">SAI 似乎卡住了</string>
+    <string name="saipen_one_core">SAI 的某个部分已经连续 %1$d 秒以上不停地占满一整个核心，之前 SAI 就是这样卡死的。\n\n如果 SAI 还有响应，请现在就保存您的作品。如果没有响应，可以在这里关闭它：Pen 会同时为“报告问题”记录 SAI 卡在了哪里。\n\n如果 SAI 只是在保存或打开一个大文件，请稍等。</string>
+    <string name="saipen_silent">SAI 已有一段时间对笔没有反应，而且它也没有在忙别的事。\n\n如果 SAI 还有响应，请现在就保存您的作品。如果 SAI 有窗口开着，请先处理它。如果都没有用，可以在这里关闭 SAI：Pen 会同时为“报告问题”记录 SAI 卡在了哪里。</string>
+    <string name="saipen_busy_still_title">SAI 可能已经停止响应</string>
+    <string name="saipen_busy_still">SAI 又满负荷运行了 %1$d 秒，而且已经没有其他核心可以分给它了。\n\n如果 SAI 还有响应，请现在就保存作品，关闭 SAI，然后重新启动。如果没有响应，可以在这里关闭它。</string>
     <string name="saipen_busy_title">SAI 正在使用它能用的所有核心</string>
-    <string name="saipen_busy_all_cores">SAI 已经连续 10 秒占满了它可用的全部 %1$d 个核心，这么忙的 SAI 可能会停止响应。所以 Pen 现在不得不让它使用这台设备的所有核心。在它平稳下来之前，绘画可能会稍慢一些。
-
-请现在就保存您的作品。关闭并重新启动 SAI 后会恢复高速核心。</string>
-    <string name="saipen_busy_no_pin">SAI 已经连续 10 秒占满了它可用的全部 %1$d 个核心，这么忙的 SAI 可能会停止响应。请现在就保存您的作品；如果一直很慢，请关闭并重新启动 SAI。</string>
+    <string name="saipen_busy_all_cores">SAI 已经连续 10 秒占满了它可用的全部 %1$d 个核心，这么忙的 SAI 可能会停止响应。所以 Pen 现在不得不让它使用这台设备的所有核心。在它平稳下来之前，绘画可能会稍慢一些。\n\n如果 SAI 还有响应，请现在就保存您的作品。如果没有响应，请稍等片刻，或在这里关闭它。关闭并重新启动 SAI 后会恢复高速核心。</string>
+    <string name="saipen_busy_no_pin">SAI 已经连续 10 秒占满了它可用的全部 %1$d 个核心，这么忙的 SAI 可能会停止响应。\n\n如果 SAI 还有响应，请现在就保存您的作品；如果一直很慢，请关闭并重新启动 SAI。如果没有响应，请稍等片刻，或在这里关闭它。</string>
+    <string name="saipen_close_sai">关闭 SAI</string>
+    <string name="saipen_close_sai_title">现在关闭 SAI 吗？</string>
+    <string name="saipen_close_sai_text">SAI 会立即关闭，不会询问是否保存，所以上次保存之后画的内容不会被保存。\n\n画画时，SAI 会自己保留副本。下次启动 SAI 时，它的 Recover Work（恢复作品）可能会找回您的作品，但最后的改动可能会缺失。</string>
+    <string name="saipen_exit_starting_title">SAI 仍在启动</string>
+    <string name="saipen_exit_starting">目前还没有需要保存的内容。现在退出吗？</string>
+    <string name="saipen_exit_closing_title">SAI 正在关闭</string>
+    <string name="saipen_exit_closing">Pen 正在等待 SAI 结束，并复制作品。通常只需几秒钟。不等待，直接退出吗？</string>
+    <string name="saipen_exit_window_title">SAI 正在等待回应</string>
+    <string name="saipen_exit_window">SAI 有一个窗口开着，在它关闭之前 SAI 不会关闭。请回应或关闭该窗口，然后再次选择菜单中的“Exit”。\n\n如果无法操作该窗口，可以在这里关闭 SAI。</string>
+    <string name="saipen_exit_silent_title">SAI 没有响应</string>
+    <string name="saipen_exit_silent">Pen 已请求关闭 SAI，但 %1$d 秒内没有任何反应。SAI 可能仍在忙，例如正在保存较大的作品：请稍等片刻，然后再次选择菜单中的“Exit”。\n\n如果没有变化，可以在这里关闭 SAI。</string>
+    <string name="saipen_exit_leave">退出</string>
+    <string name="saipen_exit_wait">等待</string>
     <string name="saipen_cores_all_what">整个 SAI 都在高速核心上运行。绘画最快，但菜单可能会变慢。</string>
     <string name="saipen_cores_off_what">SAI 在所有核心上运行，由 Android 决定。</string>
     <string name="saipen_cores_past">过去会话中从落笔到显示的时间。越少越快。</string>
@@ -133,9 +148,9 @@
     <string name="saipen_processors_all">全部 %1$d 个，SAI 自己的默认值</string>
     <string name="saipen_processors_all_recommended">全部 %1$d 个（推荐：这台设备没有低速核心）</string>
     <string name="saipen_processors_what">SAI 会按它看到的核心数，把每一笔分成同样多的小块。如果它只看到高速核心，每一块都可以在高速核心上运行。如果 SAI 连续 10 秒占满它能用的所有核心（例如 2 个全部占满），它可能就没有余力响应您了。这时 Pen 会让它使用设备的所有核心，直到它平稳下来、能够再次响应。\n\n更改将在下次启动 SAI 时生效。</string>
-    <string name="saipen_processors_cores">按性能排列的这台设备的 %1$d 个核心：%2$d 个高速（绿色），%3$d 个较慢（黄色）。</string>
+    <string name="saipen_processors_cores">按性能排列的这台设备的 %1$d 个核心：%2$d 个高速（蓝色），%3$d 个较慢（灰色）。</string>
     <string name="saipen_processors_cores_alike">按性能排列的这台设备的 %1$d 个核心：没有明显较慢的核心。</string>
-    <string name="saipen_processors_cores_pct">按性能排列的这台设备的 %1$d 个核心（最快的为 100%%）：%2$d 个高速（绿色），%3$d 个较慢（黄色）。</string>
+    <string name="saipen_processors_cores_pct">按性能排列的这台设备的 %1$d 个核心（最快的为 100%%）：%2$d 个高速（蓝色），%3$d 个较慢（灰色）。</string>
     <string name="saipen_processors_cores_alike_pct">按性能排列的这台设备的 %1$d 个核心（最快的为 100%%）：没有明显较慢的核心。</string>
     <string name="saipen_processors_info_title">SAI 可见的核心</string>
     <string name="saipen_processors_info_device">这台设备有 %1$d 个高速核心和 %2$d 个较慢的核心。</string>
@@ -258,7 +273,7 @@
     <string name="saipen_timelapse_note">保存帧会占用设备的一部分性能，所以录制时绘画可能会稍慢一些，选择“每一笔之后”时最明显。</string>
     <string name="saipen_version">Pen %1$s</string>
     <string name="saipen_find_on_device">在设备上查找 SAI</string>
-    <string name="saipen_change_sai">更换 SAI…</string>
+    <string name="saipen_change_sai">更换 SAI2…</string>
     <string name="saipen_pick_title">使用哪个 SAI？</string>
     <string name="saipen_pick_folder">自己选择文件夹…</string>
     <string name="saipen_only_one">设备上没有找到其他 SAI。如果您下载了更新的版本，请先把它（作为整个文件夹）解压，或自己选择它的文件夹。</string>
@@ -327,7 +342,7 @@
     <string name="saipen_cheat_licence">没有授权时，SAI 可以运行但无法保存。SAI 授权请在 SYSTEMAX 官网购买：&lt;a href="https://www.systemax.jp/en/sai/"&gt;systemax.jp/en/sai&lt;/a&gt;。</string>
     <string name="saipen_cheat_menu_closes">四指菜单中的“Pen：授权和设置”会关闭 SAI：请先保存作品。</string>
     <string name="saipen_cheat_exit">只有通过 File（文件）> Exit（退出）正常关闭时，SAI 才会保存您的笔刷设置。</string>
-    <string name="saipen_cheat_scaling">界面太小或太大？在 SAI 中：Window（窗口）> Scaling of User Interface（界面缩放）。</string>
+    <string name="saipen_cheat_scaling">界面太小或太大？点「启动 SAI2」下面的「SAI2 界面大小」。或在 SAI 中：Window（窗口）> Scaling of User Interface（界面缩放）。</string>
     <string name="saipen_cheat_speed">让 SAI 不卡顿</string>
     <string name="saipen_cheat_speed_ram">这台设备有 %1$d GB 内存，所以关闭其他应用更加重要。</string>
     <string name="saipen_cheat_speed_why">SAI 是为电脑设计的。在这里，它的代码是在运行时转译的，所以需要大量内存和快速的处理器，在性能不是最强的设备上（内存不到 8 GB、处理器较慢）尤其如此。</string>
@@ -389,7 +404,9 @@
     <string name="saipen_date_range">%1$s 至 %2$s</string>
     <string name="saipen_drawing_folder">文件夹</string>
     <string name="saipen_drawing_saved">保存时间</string>
-    <string name="saipen_drawing_size">大小</string>
+    <string name="saipen_drawing_size">文件大小</string>
+    <string name="saipen_drawing_canvas">画布尺寸</string>
+    <string name="saipen_drawing_canvas_px">%1$d × %2$d 像素</string>
     <string name="saipen_drawing_timelapse">延时视频</string>
     <string name="saipen_drawing_timelapse_hint">把笔悬停在上面，即可在这里播放。</string>
     <!-- by hand: timelapses linked or unlinked, things whose drawing file is gone (DrawingLinks) -->
@@ -499,6 +516,9 @@
     <string name="saipen_pressure_start_wait_off">关闭</string>
     <string name="saipen_pressure_start_wait_value">%1$d 毫秒</string>
     <string name="saipen_pressure_start_wait_note">仅当每一笔开头都有一个与笔刷同样大小的灰点时使用：SAI 把笔的第一次触碰当成了鼠标点击。这在部分平板上会发生。请一点一点调高，直到灰点消失。每一笔会先等待这么久再开始，让 SAI 知道来的是笔，等待期间画的部分也不会丢失。如果笔画开头正常，请保持关闭。</string>
+    <string name="saipen_pen_direction">笔的倾斜</string>
+    <string name="saipen_pen_direction_short">让在 SAI 里设为 Pen Direction 的鬃毛笔刷和散布笔刷跟着笔转动。</string>
+    <string name="saipen_pen_direction_note">SAI 本身就在部分笔刷中支持一部分笔的倾斜：它可以把笔刷转向笔倾斜的那一侧。这个开关会把笔的倾斜传给 SAI。\n\n在哪些笔刷上能看到：\n\n• 鬃毛笔刷（Bristle 和 Flat Bristle）：在 SAI 里把笔刷的 Direction 设为 Pen Direction\n• 散布笔刷（Scatter）和笔刷形状：在 SAI 里把 Angle Control 设为 Pen Direction\n\n在哪些笔刷上看不到：普通圆形笔刷转动后看起来一样；没有设为 Pen Direction 的笔刷保持不变。\n\nSAI 不使用倾斜的程度，所以倾斜得更多，线条也不会变粗或变淡。\n\n需要能报告倾斜的笔，例如 S Pen。用其他笔时没有任何变化。</string>
     <string name="saipen_home_tap_page">打开作品前先显示它</string>
     <string name="saipen_home_fade">SAI 就绪时，从“正在启动 SAI”淡入 SAI</string>
     <string name="saipen_home_close_fade">从“SAI 已关闭”淡入 Pen 屏幕</string>
@@ -539,7 +559,16 @@
 
     <!-- Report a problem (BugReport) -->
     <string name="saipen_report">报告问题</string>
-    <string name="saipen_report_intro">报告问题时（在 Reddit 或 GitHub 上）请粘贴这段内容：设备、Pen 和 SAI 的设置，以及 SAI 的绘画速度。其中不包含授权、System ID 或文件名，也不会发送任何内容：只是复制。</string>
+    <string name="saipen_caught">Pen 的某个部分没有正常工作。具体内容请在 Pen 界面的「帮助」→「报告问题」中查看。</string>
+    <string name="saipen_report_intro">请把这段内容粘贴到错误报告页面的 Logs 栏中；按下按钮会复制内容并打开该页面。其中包括设备、Pen 和 SAI 的设置、SAI 的绘画速度，以及 Pen 和 SAI 记录到的错误。不包含授权、System ID 或文件名，也不会自动发送任何内容。</string>
+    <string name="saipen_report_page">复制并打开错误报告页面</string>
+    <string name="saipen_report_page_opened">已复制。请粘贴到页面的 Logs 栏中。</string>
+    <string name="saipen_report_page_none">没有浏览器可以打开该页面。报告已复制，页面地址：%1$s</string>
+    <string name="saipen_report_not_copied">无法复制报告。请试试“分享”。</string>
+    <string name="saipen_sai_errors">SAI 自己的错误日志</string>
+    <string name="saipen_sai_errors_sub">SAI 自己发现并记录的错误。每份报告中也包含最近的几条</string>
+    <string name="saipen_sai_errors_intro">SAI 内部出现问题时，会自己把错误记录在这里。文件名和文件夹名已隐藏。如果是卡死，这里往往没有记录。</string>
+    <string name="saipen_sai_errors_none">SAI 没有记录任何错误。</string>
     <string name="saipen_report_copy">复制</string>
     <string name="saipen_report_copied">已复制。请粘贴到您的报告中。</string>
 
@@ -597,13 +626,11 @@
     <string name="saipen_whats_new_title">Pen %1$s 的新功能</string>
     <string name="saipen_whats_new_cheat">所有手势及更多内容：本屏幕上的“更多”>“关于 Pen”。</string>
     <string-array name="saipen_whats_new">
-        <item>屏幕按键旁的 Ref：SAI 上方的参考窗口。在画作旁显示参考图（粘贴、从其他应用拖入，或放在 Documents/SAI Drawings/References 中），可模糊、黑白、明暗、翻转和半透明。</item>
-        <item>参考窗口中的 3D：可摆姿势的人体，附带现成的姿势和手势。此界面上新的「3D 姿势」按钮可设置并保存姿势。也可以添加自己的 .glb 模型。</item>
-        <item>字体：在 SAI 的 Text 工具中使用你自己的 .ttf 字体。用新的「字体」按钮添加，然后重新启动 SAI。</item>
-        <item>竖屏 SAI：在「更换 SAI」下方选择横放或竖放的平板。SAI 运行时：四指长按，Windows 标签，「将 SAI 转为竖屏」。SAI 会先询问是否保存。</item>
-        <item>帮助：「报告问题」会先问出了什么问题；对于笔、键盘或手柄，会先做一个简短检查。</item>
-        <item>以笔加鼠标形式出现的笔（部分绘画板、USB 数位板）在 SAI 中无法使用。现在 Pen 会发现并提供修复。</item>
-        <item>修复：笔的橡皮擦端的 Gestures 设置现在有效。藏在窗口后面的 SAI 提问会显示到前面。SAI 启动后会成为活动窗口，减少 SAI 不响应点按的情况。</item>
+        <item>SAI 启动快得多：在 Galaxy Tab S6 Lite 上从约 24 秒缩短到约 8 秒。更新后的第一次启动会稍慢一些。</item>
+        <item>线条更紧跟笔尖。如果您更喜欢以前的手感，请关闭“更快显示笔迹”：在此界面的“速度”中，或在 SAI 上用四指打开的设置中。</item>
+        <item>双指缩放更流畅：缩放时 SAI 会更频繁地重绘画布。</item>
+        <item>针对 SAI 偶尔卡死的修复现在内置于 Box64，也就是让 SAI 在您设备的处理器上运行的程序。</item>
+        <item>SAI 启动画面上的进度条现在会按照 SAI 在您设备上通常的启动时间前进。</item>
     </string-array>
     <!-- the start screen's twelve buttons and their pages -->
     <string name="saipen_tile_brushes">笔刷</string>
@@ -736,7 +763,7 @@
     <string name="saipen_problem_crash">SAI 崩溃或自己关闭</string>
     <string name="saipen_problem_crash_sub">SAI 或 Pen 自己关闭，或显示错误</string>
     <string name="saipen_problem_wont_start">SAI 无法启动</string>
-    <string name="saipen_problem_wont_start_sub">点“启动 SAI”没反应，或 SAI 一直黑屏、启动时卡住</string>
+    <string name="saipen_problem_wont_start_sub">点“启动 SAI2”没反应，或 SAI 一直黑屏、启动时卡住</string>
     <string name="saipen_problem_slow">慢或卡顿</string>
     <string name="saipen_problem_slow_sub">线条出来得晚，缩放或移动画布很慢</string>
     <string name="saipen_problem_other">其他问题</string>
@@ -750,4 +777,9 @@
     <string name="saipen_turn_to_portrait">将 SAI 转为竖屏</string>
     <string name="saipen_turn_to_landscape">将 SAI 转为横屏</string>
     <string name="saipen_turn_note">SAI 会像点红色叉号一样关闭：先询问是否保存画作。然后以新的方向重新启动。请从 SAI 的 File 菜单重新打开画作。</string>
+    <string name="saipen_faster_ink">更快显示笔迹</string>
+    <string name="saipen_faster_ink_switch">SAI 画好笔迹后立即显示</string>
+    <string name="saipen_faster_ink_note">笔迹更紧跟笔尖，使用前缓冲时最明显。如果您更喜欢 Pen 0.7.4 及更早版本的绘画手感，请关闭此项。从下一笔开始生效。</string>
+    <string name="saipen_points_switch">立即将每个笔点发送给 SAI</string>
+    <string name="saipen_points_note">屏幕每刷新一次，笔会测量多个点。开启：每测到一个点就立即发送给 SAI，线条更贴近笔尖。关闭：每次刷新时一起发送，负担更小；如果绘画时卡顿，可以试试关闭。从下一笔开始生效。</string>
 </resources>

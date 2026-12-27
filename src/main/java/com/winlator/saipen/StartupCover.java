@@ -51,6 +51,9 @@ public final class StartupCover {
     static final int TEXT = Color.rgb(0xEE, 0xEE, 0xEE);
     static final int TEXT_DIM = Color.rgb(0xAA, 0xAA, 0xAA);
 
+    /** The cover is on the screen: SAI is still starting (SaiSession.leave). */
+    static volatile boolean up;
+
     private StartupCover() {}
 
     /** Which SAI this start is (set by SaiLauncherActivity before it starts
@@ -65,21 +68,35 @@ public final class StartupCover {
         return exe.getAbsolutePath() + "|" + exe.length() + "|" + exe.lastModified();
     }
 
+    private static volatile Runnable kindKnown;
+
+    /** SaiPenSetup, a moment after show(): now StartHelp knows whether this start goes the old way. */
+    static void startKindKnown() {
+        Runnable r = kindKnown;
+        kindKnown = null;
+        if (r != null) inBackground(r);
+    }
+
     public static void show(Activity activity, FrameLayout root, XServer xServer, String exeName) {
         final SharedPreferences startPrefs = PreferenceManager.getDefaultSharedPreferences(activity);
         final String thisSai = saiIdentity;
         final boolean firstStart = thisSai.isEmpty() || !thisSai.equals(startPrefs.getString(PREF_STARTED_SAI, ""));
-        SpeedSession.start(activity, xServer, exeName);
+        Guard.run("starting the speed log", () -> SpeedSession.start(activity, xServer, exeName));
         final SaiStartup startup = new SaiStartup(SystemClock.uptimeMillis());
+        /* the bar keeps to the time this version's starts take */
+        final String penVersion = version(activity);
+        final java.io.File files = activity.getFilesDir();
+        kindKnown = () -> startup.expect(StartTimes.expected(files, penVersion, firstStart, StartHelp.oldWay()));
         final View cover = build(activity);
         final TextView stageText = cover.findViewWithTag("stage");
         final ProgressBar bar = cover.findViewWithTag("bar");
         /* above the floating keys and the red Exit SAI, which have a raised elevation */
         cover.setElevation(64 * activity.getResources().getDisplayMetrics().density);
+        up = true;
         root.addView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                          ViewGroup.LayoutParams.MATCH_PARENT));
 
-        xServer.windowManager.addOnWindowModificationListener(new WindowManager.OnWindowModificationListener() {
+        xServer.windowManager.addOnWindowModificationListener(SessionGuard.windows("SAI's window at the start", new WindowManager.OnWindowModificationListener() {
             @Override
             public void onMapWindow(Window window) {
                 if (window.isDesktopWindow()) return;
@@ -92,56 +109,109 @@ public final class StartupCover {
             public void onUpdateWindowContent(Window window) {
                 startup.onContentUpdate(SystemClock.uptimeMillis());
             }
-        });
+        }));
 
         /* SAI's processor time, 4 times a second, for SaiStartup's "settled"
          * rule; on its own thread: reading /proc is not for the UI thread */
         final java.util.concurrent.ScheduledExecutorService cpu =
-            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
-                Thread t = new Thread(r, "sai-startup-cpu");
-                t.setDaemon(true);
-                return t;
-            });
+            Guard.timer("sai-startup-cpu");
         cpu.scheduleWithFixedDelay(() -> startup.onSaiCpuTicks(
             SaiProcessWatch.cpuTicks(new java.io.File("/proc"), exeName), SystemClock.uptimeMillis()),
             0, 250, java.util.concurrent.TimeUnit.MILLISECONDS);
+
+        /* SAI is stopped while Pen is off the screen */
+        final android.app.Application.ActivityLifecycleCallbacks leaving = new android.app.Application.ActivityLifecycleCallbacks() {
+            @Override public void onActivityPaused(Activity a) {
+                if (a == activity) startup.onPause(SystemClock.uptimeMillis());
+            }
+            @Override public void onActivityResumed(Activity a) {
+                if (a == activity) startup.onResume(SystemClock.uptimeMillis());
+            }
+            @Override public void onActivityCreated(Activity a, android.os.Bundle b) {}
+            @Override public void onActivityStarted(Activity a) {}
+            @Override public void onActivityStopped(Activity a) {}
+            @Override public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
+            @Override public void onActivityDestroyed(Activity a) {}
+        };
+        activity.getApplication().registerActivityLifecycleCallbacks(leaving);
 
         final Handler ui = new Handler(Looper.getMainLooper());
         ui.postDelayed(new Runnable() {
             @Override
             public void run() {
-                if (cover.getParent() == null) return;
-                long now = SystemClock.uptimeMillis();
-                bar.setProgress(startup.progress(now));
-                if (!startup.ready(now)) {
+                if (cover.getParent() == null || activity.isDestroyed()) {
+                    up = false;
+                    cpu.shutdown();
+                    activity.getApplication().unregisterActivityLifecycleCallbacks(leaving);
+                    return;
+                }
+                /* an error in here lifts the cover: it must never stay over an open SAI */
+                boolean[] wait = {false};
+                boolean counted = Guard.run("the start-up cover", () -> {
+                    long now = SystemClock.uptimeMillis();
+                    if (StartHelp.saiReady()) startup.onSaiReady(now);
+                    /* never back, also when the expected time comes in a moment after the bar */
+                    bar.setProgress(Math.max(bar.getProgress(), startup.progress(now)), true);
+                    if (startup.ready(now)) return;
                     stageText.setText(activity.getString(
                         startup.stage() != 0 ? R.string.saipen_starting_drawing
                             : firstStart ? R.string.saipen_starting_wine_first : R.string.saipen_starting_wine,
                         startup.secondsSince(now)));
+                    wait[0] = true;
+                });
+                if (counted && wait[0]) {
                     ui.postDelayed(this, 150);
                     return;
                 }
-                Log.i(TAG, "cover lifted; SAI's window came " + startup.saiWindowAfterMs() + " ms after the start");
-                SpeedSession.coverLifted();
-                if (firstStart && !thisSai.isEmpty()) startPrefs.edit().putString(PREF_STARTED_SAI, thisSai).apply();
+                up = false;
                 cpu.shutdown();
-                if (startPrefs.getBoolean(PREF_FADE, FADE_BY_DEFAULT)) fadeAway(root, cover);
-                else root.removeView(cover);
-                showMenuHint(activity);
+                activity.getApplication().unregisterActivityLifecycleCallbacks(leaving);
+                if (!Guard.run("the start-up cover going", () -> {
+                    Log.i(TAG, "cover lifted; SAI's window came " + startup.saiWindowAfterMs() + " ms after the start");
+                    SpeedSession.coverLifted();
+                    SpeedSession.note("SAI's start: " + StartHelp.words());
+                    /* per version, for the report; saiWindowAfterMs is -1 when something else than SAI came up */
+                    long took = startup.tookMs(SystemClock.uptimeMillis());
+                    if (startup.cameUp() && startup.saiWindowAfterMs() >= 0) {
+                        String version = version(activity);
+                        boolean oldWay = StartHelp.oldWay();
+                        inBackground(() -> StartTimes.add(activity.getFilesDir(), version, took, startup.saiWindowAfterMs(), firstStart, oldWay));
+                    }
+                    if (startup.cameUp()) StartHelp.saiCameUp(startPrefs);
+                    if (firstStart && !thisSai.isEmpty()) startPrefs.edit().putString(PREF_STARTED_SAI, thisSai).apply();
+                    if (startPrefs.getBoolean(PREF_FADE, FADE_BY_DEFAULT)) fadeAway(root, cover);
+                    else root.removeView(cover);
+                    showMenuHint(activity);
+                })) root.removeView(cover);
+                /* each on its own: one that fails must not take the others with it */
                 /* Ctrl, Alt and Shift for SAI without a keyboard, once SAI is up */
-                FloatingKeys.attach(activity, root, xServer);
+                Guard.run("the floating keys", () -> FloatingKeys.attach(activity, root, xServer));
                 /* SAI's processor use, if switched on (CpuMeter) */
-                CpuMeter.attach(activity, root);
+                Guard.run("the processor meter", () -> CpuMeter.attach(activity, root));
                 /* SAI Pen's own keyboard, shown by a gesture or the ⌨ key */
-                PadKeyboard.attach(activity, root, xServer);
+                Guard.run("Pen's keyboard", () -> PadKeyboard.attach(activity, root, xServer));
                 /* the pen pressure floating over SAI, shown from the Pen tab or a gesture */
-                PenPanel.attach(activity, root);
+                Guard.run("the pen pressure window", () -> PenPanel.attach(activity, root));
                 /* the reference picture floating over SAI, shown by its key or a gesture */
-                ReferencePanel.attach(activity, root);
+                Guard.run("the reference window", () -> ReferencePanel.attach(activity, root));
                 /* four fingers held still: the gestures' settings over SAI */
-                GesturesOverlay.attach(activity);
+                Guard.run("the gestures' settings over SAI", () -> GesturesOverlay.attach(activity));
             }
         }, 150);
+    }
+
+    private static String version(Activity activity) {
+        try {
+            return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+        }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "?";
+        }
+    }
+
+    /** A file is not written on the UI thread. */
+    private static void inBackground(Runnable r) {
+        new Thread(() -> Guard.run("the start times", r::run), "sai-start-times").start();
     }
 
     /** One loading-screen tip, picked at random from those true for the

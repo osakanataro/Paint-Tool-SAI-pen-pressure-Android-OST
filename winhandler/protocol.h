@@ -49,8 +49,23 @@ enum {
      * SAI's windows back on the screen, none bigger than it, a maximized one
      * made normal; then Bring SAI back, its question in front
      * (wh_gather_target). */
-    WH_GATHER_SAI = 106
+    WH_GATHER_SAI = 106,
+    /* app -> us: SAI has not answered for half a minute, or Close SAI was
+     * chosen and it is about to be ended: where in its code it is (wh_spots below), for the
+     * report. The answer is a small text file, WH_WHERE_FILE. */
+    WH_WHERE_SAI = 107,
+    /* app -> us: how is SAI's window now? us -> app: the same code and one
+     * byte, wh_sai_state_answer below. For the side menu's Exit: CLOSE_SAI
+     * alone does not tell whether SAI did anything (saipen/SaiExit). */
+    WH_SAI_STATE = 108,
+    /* us -> app: SAI is not the active window though nothing of its own is
+     * open over it (wh_lost_step, wh_pack_lost). The app makes it active
+     * again (saipen/SaiWake). */
+    WH_SAI_LOST = 109
 };
+
+/* WHERE_SAI's answer, whole or not there at all; SaiPenRequests.WHERE_FILE */
+#define WH_WHERE_FILE "saipen_stuck.txt"
 
 /* TYPE_TEXT: int n, then n UTF-16LE units. The app's 256-byte buffer holds
  * at most this many after the code and the count; longer text comes in
@@ -437,6 +452,112 @@ static inline void wh_sai_state_text(const struct wh_sai_state *st, const char *
 }
 
 /*
+ * SAI_LOST: SAI is not the active window any more, and then it eats every tap
+ * on the canvas as one that only activates it (issues #14, #18). The app wakes
+ * SAI at its start by itself; this is for any later moment.
+ *
+ * Told only when it is safe to take the focus back:
+ * - SAI's window takes input and is the only one of SAI's: a menu or a
+ *   floating view of its own could end up behind it. While a question of SAI's
+ *   is open, that is given the focus instead (WH_LOST_QUESTION), by
+ *   winhandler.exe itself: without it the keys do not reach the question
+ *   (Galaxy Tab S6 Lite, 2026-12-23, New Canvas);
+ * - the focus is really elsewhere, or nowhere: a hidden window of SAI's own
+ *   that has it (fg_is_sais) is SAI's business. So nothing typed into SAI is
+ *   ever broken off: the keys do not go to SAI at that moment anyway.
+ * And only once it lasted WH_LOST_MS, for the focus is nowhere for a moment
+ * whenever it changes, and not in the first WH_LOST_SETTLED_MS of a SAI.
+ *
+ * THE TRAP: the app reaches SAI only through our DLL in it, and SAI loads that
+ * last, 16 to 19 s after its window on a Galaxy Tab S6 Lite. Told before that,
+ * nobody hears the app, and the tries are used up for nothing: so not before
+ * the DLL is there, and the first WH_LOST_SETTLED_MS count from then. A
+ * question needs no DLL.
+ *
+ * Never a fight over the focus: WH_LOST_TRIES times, then not again until SAI
+ * has kept it for WH_LOST_HELD_MS.
+ */
+#define WH_LOST_MS 500
+#define WH_LOST_SETTLED_MS 6000
+#define WH_LOST_AGAIN_MS 4000
+#define WH_LOST_TRIES 3
+#define WH_LOST_HELD_MS 10000
+
+struct wh_lost {
+    uint32_t pid;             /* the SAI process looked at; 0: none yet */
+    int64_t first_seen_ms;
+    int hears;                /* our DLL is in it: since when */
+    int64_t hears_ms;
+    int lost, held;           /* the focus is away, is SAI's: since when */
+    int64_t lost_ms, held_ms;
+    int told;                 /* times told */
+    int64_t told_ms;
+};
+
+enum { WH_LOST_NOTHING = 0, WH_LOST_TELL = 1, WH_LOST_QUESTION = 2 };
+
+/* every look: nothing, tell the app now, or give SAI's question the focus.
+ * `dll`: our DLL is in this SAI */
+static inline int wh_lost_step(struct wh_lost *l, uint32_t pid, const struct wh_sai_state *st, int fg_is_sais, int dll, int64_t now_ms)
+{
+    if (pid == 0 || !st->found) {
+        l->lost = l->held = 0;
+        return 0;
+    }
+    if (pid != l->pid) {
+        memset(l, 0, sizeof *l);
+        l->pid = pid;
+        l->first_seen_ms = now_ms;
+    }
+    if (dll && !l->hears) {
+        l->hears = 1;
+        l->hears_ms = now_ms;
+    }
+    if (fg_is_sais || (st->focus != WH_FOCUS_NONE && st->focus != WH_FOCUS_NOT_SAI)) {
+        l->lost = 0;
+        if (!l->held) {
+            l->held = 1;
+            l->held_ms = now_ms;
+        }
+        if (now_ms - l->held_ms >= WH_LOST_HELD_MS) l->told = 0;
+        return 0;
+    }
+    l->held = 0;
+    if (st->main_enabled ? st->windows != 1 || !l->hears : st->question == WH_Q_NONE) {
+        l->lost = 0;
+        return 0;
+    }
+    if (!l->lost) {
+        l->lost = 1;
+        l->lost_ms = now_ms;
+    }
+    if (now_ms - (st->main_enabled ? l->hears_ms : l->first_seen_ms) < WH_LOST_SETTLED_MS || now_ms - l->lost_ms < WH_LOST_MS) return 0;
+    if (l->told >= WH_LOST_TRIES || (l->told > 0 && now_ms - l->told_ms < WH_LOST_AGAIN_MS)) return 0;
+    l->told++;
+    l->told_ms = now_ms;
+    return st->main_enabled ? WH_LOST_TELL : WH_LOST_QUESTION;
+}
+
+/* the next look: sooner than next_ms while the focus is away and not told yet */
+static inline int wh_lost_next_ms(const struct wh_lost *l, int next_ms)
+{
+    return l->lost && l->told == 0 && next_ms > WH_LOST_MS ? WH_LOST_MS : next_ms;
+}
+
+/* SAI_LOST: byte 109, byte 0 nobody has the focus or 1 somebody else, then the
+ * program that has it, 0-terminated in 40 bytes ("" if not known) */
+#define WH_LOST_NAME 40
+#define WH_LOST_SIZE (1 + 1 + WH_LOST_NAME)
+
+static inline void wh_pack_lost(unsigned char out[WH_LOST_SIZE], int somebody, const char *program)
+{
+    memset(out, 0, WH_LOST_SIZE);
+    out[0] = WH_SAI_LOST;
+    out[1] = somebody ? 1 : 0;
+    wh_copy_string((char *)out + 2, WH_LOST_NAME, program, (int)strlen(program));
+}
+
+/*
  * How long winhandler.exe sleeps before it looks for SAI's window again.
  * Each look is EnumWindows plus a few calls per window, all emulated and each
  * a round trip to wineserver: ten a second for the whole session took CPU
@@ -474,6 +595,15 @@ static inline int wh_close_step(int found, int enabled, int has_dialog)
     if (!found) return WH_CLOSE_NOTHING;
     if (enabled) return WH_CLOSE_POST;
     return has_dialog ? WH_CLOSE_SHOW_DIALOG : WH_CLOSE_NOTHING;
+}
+
+/* SAI_STATE's answer (SaiExit.java has the same numbers). A disabled main
+ * window: SAI has a window of its own open and waits for an answer to it. */
+enum { WH_SAI_NO_WINDOW = 0, WH_SAI_FREE = 1, WH_SAI_ASKS = 2 };
+
+static inline int wh_sai_state_answer(int found, int enabled)
+{
+    return !found ? WH_SAI_NO_WINDOW : enabled ? WH_SAI_FREE : WH_SAI_ASKS;
 }
 
 /* ---- SAI_LAYOUT: SAI's floating view on a second screen ------------------- */
@@ -634,6 +764,98 @@ static inline int wh_main_fitted(const int32_t rect[4], const struct wh_layout *
      * 2026-12-11) is not fitted, so the start maximize does it again */
     return x <= 0 && x >= -WH_FRAME && x + w >= l->shown_w && x + w <= l->shown_w + WH_FRAME
         && y <= 0 && y >= -WH_FRAME && y + h >= l->shown_h - WH_FRAME && y + h <= l->shown_h + WH_FRAME;
+}
+
+/* ---- where a stuck SAI is (WHERE_SAI) ------------------------------------ */
+
+/*
+ * SAI has frozen: one of its threads goes round without an end, and nothing
+ * said in whose code: SAI's, Wine's, or our own DLL's inside SAI. A place is a
+ * program or DLL and how far into it ("sai2.exe+0x2f41a0"): never what is
+ * there, and nothing of SAI's memory but which places called which.
+ */
+#define WH_MODULES_MAX 192
+#define WH_SPOTS_MAX 32
+
+struct wh_module {
+    uint64_t base;
+    uint32_t size;
+    char name[32];
+};
+
+/* "sai2.exe+0x2f41a0", or "?" for an address in none of them; 1 if found */
+static inline int wh_place(const struct wh_module *m, int n, uint64_t at, char *out, size_t size)
+{
+    for (int i = 0; i < n; i++)
+        if (at >= m[i].base && at - m[i].base < m[i].size) {
+            snprintf(out, size, "%s+0x%llx", m[i].name, (unsigned long long)(at - m[i].base));
+            return 1;
+        }
+    snprintf(out, size, "?");
+    return 0;
+}
+
+/* the places a thread was seen at, and how often */
+struct wh_spots {
+    int n, looks;
+    uint64_t at[WH_SPOTS_MAX];
+    int times[WH_SPOTS_MAX];
+};
+
+static inline void wh_seen(struct wh_spots *s, uint64_t at)
+{
+    s->looks++;
+    for (int i = 0; i < s->n; i++)
+        if (s->at[i] == at) {
+            s->times[i]++;
+            return;
+        }
+    if (s->n >= WH_SPOTS_MAX) return;
+    s->at[s->n] = at;
+    s->times[s->n++] = 1;
+}
+
+/* "sai2.exe+0x2f41a0 (14 of 20 looks), sai2.exe+0x2f41c8 (5)": the `most`
+ * places it was at most often. How many are named. */
+static inline int wh_spots_text(const struct wh_spots *s, const struct wh_module *m, int modules, int most,
+                                char *out, size_t size)
+{
+    int done[WH_SPOTS_MAX] = { 0 }, named = 0;
+    size_t len = 0;
+    if (size) out[0] = 0;
+    while (named < most) {
+        int best = -1;
+        for (int i = 0; i < s->n; i++)
+            if (!done[i] && (best < 0 || s->times[i] > s->times[best])) best = i;
+        if (best < 0) break;
+        done[best] = 1;
+        char place[64];
+        wh_place(m, modules, s->at[best], place, sizeof place);
+        int k = snprintf(out + len, size - len, named ? ", %s (%d)" : "%s (%d of %d looks)", place, s->times[best], s->looks);
+        if (k < 0 || (size_t)k >= size - len) {
+            out[len] = 0;   /* no room for it whole */
+            break;
+        }
+        len += (size_t)k;
+        named++;
+    }
+    return named;
+}
+
+/* Is `after`, the 7 bytes before an address, the end of a call? Then that
+ * address on the stack is where a function goes back to: who called. Anything
+ * else there is a number that only looks like an address. */
+static inline int wh_after_call(const unsigned char after[7])
+{
+    if (after[2] == 0xE8) return 1;                       /* call to a fixed place */
+    for (int i = 0; i <= 5; i++)                          /* call through a register or memory: FF /2 */
+        if (after[i] == 0xFF && (after[i + 1] & 0x38) == 0x10) {
+            int mod = after[i + 1] >> 6, rm = after[i + 1] & 7, sib = mod != 3 && rm == 4;
+            /* with 4 more bytes: [register+far], [fixed place], [table+register*8] */
+            int four = mod == 2 || (mod == 0 && (rm == 5 || (sib && i == 0 && (after[2] & 7) == 5)));
+            if (2 + sib + (mod == 1 ? 1 : four ? 4 : 0) == 7 - i) return 1;
+        }
+    return 0;
 }
 
 #endif

@@ -114,6 +114,7 @@ SAI で描くまでの5つのステップ：
    - **64bit** 版をお選びください（ファイル名が `64bit-en.zip` で終わるもの）。
    - **2026年のビルド**をお使いください：**Alpha.2026.12.16**、**Alpha.2026.12.06**、**Alpha.2026.12.01**、**Alpha.2026.10.19**、**Preview.2026.07.02b** で
      動作を確認しています。それより古いビルドでは筆圧が効きません（[SAI のバージョン](#sai-のバージョン)を参照）。
+     どれにするか迷ったら、ページ上部の **2026-07-02b** をどうぞ。SAI の安定版なので、いちばん安定して動くはずです。
    - zip は「ダウンロード」フォルダーに置いたままで大丈夫です：Pen が見つけて展開します。
 
    <details>
@@ -124,7 +125,7 @@ SAI で描くまでの5つのステップ：
    </details>
 
 3. **Pen を開きます。** ファイルへのアクセスを許可し、初回の準備（数分、最初の一度だけ）が終わるのを
-   待ってから、**SAI を起動**（Start SAI）をタップしてください。
+   待ってから、**SAI2 を起動**（Start SAI2）をタップしてください。
 4. **この端末用のライセンス証明書を作成してください。** 端末上の SAI には独自の System ID があるため、
    パソコンの `.slc` ファイルはここでは使えません。無料で、SAI を買い直す必要はありません：
    手順は [SAI のライセンス](#sai-のライセンス)をご覧ください。ライセンスなしで先に試すこともできます：
@@ -136,9 +137,11 @@ SAI で描くまでの5つのステップ：
 
 ### 初日に知っておくと便利なこと
 
-1. **表示が小さすぎる・大きすぎる場合：** SAI の **Window > Scaling of User Interface** を開いてください。
-   Pen の画面には **SAI の画面の精細さ**（SAI's screen sharpness）もあり、低くするほど表示が大きく、
-   動作も速くなります。
+1. **表示が小さすぎる・大きすぎる場合：** Pen の最初の画面で、**SAI2 を起動** の下の **SAI2 の UI サイズ** を
+   タップしてください。新しくインストールした場合は 150% で始まります。
+   変更は次に SAI を起動したときに反映されます。SAI にも同じ設定 **Window > Scaling of User Interface** があります。
+   そこで選んだ大きさは、**Auto** に戻すまで Pen の設定より優先されます。**速度** にある **画面の精細さ** を
+   低くすると、SAI が速くなることがあります。
 
    <details>
    <summary>今のところ見た目のよい設定と、スクリーンショット</summary>
@@ -194,7 +197,8 @@ SAI で描くまでの5つのステップ：
    - **ペン**（Pen）：ペンの描き心地を設定します。**柔らかさ**（Softness）で筆圧カーブが曲がり（ペンを試せる
      小さなパッドの横にカーブが表示されます）、**その他：プリセットと細かい調整**には、用意された描き心地
      （**Normal**、**Light hand**、**Inking**、**Painting**、**Heavy hand**）と、カーブの形、ごく軽いタッチ、
-     どのくらいの強さで最大の線になるかのスライダーがあります。
+     どのくらいの強さで最大の線になるかのスライダーがあります。**ペンの傾き**（最初からオン）は、SAI で
+     「ペンの方向」に設定した筆や散布のブラシを、ペンに合わせて回します。
 
      <img src="docs/images/readme/start-pen-curve.png" width="420" alt="Pen の筆圧の設定：Softness スライダー、ペンを試すパッドの横の筆圧カーブ、プリセット Normal、Light hand、Inking、Painting、Heavy hand、スライダー Shape、Light grazes、Full line at">
 
@@ -255,8 +259,8 @@ Pen は何かを見る前に必ず確認し、SAI とライセンスについて
    （WhatsApp や Telegram などのメッセージアプリが受け取ったファイルを置く `Android/media` も）探し、
    `sai2.exe`、`sai2.ini`、`init` のあるフォルダー（または展開できる SAI の zip）を見つけます。または
    **フォルダを選ぶ**（Choose the folder）で自分で選びます。SAI には `sai2.exe` だけでなく、フォルダー全体が必要です。
-4. **SAI が見つかりました。** 画面にフォルダーと **SAI を起動** ボタンが表示されます。SAI は自動では起動しません。
-   その下の **SAI を変更…**（Change SAI…）で、別の SAI（新しいものなど）に切り替えられます：
+4. **SAI が見つかりました。** 画面にフォルダーと **SAI2 を起動** ボタンが表示されます。SAI は自動では起動しません。
+   その下の **SAI2 を変更…**（Change SAI2…）で、別の SAI（新しいものなど）に切り替えられます：
    [よくある質問](#i-downloaded-a-newer-sai-but-sai-pen-still-opens-the-old-one)をご覧ください。
 5. **ライセンスは別の質問です。** **探す**（Look for it）：Pen が「ダウンロード」と SAI のフォルダーで
    `sai*.slc` ファイルを探し、見つけたものを表示して、あなたが「はい」と言ったときだけ使います。
@@ -340,7 +344,7 @@ SAI にはなかったいくつかの機能を加えます。
 > [問題の報告](#問題の報告)をご覧ください。
 >
 > <details>
-> <summary>新機能、0.4.19 から 0.6.7 まで</summary>
+> <summary>新機能、0.4.19 から 0.7.5 まで</summary>
 >
 > 空いた時間に、[macOS 版](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix)と一緒に作っています。
 > Reddit での最初の公開のあと、以下の改善は皆さんのコメントや報告のおかげで生まれました。本当にありがとうございます！
@@ -442,6 +446,33 @@ SAI にはなかったいくつかの機能を加えます。
 > - **0.6.7：** 作画の振り返り：毎年1月1日に、その年の振り返りが自動で開きます（時間、ストローク、表彰台に並ぶ
 >   トップの作品、アワード、描いたすべての作品）。Stats から好きな期間の振り返りも作れます。作品の小さな画像は、
 >   「はい」と答えたときだけ、端末の中にだけ保存されます。All drawings をストローク数と時間で並べ替えられるように。
+> - **0.6.8：** SAI を開いたまま筆圧を変えられる「ペン」タブ（SAI の上で4本指を長押し）と、キャンバスの上に浮かべる
+>   小さなパネル。簡体字中国語に対応。まとめのアワードに絵の画像を表示。同じ名前の絵も、それぞれの時間を記録。
+> - **0.7.0：** 画面上のキーに名前：ショートカットに一度名前を付けると（Ctrl+Z は元に戻す）、同じキーのボタンすべてに
+>   表示されます。キー、名前、または両方を表示。押し続けると繰り返し。キーの大きさは小・中・大、グループは縦並びか横並び。
+> - **0.7.1：** アプリの名前が **Pen** だけに（以前は SAI Pen）。不具合の修正のみ：専用ペンのある液タブで、ペンが
+>   また描けるように（Huion Kamvas Slate 11、[#16](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/16)）。
+>   起動後の SAI がペンやタップに反応しなくなる問題が起きにくく
+>   （[#14](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/14)）。
+> - **0.7.2：** SAI の上の参考画像ウィンドウ（Ref ボタン）：絵の横に参考画像や、ポーズを付けられる 3D の人体。
+>   SAI のテキストツールで自分のフォント（[#20](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/20)）。
+>   縦向きの SAI。「問題を報告」のあるヘルプボタン。ペンとマウスの両方として届くペンに気づいて、直し方を提案
+>   （[#17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17)）。
+> - **0.7.3：** 「SAI2 を起動」の下の
+>   「SAI2 の UI サイズ」：新しくインストールした場合は 150%。Exit と「Pen：ライセンスと設定」では、SAI が先に未保存の絵を
+>   確認します。「絵」に .psd のプレビューとキャンバスサイズを表示。SAI が応答しなくなると「SAI を閉じる」を表示し、
+>   「問題を報告」に止まった場所が入ります。ズームが遅いときは（[#15](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/15)）
+>   「画面の精細さ」の 1200 と、2本指のなめらかな移動（試験的）を試せます。ペンの傾き：SAI が対応するのは一部のブラシと、
+>   傾けた向きだけです。修正：SAI がフリーズする原因と思われる問題
+>   （[#12](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/12), [#21](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/21)）、
+>   アプリの切り替え後に SAI が止まったままになる問題。SAI がタップに反応しない問題も直る可能性があります
+>   （[#14](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/14), [#18](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/18)）。
+> - **0.7.4：** フォルダに絵が何百枚もあるとき、SAI の Open ウィンドウがずっと速く表示されるように：
+>   Galaxy Tab S6 Lite で絵が 235 枚の場合、約 16 秒が約 3 秒に。修正：SAI のサムネイルのファイルが壊れていると、
+>   そこで「Internal state incoherence has occurred」と表示される問題。
+> - **0.7.5：** SAI の起動がずっと速く：Galaxy Tab S6 Lite で約 24 秒が約 8 秒に。線がペンにより近く追従し
+>   （「速度」でオフにできます）、2本指でのズームがなめらかに。SAI が固まる問題への対策は、
+>   Box64 に組み込まれました。
 >
 > </details>
 
@@ -579,19 +610,19 @@ Android は、Play ストア以外のアプリを許可したときだけイン�
 **オープンソースです。** APK の中身はすべて、このリポジトリのコードと [THIRD_PARTY.md](THIRD_PARTY.md)
 にある部品から作られています。各リリースには APK の隣にソースのアーカイブがあります。
 
-**VirusTotal** はファイルを約 60 のウイルス対策ソフトで調べます：[Pen 0.7.1 の結果](https://www.virustotal.com/gui/file/61f17300006cfbda55f8dc816c5d72ca1ca879a6f3e82ca3803747dff222ea4e/detection)。59 のうち
-57 は何も検出しませんでした（Google、Microsoft、ESET、Malwarebytes、Avast Mobile など）。警告を出した 2 つは、
+**VirusTotal** はファイルを約 60 のウイルス対策ソフトで調べます：[Pen 0.7.2 の結果](https://www.virustotal.com/gui/file/13699707ec3883494e337ed9150951eb9ebc97b3806f4ca5f9faba29bd749293/detection)。62 のうち
+60 は何も検出しませんでした（Microsoft、ESET、Malwarebytes、Symantec、Avast Mobile など）。警告を出した 2 つは、
 このようなアプリによくある誤検出です：
 
 - **Bitdefender：`Android.Riskware.Repack`。** 「Repack」は、別のアプリを変更して別の人が署名したもの、
   という意味です。そのとおりで、Pen は Winlator をもとに作られています。Bitdefender はこれをウイルスではなく、
   不要かもしれないプログラム（PUA）として扱っています。
-- **Bkav：`W32.Malware…`。** 「W32」は Windows のファイルのことです。SAI を動かすため、Pen には Wine と
-  その Windows ファイル（`.exe`、`.dll`）が入っています。番号は既知のウイルス名ではなく一般的な推測で、
-  ほかのソフトはどれも同意していません。
+- **Tamiza：`ML:Win64/Generic.T5`。** 「ML」は機械学習のことで、ファイルの見た目からの推測です。既知の
+  ウイルスではありません。「Win64」は 64 ビットの Windows ファイルのことです。SAI を動かすため、Pen には
+  Wine とその Windows ファイル（`.exe`、`.dll`）が入っています。ほかのソフトはどれも同意していません。
 
-VirusTotal は APK の中の各ファイルも調べます。警告が出たのは 1 つだけで、私たちの `winhandler.exe`
-（69 のうち 3）です。
+VirusTotal は APK の中の各ファイルも調べます。0.7.1 のときに警告が出たのは 1 つだけで、私たちの
+`winhandler.exe`（69 のうち 3）でした。
 
 **なぜ Android アプリに Windows の `.exe` が入っているのですか？** SAI は Windows のプログラムで、Wine の中で
 動いています。Pen は Android アプリなので、Windows の中には手が届きません。SAI を起動したり、そのウィンドウを
@@ -613,9 +644,11 @@ Winlator は、ソースが公開されていない `winhandler.exe` を同梱�
 プログラムの一覧、文字の入力、プログラムを閉じること、CPU コアの変更。これらはマルウェアも行うため、小さな署名なしの
 `.exe` ではウイルス対策ソフトの推測に引っかかりやすいのです。ここでは、Pen があなたの代わりに SAI を操作する仕組みです。
 
-**APK 内の 2 つの Windows ファイルのソース：**
+**APK 内の独自の Windows ファイルのソース：**
 
 - `winhandler.exe`：このリポジトリの [`winhandler/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/winhandler)。ビルドのたびにこのコードからコンパイルされます。
+- `saistart.dll`：このリポジトリの [`saistart/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/tree/main/saistart)。同じようにコンパイルされます。SAI の起動を速くします。
+  `winhandler.exe` がこれを SAI に読み込ませ、SAI が Wine に何千回も尋ねる質問に SAI の中で答えます。
 - `wintab32.dll`、このプロジェクトの中心です。Android 上の Wine はそのままでは筆圧を受け取れないため、この DLL がないと
   SAI はどの線も同じ強さで描きます。ソース：このプロジェクトの Mac 版の [`wintab-src/`](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix/tree/main/wintab-src)。そこの DLL は APK 内のものと
   少し違う場合があります。各リリースの DLL の正確なソースは、そのリリースの `sources.tar` の `wintab-src/` にあります。
@@ -659,7 +692,7 @@ Alpha.2026.10.19* のようになります。
 <summary><a id="i-downloaded-a-newer-sai-but-sai-pen-still-opens-the-old-one"></a><b>新しい SAI をダウンロードしたのに、Pen が古いほうを開きます</b></summary>
 
 Pen は最初に見つけた SAI を覚えていて、自分から端末をもう一度探すことはしません。
-新しい SAI を（フォルダごと）展開してから、Pen の画面で **SAI を変更…**（Change SAI…）をタップしてください：端末にある
+新しい SAI を（フォルダごと）展開してから、Pen の画面で **SAI2 を変更…**（Change SAI2…）をタップしてください：端末にある
 すべての SAI が新しい順に表示され、使用中のものには印が付いています。使いたいものをタップするか、リストの最後にある
 **自分でフォルダを選ぶ…**（Choose the folder myself…）をタップします。ブラシ、設定、ライセンスはそのまま残ります。
 
@@ -693,9 +726,9 @@ Pen は最初に見つけた SAI を覚えていて、自分から端末をも�
   気になる場合は**標準**（Standard）で大丈夫です。
 - Pen のスタート画面で **Good to draw** を開いてください：今 SAI を遅くしているかもしれないもの（メモリ、
   バッテリーセーバー、発熱、ストレージ）と、役立つことが表示されます。
-- **SAI を起動**（Start SAI）をタップする前に、**速度** の **画面の精細さ**（Screen sharpness）を下げてみてください。理論上は、描くピクセルが
-  少ないほどストロークは速くなります。私の経験ではあまり変わりませんが、お使いの端末で試してみる価値はあります。何もかも大きくなりすぎたら、SAI で **Window > Scaling of User
-  Interface**（ユーザーインターフェースの拡大率）を変えてください。
+- **SAI2 を起動**（Start SAI2）をタップする前に、**速度** の **画面の精細さ**（Screen sharpness）を下げてみてください。理論上は、描くピクセルが
+  少ないほどストロークは速くなります。私の経験ではあまり変わりませんが、お使いの端末で試してみる価値はあります。何もかも大きくなりすぎたら、**SAI2 を起動** の下の
+  **SAI2 の UI サイズ** で別の大きさを選んでください。
 - キャンバスを小さくし、レイヤーを減らしてください。
 - 描く前にほかのアプリを閉じて、SAI が使える RAM を増やしてください。
 - 軽いブラシを使ってください。テクスチャや混色のあるブラシがいちばん重く、普通の丸いブラシがいちばん軽いです
@@ -753,7 +786,7 @@ SAI 自体にも同じ設定があります：**Other > Options > Environment** 
 <details>
 <summary><b>なぜ SAI の起動にこんなに時間がかかるのですか？</b></summary>
 
-SAI が開くまでの時間は、主にプロセッサーで決まります。**SAI を起動**（Start SAI）をタップしてから
+SAI が開くまでの時間は、主にプロセッサーで決まります。**SAI2 を起動**（Start SAI2）をタップしてから
 SAI が開くまでを測りました：
 
 | 端末 | プロセッサー | いちばん速いコア | SAI の起動時間 |
@@ -801,7 +834,7 @@ Samsung 端末2台で作っており、ほかの方の端末で動いた機種�
 | **快適** | Snapdragon 8 Gen 2 / 8 Gen 3 / 8 Elite 以降、Dimensity 9300 / 9400 | Galaxy S26 Ultra ✓、Galaxy S25 Ultra ✓ (?)、Galaxy Tab S9 / S9+ / S9 Ultra ✓（FE 以外）、Galaxy Tab S10+ ✓ / S10 Ultra、Galaxy Tab S11 ✓、Lenovo Legion Tab Gen 3 ✓、OnePlus Pad 2 | S26 Ultra：すべてが速い |
 | **良好、重いブラシで少し遅延** | Snapdragon 8 Gen 1、8s Gen 3、870 | Galaxy Tab S8 / S8+ / S8 Ultra ✓、Xiaomi Pad 7 Pro ✓、Xiaomi Pad 6 ✓、Wacom MovinkPad 14 ✓ | 動く、わずかに遅延あり |
 | **普通、重いブラシで遅延** | Exynos 1380 / 1580、Snapdragon 7 シリーズ | Galaxy Tab S9 FE / FE+ ✓、Galaxy Tab S10 Lite ✓, Galaxy Tab S10 FE / FE+ ✓、Xiaomi Pad 7（Pro 以外）、Huawei MatePad 11.5 PaperMatte ✓ | 丸いブラシは問題なし、形のあるブラシは速いストロークで遅れる |
-| **遅い** | Snapdragon 720G 以下、Exynos 9611、Helio、Unisoc | Galaxy Tab S6 Lite (2022) ✓、Galaxy Tab S6 Lite (2020) ✓（Exynos 9611、2022年モデルより遅い）、Ugee UT2 ✓（Helio G99）、Galaxy Tab A などの格安タブレット | 動くが、ときどき遅くなる。大きなキャンバスや 4 GB ではさらに |
+| **遅い** | Snapdragon 720G 以下、Exynos 9611、Helio、Unisoc | Galaxy Tab S6 Lite (2022) ✓、Galaxy Tab S6 Lite (2020) ✓（Exynos 9611、2022年モデルより遅い）、Ugee UT2 ✓（Helio G99）、Wacom MovinkPad 11 ✓（Helio G99）、Galaxy Tab A などの格安タブレット | 動くが、ときどき遅くなる。大きなキャンバスや 4 GB ではさらに |
 
 ✓ は、誰かがその端末で Pen を動かしたことを表します。ほかはプロセッサーだけで分類しています。どの端末を
 使うにしても、筆圧のあるペンが必要です：[1分でペンを確認](#sai-なしで1-分でペンをチェック)。
@@ -930,6 +963,21 @@ while the pen is near, and 0.5 s after**（ペンが近くにある間と、そ�
 </details>
 
 <details>
+<summary><b>ピンチのズームが逆になります</b></summary>
+
+2本の指を広げると縮小し、近づけると拡大しますか？ おそらく SAI の「マウスホイールでのビューの拡大と縮小の向きを
+逆にする」がオンになっています。Pen はピンチをホイールの回転として SAI に送るため、SAI はピンチも逆にします。
+パソコンから自分の SAI フォルダーを持ってきた場合、この設定も一緒に付いてくることがあります。
+
+次のどちらか一方で直ります（両方は行わないでください）：
+
+- **Pen で**（0.6.4 から）：**ペン > マウスホイール（試験的）**（Pen > Mouse wheel）を開き、
+  **ピンチの拡大縮小を逆にする**（Pinch zooms the other way）をオンにします。マウスホイールの向きは SAI の設定のままです。
+- **SAI で：** 上のオプションのチェックを外します。
+
+</details>
+
+<details>
 <summary><b>ファイル名やキャンバスのサイズを入力するために、キーボードを開くには？</b></summary>
 
 1. SAI で、入力したい欄（ファイル名、幅、高さ）をタップします。
@@ -966,10 +1014,10 @@ while the pen is near, and 0.5 s after**（ペンが近くにある間と、そ�
 
 **4本の指で同時に画面をタップすると**、左からメニューがスライドして出てきます：
 
-- **Pen：ライセンスと設定**（Pen: licence and settings）は、SAI を閉じて Pen の画面を開きます。先に絵を
-  保存してください：保存していない作業は失われます。
+- **Pen：ライセンスと設定**（Pen: licence and settings）は、SAI を閉じて Pen の画面を開きます。未保存の絵が
+  あれば、SAI が先に確認します。
 - **Keyboard** は、3本指タップと同じく、タブレットのキーボードを開きます。
-- **Toggle Fullscreen**（全画面の切り替え）、**Magnifier**（拡大鏡）、**Exit**（SAI を閉じる）と、**Task Manager** や **Logs** など、
+- **Toggle Fullscreen**（全画面の切り替え）、**Magnifier**（拡大鏡）、**Exit**（SAI を閉じる。未保存の絵は SAI が先に確認）と、**Task Manager** や **Logs** など、
   Winlator 自体のツールがいくつかあります。
 
 閉じるには、メニューの外をタップするか、メニューを左にスワイプして戻します。
@@ -1185,7 +1233,7 @@ SYSTEMAX の[ダウンロードページ](https://www.systemax.jp/en/sai/devdept
 
 
 どちらも Pen で使えます。もう安定版を使っている場合は、Alpha（**64bit**）をダウンロードして展開し、
-Pen の画面で **SAI を変更…**（Change SAI…）をタップしてください（上の回答をご覧ください）。
+Pen の画面で **SAI2 を変更…**（Change SAI2…）をタップしてください（上の回答をご覧ください）。
 
 <img src="docs/images/sai-dark-colors.png" width="600" alt="SAI の Window メニュー：Window Color と、Dark Colors、Light Colors">
 
@@ -1422,7 +1470,7 @@ Pen の画面の **すべての絵**（All drawings）の下にある **すべ�
   （**Ctrl+0**）その中で描きます：タイムラプスはそのビューを録画します。ビューごとに 1 本の動画になります。
 - **速度：** フレームはストロークとストロークの間に撮られます。Galaxy Tab S6 Lite では、録画オンで描いても
   オフのときとほぼ同じ速さでした。
-- このアイデアは cromachina さんの [art-timelapse](https://github.com/cromachina/art-timelapse) から来ています。
+- このアイデアは cromachina さんの art-timelapse から来ています。
   Windows と Linux 向けの SAI 用タイムラプスツールです（[ライセンス](#ライセンス) を参照）。
 
 </details>
@@ -1442,7 +1490,7 @@ Pen をアンインストールしても残ります。Pen の画面の **ブラ
 3. **テクスチャとブラシ形状を追加**（Add textures and brush shapes）をタップして `.zip` を選びます（バラの `.bmp` 画像でも使えます）。
 4. **Pen が見つけたものを確認して、追加**（Add）**をタップします。** 画像は SAI のフォルダに振り分けられます。SAI に
    すでにある画像はそのまま残り、取り込まれるのは `.bmp` と `.ini` ファイルだけで、プログラムは決して取り込まれません。
-5. **SAI を起動**して、選びます：
+5. **SAI2 を起動**して、選びます：
 
    | 追加したもの | SAI で選ぶ場所 |
    |---|---|
@@ -1621,11 +1669,11 @@ Pen は、純正の S Pen が付いた自分の端末2台、**Galaxy Tab S6 Lite
 - **NEC:** LAVIE Tab EX（ペンについてはまだ報告がありません）
 - **Samsung:** Galaxy Tab S6 Lite (2022), Galaxy Tab S6 Lite (2020), Galaxy S26 Ultra, Galaxy S24 Ultra, Galaxy Tab S9 FE, Galaxy Tab S9 FE+, Galaxy Tab S9 Ultra, Galaxy Tab S8, Galaxy Tab S8 Ultra, Galaxy S25 Ultra (?), Galaxy Tab S10 Lite, Galaxy Tab S10 FE+, Galaxy Tab S10+, Galaxy Tab S11
 - **Ugee:** UT2, Triopad UT3
-- **Wacom:** MovinkPad 14
+- **Wacom:** MovinkPad 14, MovinkPad 11
 - **Xiaomi:** Pad 7 Pro, Pad 6, Redmi Pad 2
-- **XP-Pen:** Magic Note Pad, Magic Drawing Pad（設定を 1 つ変えると動きます）
+- **XP-Pen:** Magic Note Pad, Magic Drawing Pad（2024年版、0.7.2 から動きます）
 
-この 30 機種のうち（下の表はメーカー順です）、29 機種で SAI が筆圧付きで描けます（XP-Pen Magic Drawing Pad は設定を 1 つ変えると描けます）。NEC LAVIE Tab EX は SAI が動くという報告で、ペンについてはまだ報告がありません。
+この 31 機種のうち（下の表はメーカー順です）、30 機種で SAI が筆圧付きで描けます（XP-Pen Magic Drawing Pad は 0.7.2 から。それより古いバージョンでは設定を 1 つ変える必要があります）。NEC LAVIE Tab EX は SAI が動くという報告で、ペンについてはまだ報告がありません。
 
 **キーボード：** Itbit（一部のキーが効きにくい：スペースキーが効かず、Ctrl+Z / Ctrl+Y は何度か押さないと効かないことがあります）、Galaxy Tab S10 FE+ で使用。
 
@@ -1658,10 +1706,11 @@ Pen は、純正の S Pen が付いた自分の端末2台、**Galaxy Tab S6 Lite
 | Ugee UT2 |  | Alpha.2026.10.19 | ペンは筆圧付きで描けます。ペンにホバーはありません。0.4.20 より前は、ほとんどのストロークがブラシの最大サイズの点から始まっていました。0.4.20 で修正し、ユーザーさんが Ugee で確認してくれました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sw7m7yipvy9/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19swb9t3uq5fm/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sz9ycgcwwed/) |
 | Ugee Triopad UT3 |  |  | 動作します | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t38feshcxz5/) |
 | Wacom MovinkPad 14 |  |  | とてもよく動きます。Tab と Shift+Tab は 0.4.27 から使えます | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxp79n24g04/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19sxqydwuxeyt/) |
+| Wacom MovinkPad 11 |  | Preview.2026.07.02b | 動作します。色塗りまでした絵で、たくさんのレイヤーを使っています（報告に写真あり） | [1](https://x.com/arylrosiesstuff/status/2136894564258427076) |
 | Xiaomi Pad 7 Pro, Xiaomi Focus Pen |  | Alpha.2026.10.19 | ペンは筆圧付きで描けます（2024.11.23 と 2019.08.12 では筆圧なし）。0.4.19 より前は、手のひらで余計な線が描かれることがありました。0.4.19 でパームリジェクションのスイッチを追加しました。少し遅延があります | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw3614hityb/), [2](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw5lbtctq1v/) |
 | Xiaomi Pad 6 (6 GB, 128 GB), Xiaomi Smart Pen 2nd gen | 14 | Alpha.2026.10.19 | ペンは筆圧付きで描け、かなりよく動きます（Pad 7 Pro ほどは試していません） | [1](https://www.reddit.com/r/EmulationOnAndroid/comments/1rbof71/comment/19sw5lbtctq1v/) |
 | Xiaomi Redmi Pad 2, Redmi のペン |  | Preview.2026.07.02b | とてもよく動作します。SAI 2 での初めての絵で、線画と色塗り、たくさんのレイヤー（報告にスクリーンショットがあります） | [@MelyArts55](https://x.com/MelyArts55/status/2130503762615599327) |
-| XP-Pen Magic Drawing Pad (2024) |  |  | Winlator の設定で *Capture pointer on external mouse* のチェックを外すと、筆圧付きで描けます（手順は FAQ に）。Android はこのタブレットのペンを、USB でつないだペンタブレットと同じように扱います。外す前は 3 人とも SAI の中でペンが反応しませんでした（1 人は XP-Pen X3 液タブのペンでも同じ、1 人は YouTube で報告）。[issue #17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17) | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tt1d9utwl4y/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u8uaiw9htdv/), [@azumaxpixiv](https://x.com/azumaxpixiv/status/2130350531214553519), [YouTube](https://www.youtube.com/watch?v=88dX_TE7W-A&lc=Ugz2Kkrz0l9y3UohiXF4AaABAg) |
+| XP-Pen Magic Drawing Pad (2024) |  |  | 0.7.2 で問題なく動くようになったと、以前はペンが反応しなかったユーザーさんから報告がありました。0.7.2 からは Pen がこのようなペンに気づき、直し方を提案します。完璧に動くという別のユーザーさんの報告もあります。それより古いバージョンでは、Winlator の設定で *Capture pointer on external mouse* のチェックを外すと、筆圧付きで描けます（手順は FAQ に）。Android はこのタブレットのペンを、USB でつないだペンタブレットと同じように扱います。外さないと、3 人とも SAI の中でペンが反応しませんでした（1 人は XP-Pen X3 液タブのペンでも同じ、1 人は YouTube で報告）。[issue #17](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-Android/issues/17) | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19tt1d9utwl4y/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19u8uaiw9htdv/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19uj9chwexurl/), [@azumaxpixiv](https://x.com/azumaxpixiv/status/2130350531214553519) ([0.7.2](https://x.com/azumaxpixiv/status/2135549744336548343)), [YouTube](https://www.youtube.com/watch?v=88dX_TE7W-A&lc=Ugz2Kkrz0l9y3UohiXF4AaABAg) |
 | XP-Pen Magic Note Pad |  |  | 問題なく動作します | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4vb6r1sohs/) |
 | 日本語設定の端末（機種はまだ報告なし）、ペン |  | Alpha.2026.11.20 | 0.4.33 で日本語の SAI：メニュー、パネル、テキストが正しく表示されます。SAI の *Pen Tablet Control API* が *Use WinTab API with Ver.1 Compatible Method* のときは、ペンの 1 回のタップが複数のクリックとして数えられていました。*Use WinTab API* にすると直りました | [1](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4mhaoc2cjo/), [2](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4nrfajyb5u/), [3](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/comment/19t4oinyuuqkh/) |
 
@@ -1685,15 +1734,15 @@ Pen は、純正の S Pen が付いた自分の端末2台、**Galaxy Tab S6 Lite
 | Alpha.2026.12.01 | 動作します。ペンは筆圧付きで描けます（[スクリーンショット](docs/images/sai-alpha-2026-12-01.jpg)、[描画、6 秒](docs/images/sai-alpha-2026-12-01-drawing.webp)） | Galaxy Tab S6 Lite（Pen 0.6.4） |
 | Alpha.2026.11.20 | 動作します。日本語でも動きます（Pen 0.4.33） | 日本語設定の端末（ユーザーさんによる） |
 | Alpha.2026.10.19 | 動作します。ペンは筆圧付きで描けます | Galaxy Tab S6 Lite, Galaxy S26 Ultra, Xiaomi Pad 7 Pro, Xiaomi Pad 6, Ugee UT2 |
-| Preview.2026.07.02b | 動作します | Galaxy Tab S9 FE+、Redmi Pad 2（ユーザーさんによる） |
+| Preview.2026.07.02b | 動作します | Galaxy Tab S9 FE+、Redmi Pad 2、MovinkPad 11（ユーザーさんによる） |
 | 2024.11.23 | 起動しますが、筆圧なしで描かれます | |
 | 2019.08.12 | 起動しますが、筆圧なしで描かれます | |
 
 ## 問題の報告
 
 GitHub の issue は今は閉じています。代わりに
-[Reddit の投稿](https://www.reddit.com/r/PaintToolSAI/comments/1y0k3bk/i_made_sai_2_work_on_android_with_pen_pressure/)
-にコメントしてください。その前にまず [FAQ](#よくある質問) を確認してください。**答えがすでにこの README にある場合は、
+**[バグ報告ページ](https://ametrien.dev/bug-report)**（英語）
+から報告してください。その前にまず [FAQ](#よくある質問) を確認してください。**答えがすでにこの README にある場合は、
 返信しません。** 質問する前に、ブラウザの「ページ内検索」で探してみてください。
 
 **できるだけ詳しく書いてください。** 私が直せるのは再現できる問題だけで、短い
@@ -1702,7 +1751,7 @@ GitHub の issue は今は閉じています。代わりに
 **0.5.2 から：** Pen の画面の **その他**（More）の中にある **問題を報告**（Report a problem）で、
 役に立つ情報がひとつのテキストにまとめて表示されます。端末、Android、プロセッサのコア、SAI のビルド、Pen と
 Winlator の設定（Box64 も）、空きメモリとストレージ、バッテリーと温度、そしてお使いの端末で SAI がどのくらい速く
-描けたか（0.5.4 からは、セッション中に数回記録した SAI のプロセッサ使用率も）です。**コピー**（Copy）をタップして、コメントに貼り付けてください。ライセンス、System
+描けたか（0.5.4 からは、セッション中に数回記録した SAI のプロセッサ使用率も）です。**コピー**（Copy）をタップして、Logs 欄に貼り付けてください。ライセンス、System
 ID、ファイル名は含まれず、何も送信されません。コピーされるだけです。そのうえで、次のことを書き添えてください：
 
 - **SAI のバージョン**（SAI のタイトルバー）：テキストに不明と書かれている場合；
@@ -1736,6 +1785,7 @@ Pen は、フルタイムのソフトウェアエンジニアが AI の支援（
 | [Mesa](https://www.mesa3d.org), [DXVK](https://github.com/doitsujin/dxvk), [VKD3D-Proton](https://github.com/HansKristian-Work/vkd3d-proton) | Winlator に同梱されているグラフィックドライバ | MIT, zlib, LGPL-2.1 |
 | 独自の `wintab32.dll`（このプロジェクトの Mac 版、[SAI Pen Pressure for macOS](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix) から） | SAI の中で動き、SAI に筆圧を渡す | GPL-3.0（独自の追加条項付き） |
 | 独自の `winhandler.exe`（`winhandler/`） | Wine の中で動き、SAI を起動し、アプリに応答する（ウィンドウ、クリップボード、プロセッサのコア） | GPL-3.0（独自の追加条項付き） |
+| 独自の `saistart.dll`（`saistart/`） | SAI の中で動き、SAI の起動を速くする | GPL-3.0（独自の追加条項付き） |
 | Pen 自身のコード（`src/`, `patches/`） | ペン、ジェスチャー、ランチャー画面、タイムラプス | GPL-3.0（独自の追加条項付き） |
 
 [THIRD_PARTY.md](THIRD_PARTY.md) には、APK に含まれるすべての部品が、バージョン、ライセンス、
@@ -2041,11 +2091,11 @@ GPL では、誰でもアプリを使用・共有・改変でき、有料で配�
 （[Drawing icons created by gravisio - Flaticon](https://www.flaticon.com/free-icons/drawing)）。
 このクレジットを付けて、Flaticon の無料ライセンスのもとで使っています。GPL の対象ではありません。
 
-**タイムラプス**は [cromachina/art-timelapse](https://github.com/cromachina/art-timelapse)
-（GPL-3.0）をもとにしています。これは Windows と Linux で SAI のキャンバスを録画するツールです。動いている SAI から
+**タイムラプス**は cromachina さんの art-timelapse
+（GPL-3.0。GitHub のページはもうありません）をもとにしています。これは Windows と Linux で SAI のキャンバスを録画するツールです。動いている SAI から
 キャンバスを読み取るというアイデアと、どこを探せばよいかは、彼らのものです。私たちの録画機能は
 [Mac 版](https://github.com/ametrien/Paint-Tool-SAI-pen-pressure-macOS-fix)から来た独自のコードで、
-コードはコピーしていません。PC では art-timelapse を使ってください。
+コードはコピーしていません。
 
 </details>
 
@@ -2073,8 +2123,9 @@ Winlator のチェックアウトはリポジトリの外、`~/Documents/sai-and
 | `tools/rewrite_tar.py` | Winlator のアーカイブ内のデータパスを書き換える |
 | `tools/make-icon.swift` | アプリのアイコンを描く：Flaticon の gravisio によるペンを明るいタイルの上に |
 | `winhandler/` | 独自の `winhandler.exe`。Wine の中で SAI を起動し、アプリに応答する |
+| `saistart/` | 独自の `saistart.dll`。SAI の中で動き、SAI の起動を速くする |
 | `tools/fetch-sources.py`, `third_party/sources.tsv` | 各リリースに添付するソースアーカイブ |
-| `tests/` | ペンの通信チェックの DLL 側、winhandler のプロトコル、アーカイブの書き換えで除外されるもの |
+| `tests/` | ペンの通信チェックの DLL 側、winhandler のプロトコル、saistart の規則、アーカイブの書き換えで除外されるもの |
 | `third_party/wintab/` | macOS プロジェクトの `wintab32.dll`（`SOURCE.txt` を参照） |
 
 </details>

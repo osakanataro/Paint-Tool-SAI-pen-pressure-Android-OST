@@ -55,7 +55,6 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * The app's only screen. Opening SAI Pen starts SAI right away when it is
@@ -110,19 +109,26 @@ public class SaiLauncherActivity extends AppCompatActivity {
     private static final String SAI_BUY = "https://www.systemax.jp/en/sai/";
     private static final String SUPPORT = "https://ko-fi.com/ametrien";
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    /* An error in a job on any of these is noted for the report (Guard);
+     * jobFailed() lets go of what waited for it, so nothing says "please
+     * wait" for ever. */
+    private final ExecutorService worker = Guard.worker("saipen-timelapse-jobs", 1, Thread.NORM_PRIORITY, e -> videoJobFailed());
     private final Handler ui = new Handler(Looper.getMainLooper());
     /** Reads the drawings' thumbnails; apart from `worker`, which may be busy unpacking Wine. */
-    private final ExecutorService thumbs = Executors.newSingleThreadExecutor();
+    private final ExecutorService thumbs = Guard.worker("saipen-thumbnails");
     /** Recaps: apart from `worker`, so a recap opens at once while the
      *  timelapse videos are still being made there (owner, 2026-12-06). */
-    private final ExecutorService recapWorker = Executors.newSingleThreadExecutor();
+    private final ExecutorService recapWorker = Guard.worker("saipen-recaps");
     /** Everything that has nothing to do with timelapses (stats, licence,
      *  brushes, Change SAI, SAI's recovery data): apart from `worker`, so
      *  none of it waits minutes behind the timelapse videos being made
      *  there. `worker` keeps only the timelapse work, which must run in turn. */
-    private final ExecutorService others = Executors.newSingleThreadExecutor();
+    private final ExecutorService others = Guard.worker("saipen-jobs", 1, Thread.NORM_PRIORITY, e -> jobFailed());
     private int recentRound;
+    /** The sizes the SAI in use has (SaiSize.offered), read once SAI is found. */
+    private int[] saiSizes = SaiSize.common();
+    /** Shows SAI's size again: it goes by the sharpness, the turn and the SAI in use. */
+    private Runnable showSaiSize = () -> {};
     /** A drawing tapped in the row of recent ones: SAI opens it (launchNow). */
     private File drawingToOpen;
     private SharedPreferences prefs;
@@ -196,6 +202,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         AppUtils.setActivityTheme(this);
         super.onCreate(savedInstanceState);
         AppLanguage.applyOld(this);
+        SessionGuard.start(this);
 
         Intent intent = getIntent();
         boolean afterSettings = intent.hasExtra("selected_menu_item_id");
@@ -313,6 +320,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         autostart.setChecked(prefs.getBoolean(PREF_AUTOSTART, FirstRun.AUTOSTART));
         autostart.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(PREF_AUTOSTART, on).apply());
         setUpSharpness();
+        setUpSaiSize();
         setUpScreenTurn();
         setUpLanguage();
         setUpFastCores();
@@ -359,6 +367,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         findViewById(R.id.SaiPenCheatSheet).setOnClickListener(v -> CheatSheetDialog.show(this, prefs));
         /* one way to a text for the author (owner, 2026-12-17): What's wrong? first */
         fillProblemKinds();
+        findViewById(R.id.SaiPenSaiErrors).setOnClickListener(v -> showSaiErrors());
         findViewById(R.id.SaiPenSettings).setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)));
 
         TextView tvVersion = findViewById(R.id.SaiPenVersion);
@@ -752,11 +761,15 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.heading("Pen's settings");
         int h = screenHeight();
         r.item("Screen sharpness", h + (h == SaiLocator.defaultScreenHeight(shortSide()) ? " (default)" : ""));
+        r.item("SAI2's UI size", saiSizeNote(saiSizes));
+        r.item("Faster ink", FasterInk.words(prefs));
         r.item("Screen drawing", FrontBuffer.readMode(getFilesDir()).name().toLowerCase(root).replace('_', ' '));
         r.item("Fast processor cores", SaiCores.readMode(getFilesDir()).name().toLowerCase(root));
         int stored = prefs.getInt(SaiProcessors.PREF, SaiProcessors.AUTO), seen = saiProcessors();
         r.item("Processors SAI sees", (seen == SaiProcessors.ALL ? "all" : String.valueOf(seen))
             + (stored == SaiProcessors.AUTO ? " (recommended)" : " (chosen)"));
+        /* by itself, no switch: as SAI's last start left it */
+        r.item("Freeze fix", FreezeFix.words(prefs.getString(FreezeFix.PREF, null)));
         PenPressure.Feel feel = PenPressure.read(prefs);
         int preset = PenPressure.presetIndex(feel);
         r.item("Pen pressure", (preset < 0 ? "custom" : "preset " + preset) + ", shape " + feel.gamma
@@ -771,9 +784,9 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.item("Timelapse", BugReport.onOff(prefs.getBoolean(PREF_TIMELAPSE, FirstRun.TIMELAPSE)));
         r.item("Processor meter over SAI", BugReport.onOff(prefs.getBoolean(CpuMeter.PREF_ON, CpuMeter.ON_BY_DEFAULT)));
         r.item("Speed log", BugReport.onOff(prefs.getBoolean(SpeedSession.PREF_SPEED_LOG, FirstRun.SPEED_LOG)));
-        r.item("Pen events unbuffered", BugReport.onOff(prefs.getBoolean(PenInput.PREF_UNBUFFERED, PenInput.UNBUFFERED_BY_DEFAULT)));
         r.item("On-screen keys", BugReport.onOff(prefs.getBoolean(FloatingKeys.PREF_ON, FloatingKeys.ON_BY_DEFAULT)));
         r.item("Gestures changed", String.valueOf(Gestures.changed(Gestures.actions(prefs.getAll()))));
+        r.item("Two fingers move the canvas", prefs.getBoolean(Gestures.TWO_FINGER_DRAG_PREF, false) ? "smoothly (experimental)" : "in steps (default)");
         r.item("Start SAI right away", BugReport.onOff(prefs.getBoolean(PREF_AUTOSTART, FirstRun.AUTOSTART)));
 
         /* Winlator's settings and Box64: changed there, they change how SAI runs */
@@ -822,6 +835,13 @@ public class SaiLauncherActivity extends AppCompatActivity {
         if (windows.isEmpty()) r.line(2, "nothing noted yet");
         for (String w : windows) r.line(2, w);
 
+        /* how long SAI took to start, each Pen version by itself (StartTimes) */
+        r.heading("SAI's start, per Pen version (until SAI can be used)");
+        java.util.List<String> startTimes = StartTimes.report(getFilesDir(), new File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), SpeedSession.FOLDER));
+        if (startTimes.isEmpty()) r.line(2, "nothing noted yet");
+        for (String s : startTimes) r.line(2, s);
+
         /* how fast SAI drew here */
         r.heading("Speed (this device's speed logs)");
         SpeedHistory history = SpeedHistory.fromFolder(new File(
@@ -848,15 +868,80 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.heading("Last time SAI did not close by itself");
         r.item("What", prefs.getString(SaiEndedNotice.PREF_LAST, "never noticed"));
 
-        java.util.List<String> crashes = CrashLog.entries(getFilesDir());
+        /* SAI that stopped answering, or kept a core busy that long: what went on inside it (FreezeLog) */
+        r.heading("Times SAI stood still (newest first, up to " + FreezeLog.MAX + ")");
+        r.entries(FreezeLog.entries(getFilesDir()));
+
         r.heading("Last crashes (newest first, up to " + CrashLog.MAX + ")");
-        if (crashes.isEmpty()) r.line(2, "none noted");
-        for (int i = 0; i < crashes.size(); i++) {
-            String[] lines = crashes.get(i).split("\n");
-            r.line(2, (i + 1) + ". " + lines[0]);
-            for (int k = 1; k < lines.length; k++) r.line(5, lines[k]);
-        }
+        r.entries(CrashLog.entries(getFilesDir()));
+
+        /* errors that ended nothing (Guard): a part of Pen that did not work */
+        r.heading("Errors Pen caught and went on after (newest first)");
+        r.entries(Guard.entries(getFilesDir()));
+
+        /* what SAI itself noted: a crash inside it, a file it could not read (SaiErrorLog) */
+        r.heading("Errors SAI wrote down itself (its last " + SaiErrorLog.REPORT_FILES + " sessions with any, newest first)");
+        addSaiErrors(r, SaiErrorLog.REPORT_FILES, "none noted");
         return r.text();
+    }
+
+    private void addSaiErrors(BugReport r, int files, String none) {
+        java.util.List<java.util.List<String>> errors = container == null ? java.util.Collections.emptyList()
+            : SaiErrorLog.newest(saiV2Dir(), files);
+        if (errors.isEmpty()) r.line(2, none);
+        for (java.util.List<String> file : errors)
+            for (int i = 0; i < file.size(); i++) r.line(i == 0 ? 2 : 5, file.get(i));
+    }
+
+    /** Help, "SAI's own error log": all of it to read, Copy or Share. The
+     *  report carries the newest part of it by itself. */
+    private void showSaiErrors() {
+        String versionName = "?";
+        try {
+            versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        BugReport r = new BugReport(versionName, SaiEndedNotice.versionCode(this));
+        r.add("Device", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE);
+        r.heading("Errors SAI wrote down itself (newest first)");
+        addSaiErrors(r, SaiErrorLog.ALL_FILES, getString(R.string.saipen_sai_errors_none));
+        final String text = r.text();
+        float dp = getResources().getDisplayMetrics().density;
+        int pad = (int) (20 * dp);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(pad, (int) (4 * dp), pad, 0);
+        TextView intro = new TextView(this);
+        intro.setText(R.string.saipen_sai_errors_intro);
+        intro.setTextColor(0xB31D1F23);   /* the dialog is light, the screen's theme is dark */
+        intro.setTextSize(13);
+        intro.setPadding(0, 0, 0, (int) (8 * dp));
+        box.addView(intro);
+        TextView view = new TextView(this);
+        view.setText(text);
+        view.setTextColor(0xFF1D1F23);
+        view.setTextIsSelectable(true);
+        view.setTypeface(android.graphics.Typeface.MONOSPACE);
+        view.setTextSize(12);
+        box.addView(view);
+        android.widget.ScrollView outer = new android.widget.ScrollView(this);
+        outer.addView(box);
+        new AlertDialog.Builder(this, DIALOG_THEME)
+            .setTitle(R.string.saipen_sai_errors)
+            .setView(outer)
+            .setPositiveButton(R.string.saipen_report_copy, (d, w) -> {
+                if (ReportPage.copy(this, text))
+                    android.widget.Toast.makeText(this, R.string.saipen_report_copied, android.widget.Toast.LENGTH_LONG).show();
+            })
+            .setNeutralButton(R.string.saipen_report_share, (d, w) -> {
+                Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, getString(R.string.saipen_sai_errors)));
+                } catch (Exception ignored) {
+                }
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
     }
 
     /** Is SAI Pen off battery optimization (Settings > Apps > SAI Pen > Battery: Unrestricted)? */
@@ -967,15 +1052,21 @@ public class SaiLauncherActivity extends AppCompatActivity {
         intro.setTextSize(13);
         intro.setPadding(0, (int) (10 * dp), 0, (int) (6 * dp));
         box.addView(intro);
+        Button page = new Button(this);
+        page.setText(R.string.saipen_report_page);
+        page.setAllCaps(false);
+        page.setOnClickListener(v -> ReportPage.copyAndOpen(this, k.head(words.getText().toString()) + body));
+        box.addView(page);
         TextView view = new TextView(this);
         view.setText(body);
         view.setTextColor(0xFF1D1F23);
         view.setTextIsSelectable(true);
         view.setTypeface(android.graphics.Typeface.MONOSPACE);
         view.setTextSize(12);
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.addView(view);
-        box.addView(scroll, new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (int) (220 * dp)));
+        /* one scroll for all of it: the report in a scroll of its own inside
+         * this one did not move, the outer one took the finger (0.7.2, the
+         * owner's Tab S6 Lite, 2026-12-22) */
+        box.addView(view);
         android.widget.ScrollView outer = new android.widget.ScrollView(this);
         outer.addView(box);
         new AlertDialog.Builder(this, DIALOG_THEME)
@@ -983,9 +1074,8 @@ public class SaiLauncherActivity extends AppCompatActivity {
             .setView(outer)
             .setPositiveButton(R.string.saipen_report_copy, (d, w) -> {
                 String text = k.head(words.getText().toString()) + body;
-                android.content.ClipboardManager cb = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cb != null) cb.setPrimaryClip(android.content.ClipData.newPlainText("Pen", text));
-                android.widget.Toast.makeText(this, R.string.saipen_report_copied, android.widget.Toast.LENGTH_LONG).show();
+                if (ReportPage.copy(this, text))
+                    android.widget.Toast.makeText(this, R.string.saipen_report_copied, android.widget.Toast.LENGTH_LONG).show();
             })
             .setNeutralButton(R.string.saipen_report_share, (d, w) -> {
                 String text = k.head(words.getText().toString()) + body;
@@ -1114,7 +1204,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 r = Recaps.due(this, prefs, java.time.LocalDate.now());
             }
             catch (RuntimeException e) {
-                Log.w(TAG, "recap: not made", e);
+                Guard.caught("recap: not made", e);
                 r = null;
             }
             final Recap recap = r;
@@ -1177,10 +1267,12 @@ public class SaiLauncherActivity extends AppCompatActivity {
 
     /* ---- timelapse: frames from SAI into a video ---- */
 
-    /** The button shows when SAI has recorded frames. */
+    /** The button shows when SAI has recorded frames. Not over a running SAI:
+     *  TimelapseRecorder works on them then, and the video is made by itself
+     *  once SAI has closed. */
     private void showVideoButton() {
         if (btnVideo == null || container == null || makingVideo) return;
-        int n = TimelapseVideo.countAll(container.getRootDir());
+        int n = SpeedSession.running() ? 0 : TimelapseVideo.countAll(container.getRootDir());
         btnVideo.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
         btnVideo.setEnabled(true);
         /* about how long the video would be: the frames at 12 a second */
@@ -1270,8 +1362,9 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 library = result.library;
                 if (library != null) question = library.questionAbout(result.filed);
             }
-            catch (Exception e) {
-                Log.e(TAG, "timelapse video", e);
+            catch (Throwable e) {
+                /* also no memory for a frame: said here, or the button waited for ever */
+                Guard.caught("making the timelapse video", e);
                 message = getString(R.string.saipen_video_failed, String.valueOf(e.getMessage()));
             }
             final String text = message;
@@ -1319,7 +1412,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                         began = r.getFrameAtTime(0, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
                     }
                     catch (RuntimeException e) {
-                        Log.w(TAG, "timelapse: no first frame for the question: " + e.getMessage());
+                        Guard.caught("timelapse: no first frame for the question", e);
                     }
                     finally {
                         try { r.release(); } catch (Exception ignored) {}
@@ -1389,7 +1482,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                     if (!paths.isEmpty()) android.media.MediaScannerConnection.scanFile(this, paths.toArray(new String[0]), null, null);
                 }
                 catch (Exception e) {
-                    Log.e(TAG, "timelapse: joining", e);
+                    Guard.caught("timelapse: joining", e);
                 }
                 if (after != null) runOnUiThread(after);
             }))
@@ -1398,7 +1491,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                     TimelapseShelf.refuse(lib, q);
                 }
                 catch (Exception e) {
-                    Log.e(TAG, "timelapse: refusing", e);
+                    Guard.caught("timelapse: refusing", e);
                 }
                 if (after != null) runOnUiThread(after);
             }))
@@ -1471,7 +1564,11 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 else {
                     // a new container: this device's own System ID (DeviceSerial)
                     DeviceSerial.writeIfMissing(this);
-                    prefs.edit().putLong(PREF_OWN_ID_SINCE, System.currentTimeMillis()).apply();
+                    SharedPreferences.Editor e = prefs.edit().putLong(PREF_OWN_ID_SINCE, System.currentTimeMillis());
+                    // a new install: SAI bigger than its own 100%, from its first start (SaiSize)
+                    if (!prefs.contains(SaiSize.PREF)) e.putInt(SaiSize.PREF, FirstRun.SAI_SIZE);
+                    e.apply();
+                    showSaiSize.run();
                     onContainer(created);
                 }
             });
@@ -1727,11 +1824,8 @@ public class SaiLauncherActivity extends AppCompatActivity {
         android.widget.CompoundButton logs = findViewById(R.id.SaiPenSpeedLog);
         logs.setChecked(prefs.getBoolean(SpeedSession.PREF_SPEED_LOG, FirstRun.SPEED_LOG));
         logs.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(SpeedSession.PREF_SPEED_LOG, on).apply());
-        /* the pen's events unbuffered (PenInput.PREF_UNBUFFERED): off unless turned on here */
-        android.widget.CompoundButton penNow = findViewById(R.id.SaiPenPenUnbuffered);
-        penNow.setChecked(prefs.getBoolean(PenInput.PREF_UNBUFFERED, PenInput.UNBUFFERED_BY_DEFAULT));
-        penNow.setOnCheckedChangeListener((b, on) -> prefs.edit().putBoolean(PenInput.PREF_UNBUFFERED, on).apply());
         CpuMeterSettings.build(this, findViewById(R.id.SaiPenCpuMeterBody), prefs, () -> {});
+        FasterInk.build(this, findViewById(R.id.SaiPenFasterInkBody), prefs);
 
         /* SAI's recovery data: cleared only by hand, after two warnings (SaiHistory) */
         infoButton(R.id.SaiPenRecoveryRow, R.string.saipen_recovery_title, R.id.SaiPenRecoveryWhat);
@@ -2219,8 +2313,72 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 if (!checked) return;
                 prefs.edit().putInt(PREF_SCREEN_HEIGHT, h).apply();
                 value.setText(String.valueOf(h));
+                showSaiSize.run();
             });
         }
+    }
+
+    /** "SAI's size", under Start SAI (SaiSize): what suits this screen, or
+     *  any size the SAI in use has. Saved here, put into Wine at Start SAI. */
+    private void setUpSaiSize() {
+        TextView value = findViewById(R.id.SaiPenSizeValue);
+        TextView sharpness = findViewById(R.id.SaiPenSharpnessWhat);
+        showSaiSize = () -> {
+            int stored = prefs.getInt(SaiSize.PREF, SaiSize.UNSET);
+            value.setText(stored == SaiSize.UNSET ? getString(R.string.saipen_size_unset) : saiSize(saiSizes) + "%");
+            /* a size that suits the screen goes along with the sharpness */
+            sharpness.setText(stored == SaiSize.FIT ? R.string.saipen_sharpness_fit : R.string.saipen_sharpness);
+        };
+        showSaiSize.run();
+        findViewById(R.id.SaiPenSizeInfo).setOnClickListener(v -> rowInfo(R.string.saipen_size_title, R.string.saipen_size_what));
+        findViewById(R.id.SaiPenSizeRow).setOnClickListener(v -> {
+            int[] sizes = saiSizes;
+            int stored = prefs.getInt(SaiSize.PREF, SaiSize.UNSET), now = saiSize(sizes);
+            String[] labels = new String[sizes.length + 1];
+            labels[0] = getString(R.string.saipen_size_fit, suggestedSaiSize(sizes));
+            /* never chosen: none is marked, SAI is as big as set there */
+            int checked = stored == SaiSize.FIT ? 0 : -1;
+            for (int i = 0; i < sizes.length; i++) {
+                labels[i + 1] = sizes[i] + "%";
+                if (stored != SaiSize.FIT && sizes[i] == now) checked = i + 1;
+            }
+            new AlertDialog.Builder(this, DIALOG_THEME)
+                .setTitle(R.string.saipen_size_title)
+                .setSingleChoiceItems(labels, checked, (d, i) -> {
+                    d.dismiss();
+                    prefs.edit().putInt(SaiSize.PREF, i == 0 ? SaiSize.FIT : sizes[i - 1]).apply();
+                    showSaiSize.run();
+                    /* a window, not a short message: with a size picked in SAI itself
+                       nothing changes, and Pen can't see that (the owner ran into it, 2026-12-24) */
+                    rowInfo(R.string.saipen_size_title, R.string.saipen_size_next);
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        });
+    }
+
+    /** SAI's size for its next start, in percent (SaiSize.UNSET: never chosen). */
+    private int saiSize(int[] offered) {
+        return SaiSize.resolve(prefs.getInt(SaiSize.PREF, SaiSize.UNSET), suggestedSaiSize(offered), offered);
+    }
+
+    private int suggestedSaiSize(int[] offered) {
+        String[] wh = wineScreenSize().split("x");
+        return SaiSize.suggested(Integer.parseInt(wh[0]), Integer.parseInt(wh[1]), saiPpi(), offered);
+    }
+
+    /** How many of SAI's pixels are in an inch of this screen. */
+    private float saiPpi() {
+        DisplayMetrics dm = realMetrics();
+        return SaiSize.ppi(dm.xdpi, dm.ydpi, dm.densityDpi) * screenHeight() / shortSide();
+    }
+
+    /** For the log and a report: "150% (suits the screen, 243 pixels per inch)". */
+    private String saiSizeNote(int[] offered) {
+        int stored = prefs.getInt(SaiSize.PREF, SaiSize.UNSET);
+        String ppi = ", " + Math.round(saiPpi()) + " pixels per inch)";
+        if (stored == SaiSize.UNSET) return "as set in SAI (never chosen" + ppi;
+        return saiSize(offered) + "%" + (stored == SaiSize.FIT ? " (suits the screen" : " (chosen") + ppi;
     }
 
     /** Landscape or portrait, under Change SAI: a lying and a standing
@@ -2242,6 +2400,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             halves[i].setOnClickListener(v -> {
                 prefs.edit().putBoolean(ScreenTurn.PREF_PORTRAIT, thisPortrait).apply();
                 show.run();
+                showSaiSize.run();
             });
         }
         show.run();
@@ -2386,6 +2545,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         btnStart.setVisibility(saiDir != null ? View.VISIBLE : View.GONE);
         findViewById(R.id.SaiPenAutostart).setVisibility(saiDir != null && !is32 ? View.VISIBLE : View.GONE);
         findViewById(R.id.SaiPenTurnBox).setVisibility(saiDir != null && !is32 ? View.VISIBLE : View.GONE);
+        findViewById(R.id.SaiPenSizeBox).setVisibility(saiDir != null && !is32 ? View.VISIBLE : View.GONE);
         btnStart.setText(is32 ? getString(R.string.saipen_change_sai) : startLabel());
         btnUnzip.setVisibility(zip != null ? View.VISIBLE : View.GONE);
         btnSite.setVisibility(saiDir == null && zip == null ? View.VISIBLE : View.GONE);
@@ -2401,6 +2561,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             return;
         }
         if (saiDir != null) {
+            readSaiSizes(new File(saiDir, "sai2.exe"));
             tvStatus.setText(R.string.saipen_ready);
             tvSaiPath.setText(saiDir.getPath());
         }
@@ -2432,6 +2593,18 @@ public class SaiLauncherActivity extends AppCompatActivity {
         }
         else if (autoLaunch && saiDir != null) launch();
         autoLaunch = false;
+    }
+
+    /** Which sizes this SAI has (SaiSize.offered): its versions differ. */
+    private void readSaiSizes(File exe) {
+        others.execute(() -> {
+            int[] sizes = SaiSize.offered(exe);
+            ui.post(() -> {
+                if (isDestroyed() || saiDir == null || !exe.equals(new File(saiDir, "sai2.exe"))) return;
+                saiSizes = sizes;
+                showSaiSize.run();
+            });
+        });
     }
 
     /** First start: search the device for SAI, or pick its folder? */
@@ -2720,7 +2893,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 listed = RecentDrawings.newest(folder, Integer.MAX_VALUE);
             }
             catch (Throwable t) {
-                Log.e(TAG, "start screen: listing the drawings", t);
+                Guard.caught("start screen: listing the drawings", t);
                 listed = new ArrayList<>();
             }
             List<File> every = listed;
@@ -2746,7 +2919,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 for (File f : files) spent.add(sums.get(drawingKey(folder, f)));
             }
             catch (RuntimeException e) {
-                Log.w(TAG, "start screen: no time per drawing", e);
+                Guard.caught("start screen: no time per drawing", e);
                 spent.clear();
             }
             List<DrawingLibrary.Drawing> videos = new ArrayList<>();
@@ -2762,7 +2935,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                     }
                 }
                 catch (Throwable e) {
-                    Log.w(TAG, "start screen: no timelapse list", e);
+                    Guard.caught("start screen: no timelapse list", e);
                     while (stills.size() < videos.size()) stills.add(null);
                 }
             }
@@ -2831,7 +3004,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 }
             }
             catch (Throwable e) {
-                Log.w(TAG, "timelapse page: no timelapse list", e);
+                Guard.caught("timelapse page: no timelapse list", e);
                 while (stills.size() < videos.size()) stills.add(null);
             }
             DrawingLinks links = DrawingLinks.load(new File(getFilesDir(), DrawingLinks.FILE));
@@ -2919,7 +3092,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             }
         }
         catch (RuntimeException e) {
-            Log.w(TAG, "drives: SD cards and USB drives not listed", e);
+            Guard.caught("drives: SD cards and USB drives not listed", e);
         }
         return out;
     }
@@ -2984,7 +3157,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             }
         }
         catch (RuntimeException e) {
-            Log.w(TAG, "start screen: following renamed drawings", e);
+            Guard.caught("start screen: following renamed drawings", e);
         }
     }
 
@@ -3083,7 +3256,8 @@ public class SaiLauncherActivity extends AppCompatActivity {
     }
 
     /** The drawing's picture, no bigger than about twice `maxPx` across: the
-     *  small one SAI or Photoshop keeps in a .sai2 or .psd/.psb, the picture
+     *  small one SAI or Photoshop keeps in a .sai2 or .psd/.psb (made from the
+     *  finished picture in a .psd that has none, as SAI's own), the picture
      *  itself for .png, .jpg and .bmp. Null if it cannot be read, and for
      *  .sai and .tga, which Android cannot show. */
     static android.graphics.Bitmap thumbnail(File drawing, int maxPx) {
@@ -3091,7 +3265,14 @@ public class SaiLauncherActivity extends AppCompatActivity {
             String kind = DrawingFormats.of(drawing);
             byte[] jpeg;
             if (kind.equals("sai2")) jpeg = Sai2Thumb.jpeg(drawing);
-            else if (kind.equals("psd") || kind.equals("psb")) jpeg = PsdThumb.jpeg(drawing);
+            else if (kind.equals("psd") || kind.equals("psb")) {
+                try {
+                    jpeg = PsdThumb.jpeg(drawing);
+                }
+                catch (PsdThumb.NoThumbnail e) {
+                    return psdPicture(drawing, maxPx);
+                }
+            }
             else if (kind.equals("png") || kind.equals("jpg") || kind.equals("bmp")) return pictureFile(drawing, maxPx);
             else return null;
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
@@ -3107,6 +3288,12 @@ public class SaiLauncherActivity extends AppCompatActivity {
             Log.w(TAG, "no thumbnail for " + drawing.getName() + ": " + e.getMessage());
             return null;
         }
+    }
+
+    /** For a .psd without a small picture in it, as SAI saves them. */
+    static android.graphics.Bitmap psdPicture(File f, int maxPx) throws IOException {
+        PsdThumb.Picture p = PsdThumb.picture(f, maxPx);
+        return android.graphics.Bitmap.createBitmap(p.argb, p.width, p.height, android.graphics.Bitmap.Config.ARGB_8888);
     }
 
     /** A picture file decoded no bigger than about twice `maxPx` across. */
@@ -3131,7 +3318,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             return thumbnail(f, px);
         }
         catch (Throwable t) {
-            Log.w(TAG, "start screen: no picture for " + f.getName() + ": " + t);
+            Guard.caught("start screen: no picture for a drawing", t);
             return null;
         }
     }
@@ -3254,8 +3441,9 @@ public class SaiLauncherActivity extends AppCompatActivity {
             try {
                 TimelapseVideo.packLeftovers(root);
             }
-            catch (Exception e) {
-                Log.e(TAG, "timelapse: packing the frames left from before", e);
+            catch (Throwable e) {
+                /* SAI starts all the same */
+                Guard.caught("timelapse: packing the frames left from before", e);
             }
             runOnUiThread(() -> {
                 packingBeforeStart = false;
@@ -3281,7 +3469,10 @@ public class SaiLauncherActivity extends AppCompatActivity {
             changeSai();
             return;
         }
-        installLicence();
+        /* alongside: it goes through all of Downloads. Wine waits for it (SaiPenSetup) */
+        Thread licence = new Thread(Guard.wrap("licence search", this::installLicence), "saipen-licence");
+        SaiPenSetup.licence = licence;
+        licence.start();
         /* E: is the device's own storage, as the README says. Winlator's
          * INTERNAL_STORAGE is a folder inside the app, empty: E: showed
          * nothing (the owner, 2026-11-23). D: (Downloads) proves the app
@@ -3294,7 +3485,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
             SaiLocator.galleryLinks(gallery, storage);
         }
         catch (IOException | RuntimeException e) {
-            Log.w(TAG, "G: (the gallery) not set up", e);
+            Guard.caught("G: (the gallery) not set up", e);
         }
         List<String> removable = removableVolumes();
         Log.i(TAG, "drives: " + removable.size() + " SD card(s) or USB drive(s) as H: on " + removable);
@@ -3303,6 +3494,10 @@ public class SaiLauncherActivity extends AppCompatActivity {
         /* where SAI's drive letters lead, for time on drawings saved outside F: (CanvasTime) */
         prefs.edit().putString(CanvasTime.PREF_DRIVES, container.getDrives()).apply();
         container.setScreenSize(wineScreenSize());
+        /* how big SAI's buttons and text are; SaiPenSetup puts it into Wine */
+        int[] sizes = SaiSize.offered(f.exe());
+        prefs.edit().putInt(SaiSize.PREF_START, saiSize(sizes)).apply();
+        Log.i(TAG, "SAI's size: " + saiSizeNote(sizes));
         /* No Microsoft components: SAI draws with GDI and needs none of the
          * DirectX parts, Visual C++ runtimes or Windows Media decoder, and
          * the APK does not carry them (build.sh). Turning them off also puts
@@ -3549,7 +3744,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                     OwnFonts.add(fontsFolder(), names.get(i), in, added);
                 }
                 catch (IOException | RuntimeException e) {
-                    android.util.Log.w("SaiPen", "own font", e);
+                    Guard.caught("own font", e);
                     failed = true;
                 }
             }
@@ -3597,7 +3792,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                     ok = Pose3dPage.addModel(Pose3dView.ownFolder(), names.get(i), in);
                 }
                 catch (IOException | RuntimeException e) {
-                    android.util.Log.w("SaiPen", "own 3D model", e);
+                    Guard.caught("own 3D model", e);
                 }
                 if (ok) added++;
                 else refused.add(names.get(i));
@@ -3779,7 +3974,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 plan = BrushImport.scan(source);
             }
             catch (IOException | RuntimeException e) {
-                Log.e(TAG, "reading brushes", e);
+                Guard.caught("reading brushes", e);
                 error = String.valueOf(e.getMessage());
             }
             final BrushImport.Source src = source;
@@ -3836,7 +4031,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                                          r.backup != null ? r.backup.getName() : "-");
                     }
                     catch (IOException | RuntimeException e) {
-                        Log.e(TAG, "replacing SAI's settings", e);
+                        Guard.caught("replacing SAI's settings", e);
                         text = getString(R.string.saipen_brushes_failed, String.valueOf(e.getMessage()));
                     }
                     finished(wait, text);
@@ -3859,7 +4054,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 if (r.kept > 0) text += "\n\n" + getString(R.string.saipen_brushes_kept, r.kept);
             }
             catch (IOException | RuntimeException e) {
-                Log.e(TAG, "adding brushes", e);
+                Guard.caught("adding brushes", e);
                 text = getString(R.string.saipen_brushes_failed, String.valueOf(e.getMessage()));
             }
             finished(wait, text);
@@ -3895,7 +4090,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
                 text = getString(R.string.saipen_export_done, r.files);
             }
             catch (IOException | RuntimeException e) {
-                Log.e(TAG, "saving the settings as a zip", e);
+                Guard.caught("saving the settings as a zip", e);
                 try { DocumentsContract.deleteDocument(getContentResolver(), uri); }
                 catch (Exception ignored) { /* the provider may not delete: the half zip stays */ }
                 text = getString(R.string.saipen_export_failed, String.valueOf(e.getMessage()));
@@ -3929,10 +4124,36 @@ public class SaiLauncherActivity extends AppCompatActivity {
         });
     }
 
+    /** The "please wait" shown last: it has no button, so an error in its job closes it. */
+    private AlertDialog waiting;
+
     private AlertDialog waitDialog(String text) {
         AlertDialog d = new AlertDialog.Builder(this, DIALOG_THEME).setMessage(text).setCancelable(false).create();
         d.show();
+        waiting = d;
         return d;
+    }
+
+    /** A job on `others` ended with an error (already noted). On its thread. */
+    private void jobFailed() {
+        ui.post(() -> {
+            if (isDestroyed()) return;
+            if (waiting != null && waiting.isShowing()) waiting.dismiss();
+            waiting = null;
+            if (progress != null && progress.getVisibility() == View.VISIBLE && container != null)
+                idle(getString(R.string.saipen_caught));
+            SessionGuard.tell(this);
+        });
+    }
+
+    /** A timelapse job ended with an error (already noted). On its thread. */
+    private void videoJobFailed() {
+        ui.post(() -> {
+            makingVideo = false;
+            if (isDestroyed()) return;
+            showVideoButton();
+            SessionGuard.tell(this);
+        });
     }
 
     private void message(String text) {
@@ -4002,6 +4223,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         btnStart.setVisibility(View.GONE);
         findViewById(R.id.SaiPenAutostart).setVisibility(View.GONE);
         findViewById(R.id.SaiPenTurnBox).setVisibility(View.GONE);
+        findViewById(R.id.SaiPenSizeBox).setVisibility(View.GONE);
         btnUnzip.setVisibility(View.GONE);
         btnSite.setVisibility(View.GONE);
         btnSearch.setEnabled(false);

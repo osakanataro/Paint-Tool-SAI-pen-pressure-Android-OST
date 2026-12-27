@@ -27,6 +27,8 @@ public final class DesktopWatch {
     static final String PREF = "saipen_start_order";
     /** starts kept for the report */
     static final int KEEP = 5;
+    /** times SAI lost the focus kept of one start */
+    static final int LOST_KEEP = 5;
 
     private final SharedPreferences prefs;
     private final Context context;
@@ -37,12 +39,14 @@ public final class DesktopWatch {
     private final List<String> parts = new ArrayList<>();
     private long desktopAfterMs = -1;
     private boolean saiSeen;
+    private int lostTimes;
 
     public DesktopWatch(Context context) {
         prefs = PreferenceManager.getDefaultSharedPreferences(context);
         this.context = context.getApplicationContext();
         xServer = context instanceof com.winlator.XServerDisplayActivity
             ? ((com.winlator.XServerDisplayActivity) context).getXServer() : null;
+        AppSwitch.started();
     }
 
     /** Winlator's desktop rule (XServerDisplayActivity): an explorer.exe window shown for the first time. */
@@ -55,7 +59,7 @@ public final class DesktopWatch {
          * first one is noted, the others only if they had SAI's windows */
         if (first || r.kept > 0) note(DesktopInput.desktopText(after, r));
         /* shown after SAI's window: it may have taken the foreground from SAI (SaiWake) */
-        if (saiSeen && xServer != null) SaiWake.later("1 s after a window of Wine's desktop came after SAI's", 1000, this::noteFromElsewhere);
+        if (saiSeen && xServer != null) SaiWake.later("1 s after a window of Wine's desktop came after SAI's", 1000, this::noteFromElsewhere, true);
     }
 
     /** Any window shown: the first time it is SAI's main window, the order is noted. */
@@ -71,8 +75,8 @@ public final class DesktopWatch {
          * makes it active it eats every click (SaiWake, #14, #18). What was
          * done goes into the start order, so Report a problem shows it. */
         if (xServer != null) {
-            SaiWake.saiShown(xServer, window);
-            SaiWake.later("3 s after SAI's window", 3000, this::noteFromElsewhere, 5000);
+            SaiWake.saiShown(xServer, window, this::lost);
+            SaiWake.later("3 s after SAI's window", 3000, this::noteFromElsewhere, true);
         }
     }
 
@@ -86,6 +90,14 @@ public final class DesktopWatch {
     /** note() from another thread (SaiWake's) */
     private synchronized void noteFromElsewhere(String text) {
         note(text);
+    }
+
+    /** SAI was not active at some later moment, and what was done (SaiWake.lost).
+     *  The first few of a start go into the report, all of them into the speed log. */
+    private synchronized void lost(String text) {
+        String at = DesktopInput.seconds(SystemClock.uptimeMillis() - startMs) + " " + text;
+        if (++lostTimes <= LOST_KEEP) note(at);
+        else SpeedSession.note(at);
     }
 
     private void note(String text) {

@@ -22,7 +22,9 @@ public class PenInputTest {
         public void movePointer(int x, int y) { log.add("move " + x + " " + y); }
         public void pressButton(int b) { log.add("press " + b); }
         public void releaseButton(int b) { log.add("release " + b); }
-        public void sample(int p, float sx, float sy, long evUs) {
+        final List<Integer> azimuths = new ArrayList<>();
+        public void sample(int p, float sx, float sy, int azimuth, long evUs) {
+            azimuths.add(azimuth);
             log.add("sample " + p + " " + (int) sx + " " + (int) sy + " t" + evUs);
         }
         public void setInRange(boolean r) { inRange = r; }
@@ -148,64 +150,57 @@ public class PenInputTest {
         assertEquals("move 70 0", rec.only("move").get(3));
     }
 
+    /** Samples every `stepUs`, one event each, as they come with FasterInk.POINTS. */
+    private int movesOf(int samples, long stepUs, long fromUs) {
+        int before = rec.only("move").size();
+        for (int i = 1; i <= samples; i++)
+            pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(i % 300, 0, 0.5f, fromUs + i * stepUs)));
+        return rec.only("move").size() - before;
+    }
+
     @Test
-    public void unbufferedSamplesAllReachTheDllAndTheCursorMovesOncePerFrame() {
-        /* PROP_UNBUFFERED: an event per sample, 4 ms apart as a 240 Hz
-         * digitizer sends them. THE TRAP is the original's: a cursor move per
-         * event. Every sample to the DLL, the cursor once per 16 ms. */
-        pen.setCursorInterval(PenInput.cursorIntervalFor(true, ""));
+    public void samplesOneByOneMoveTheCursorOncePerRefresh() {
+        /* THE TRAP: an event per sample is a cursor move per sample, and that
+         * crowded the tablet's fast cores (theCursorMovesOncePerEvent...). */
+        pen.setCursorEvery(16_667);
         pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(0, 0, 0.5f, 0)));
-        for (int i = 1; i <= 16; i++) {
-            pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(i * 10, 0, 0.5f, i * 4_000L)));
-        }
-        assertEquals(17, rec.only("sample 2048").size());
-        assertEquals("down, then every fourth sample",
-                     Arrays.asList("move 0 0", "move 20 0", "move 40 0", "move 60 0", "move 80 0"), rec.only("move"));
-        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(170, 0, 0.5f, 68_000L)));
-        assertEquals("the cursor is under the tip at lift", "move 85 0", rec.only("move").get(5));
+        assertEquals("240 samples a second, one second at 60 Hz", 60, movesOf(240, 4_167, 0), 1);
+        assertEquals("every sample still goes to the DLL", 241, rec.only("sample 2048").size());
+        /* samples that do not fit the refreshes: still one per refresh, not fewer */
+        pen.setCursorEvery(11_111);
+        assertEquals("one second at 90 Hz", 90, movesOf(240, 4_167, 2_000_000), 1);
+        pen.setCursorEvery(8_333);
+        assertEquals("one second at 120 Hz", 120, movesOf(240, 4_167, 4_000_000), 1);
+        /* after a pause the moves do not catch up in a burst */
+        assertEquals(1, movesOf(2, 1_000, 9_000_000));
+        pen.setCursorEvery(0);
+        assertEquals("off: an event, a move", 10, movesOf(10, 1_000, 10_000_000));
     }
 
     @Test
-    public void unbufferedIsAskedForOnceAtTheFirstEventAndroidListensTo() {
-        final int pointerDown = 5 | (1 << 8);   /* ACTION_POINTER_DOWN, second pointer: the pen over a resting palm */
-        assertTrue("the pen alone: at its down", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_DOWN));
-        assertFalse("over a palm the down is a pointer down: Android would not listen",
-                    PenInput.askUnbufferedNow(true, false, pointerDown));
-        assertTrue("then at the first move", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_MOVE));
-        assertFalse("once per stroke", PenInput.askUnbufferedNow(true, true, PenInput.ACTION_MOVE));
-        assertFalse("not at the lift", PenInput.askUnbufferedNow(true, false, PenInput.ACTION_UP));
-        assertFalse("switch off: never", PenInput.askUnbufferedNow(false, false, PenInput.ACTION_DOWN));
-    }
-
-    @Test
-    public void theSwitchDecidesUnlessASpeedTestSaysOneOrZero() {
-        assertFalse(PenInput.unbuffered(false, ""));
-        assertFalse(PenInput.unbuffered(false, null));
-        assertTrue(PenInput.unbuffered(true, ""));
-        assertTrue("a speed test turns it on", PenInput.unbuffered(false, " 1 "));
-        assertFalse("and off", PenInput.unbuffered(true, "0"));
-        assertTrue("anything else: the switch", PenInput.unbuffered(true, "yes"));
-        assertFalse(PenInput.UNBUFFERED_BY_DEFAULT);
-    }
-
-    @Test
-    public void theCursorFollowsWhatThePenIsToldAboutItsEvents() {
-        pen.setUnbuffered(true);
+    public void theLastSampleStillMovesTheCursorWhenNoneFollows() {
+        Later later = waiting(0);
+        pen.setCursorEvery(16_667);
         pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(0, 0, 0.5f, 0)));
-        for (int i = 1; i <= 8; i++) pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(i * 10, 0, 0.5f, i * 4_000L)));
-        assertEquals(Arrays.asList("move 0 0", "move 20 0", "move 40 0"), rec.only("move"));
-        assertEquals(9, rec.only("sample 2048").size());
-    }
+        movesOf(1, 1_000, 0);                          /* the first one moves it */
+        pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(80, 40, 0.5f, 3_000)));
+        pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(90, 50, 0.5f, 4_000)));
+        assertEquals("not yet", "move 0 0", rec.only("move").get(rec.only("move").size() - 1));
+        assertEquals(17, later.ms);
+        later.fire();
+        assertEquals("move 45 25", rec.only("move").get(rec.only("move").size() - 1));
+        int n = rec.only("move").size();
+        assertEquals("only one was asked for", null, later.r);
 
-    @Test
-    public void theCursorIntervalIsWhatTheTestAsksForElseAFrameWhenUnbuffered() {
-        assertEquals(0, PenInput.cursorIntervalFor(false, ""));
-        assertEquals(0, PenInput.cursorIntervalFor(false, null));
-        assertEquals(PenInput.UNBUFFERED_CURSOR_MS, PenInput.cursorIntervalFor(true, ""));
-        assertEquals(33, PenInput.cursorIntervalFor(true, " 33 "));
-        assertEquals("0 is a choice: a move per event", 0, PenInput.cursorIntervalFor(true, "0"));
-        assertEquals(1000, PenInput.cursorIntervalFor(false, "5000"));
-        assertEquals("not a number: as if unset", PenInput.UNBUFFERED_CURSOR_MS, PenInput.cursorIntervalFor(true, "x"));
+        /* nothing left behind, or the pen gone: nothing moves */
+        pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(100, 60, 0.5f, 18_000)));
+        pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(110, 60, 0.5f, 19_000)));
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(120, 60, 0.4f, 20_000)));
+        assertEquals("move 60 30", rec.only("move").get(rec.only("move").size() - 1));
+        int after = rec.only("move").size();
+        later.fire();
+        assertEquals(after, rec.only("move").size());
+        assertTrue(after > n);
     }
 
     @Test
@@ -736,5 +731,115 @@ public class PenInputTest {
         pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
         later.fire();
         assertEquals(Boolean.TRUE, rec.inRange);
+    }
+
+    // --- after an error in the middle of a touch (TouchpadView.letGoAfterError) ---
+
+    @Test
+    public void lettingGoEndsTheStrokeAndHoldsNothing() {
+        hoverAt(200, 100, 9);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        rec.log.clear();
+        pen.letGo();
+        assertEquals(Arrays.asList("sample 0 100 50 t0", "release 1"), rec.log);
+        assertFalse(pen.isTouching());
+        rec.log.clear();
+        pen.letGo();
+        assertEquals("nothing held, nothing sent", 0, rec.log.size());
+        /* and the pen draws again */
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(300, 100, 0.5f, 20)));
+        assertEquals(Arrays.asList("press 1"), rec.only("press"));
+    }
+
+    @Test
+    public void lettingGoDuringTheWaitDropsTheClick() {
+        Later later = waiting(40);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
+        pen.letGo();
+        assertEquals("the timer is gone", null, later.r);
+        assertFalse(pen.isTouching());
+        assertEquals(0, rec.only("press").size());
+        /* the next touch is whole: not lifted by the one that was dropped */
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(300, 100, 0.5f, 60)));
+        later.fire();
+        assertEquals(Arrays.asList("press 1"), rec.only("press"));
+        assertEquals(0, rec.only("release").size());
+    }
+
+    // --- which way the pen leans (PenDirection) ---
+
+    /** A pen pointer that leans: points[i] = {x, y, pressure, timeUs, orientation, tilt} in degrees. */
+    private static PenInput.Event evLean(float[]... points) {
+        return new PenInput.Event() {
+            public int historySize() { return points.length - 1; }
+            public float x(int pos) { return points[pos][0]; }
+            public float y(int pos) { return points[pos][1]; }
+            public float pressure(int pos) { return points[pos][2]; }
+            public long timeUs(int pos) { return (long) points[pos][3]; }
+            public float orientation(int pos) { return (float) Math.toRadians(points[pos][4]); }
+            public float tilt(int pos) { return (float) Math.toRadians(points[pos][5]); }
+            public boolean sideButton() { return false; }
+        };
+    }
+
+    @After
+    public void directionBackOn() {
+        PenDirection.setOn(true);
+    }
+
+    @Test
+    public void everyPointCarriesItsOwnLeanHistoryIncluded() {
+        pen.onHover(PenInput.ACTION_HOVER_MOVE, evLean(new float[] {10, 10, 0, 1, -90, 40}));
+        pen.onTouch(PenInput.ACTION_DOWN, evLean(new float[] {10, 10, 0.5f, 2, -80, 40}));
+        pen.onTouch(PenInput.ACTION_MOVE, evLean(new float[] {12, 10, 0.5f, 3, -70, 40},
+            new float[] {14, 10, 0.5f, 4, -60, 40}));
+        pen.onTouch(PenInput.ACTION_UP, evLean(new float[] {14, 10, 0, 5, -50, 40}));
+        assertEquals(Arrays.asList(900, 1000, 1100, 1200, 1300), rec.azimuths);
+    }
+
+    @Test
+    public void anUprightPenKeepsItsLastLean() {
+        pen.onTouch(PenInput.ACTION_DOWN, evLean(new float[] {10, 10, 0.5f, 1, -90, 40}));
+        pen.onTouch(PenInput.ACTION_MOVE, evLean(new float[] {12, 10, 0.5f, 2, 33, 2}));
+        assertEquals(Integer.valueOf(900), rec.azimuths.get(rec.azimuths.size() - 1));
+    }
+
+    @Test
+    public void aPenWithoutTiltSendsWhatItAlwaysDid() {
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(10, 10, 0.5f, 1)));
+        pen.onTouch(PenInput.ACTION_MOVE, ev(false, pt(12, 10, 0.5f, 2)));
+        for (int a : rec.azimuths) assertEquals(0, a);
+    }
+
+    @Test
+    public void switchedOffSaiGetsNoLeanAndOnAgainItIsRightAtOnce() {
+        PenDirection.setOn(false);
+        pen.onTouch(PenInput.ACTION_DOWN, evLean(new float[] {10, 10, 0.5f, 1, -90, 40}));
+        for (int a : rec.azimuths) assertEquals(0, a);
+        PenDirection.setOn(true);
+        pen.onTouch(PenInput.ACTION_MOVE, evLean(new float[] {12, 10, 0.5f, 2, -90, 40}));
+        assertEquals(Integer.valueOf(900), rec.azimuths.get(rec.azimuths.size() - 1));
+    }
+
+    @Test
+    public void pointsHeldByTheStrokeStartWaitKeepTheirOwnLean() {
+        PenPressure.setStartWait(40);
+        try {
+            Runnable[] later = new Runnable[1];
+            pen.setScheduler(new PenInput.Scheduler() {
+                public void schedule(Runnable r, long delayMs) { later[0] = r; }
+                public void cancel(Runnable r) {}
+            });
+            pen.onTouch(PenInput.ACTION_DOWN, evLean(new float[] {10, 10, 0.5f, 1, -90, 40}));
+            pen.onTouch(PenInput.ACTION_MOVE, evLean(new float[] {12, 10, 0.5f, 2, -80, 40},
+                new float[] {14, 10, 0.5f, 3, -70, 40}));
+            rec.azimuths.clear();
+            later[0].run();
+            assertEquals(Arrays.asList(900, 1000, 1100), rec.azimuths);
+        }
+        finally {
+            PenPressure.setStartWait(0);
+        }
     }
 }

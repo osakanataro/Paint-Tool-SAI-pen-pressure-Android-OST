@@ -21,7 +21,6 @@ import com.winlator.xserver.WindowManager;
 import com.winlator.xserver.XServer;
 
 import java.io.File;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
@@ -41,7 +40,7 @@ public final class SaiSession {
     private static final long COVER_FIRST_MS = 120;
 
     /**
-     * The menu's Exit and "SAI Pen: licence and settings": the closing
+     * Leaves without asking SAI (leave() asks it first): the closing
      * cover up and the on-screen keys away first, then `exit` (Winlator's,
      * which stops Wine on this thread and restarts the app). Without it the
      * screen froze on SAI, then black, with the keys still there. On the UI
@@ -53,8 +52,141 @@ public final class SaiSession {
             exit.run();
             return;
         }
-        up.run();
+        Guard.run("the closing cover", up);   /* without it SAI still closes */
         new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(exit, COVER_FIRST_MS);
+    }
+
+    /** Tests only, from a computer: "silent", and SAI is not told to close, as if
+     *  it did not answer (adb shell setprop debug.saipen.exit silent). */
+    static final String PROP_EXIT = "debug.saipen.exit";
+
+    /* for leave(): this session's, and how SAI is */
+    private static volatile SaiExit leaving;
+    private static volatile SaiClosing closingNow;
+    private static volatile boolean saiRuns, saiRan;
+
+    /** winhandler.exe's answer to SaiPenRequests.askState (WinHandler). */
+    public static void saiState(int state) {
+        SpeedSession.saiState(state);
+        SaiExit e = leaving;
+        if (e != null) e.state(state);
+    }
+
+    private static boolean closesAlready() {
+        SaiClosing c = closingNow;
+        return ending || closedStuck || c != null && c.covered();
+    }
+
+    /**
+     * The side menu's Exit and "Pen: licence and settings" (SaiExit says what
+     * happens when): SAI is told to close as its red cross does it, and the
+     * session ends by itself once SAI has gone (watch). `exit`: Winlator's,
+     * for when there is no SAI to wait for. On the UI thread.
+     */
+    public static void leave(XServerDisplayActivity activity, Runnable exit) {
+        SaiExit e = leaving;
+        if (sai == null || e == null) {   /* another program, not SAI */
+            exitCovered(exit);
+            return;
+        }
+        SaiExit.Step step = e.tapped(closesAlready(), StartupCover.up, saiRuns, saiRan, SystemClock.uptimeMillis());
+        Log.i(TAG, "Exit: " + step);
+        switch (step) {
+            case LEAVE:
+                exitCovered(exit);
+                break;
+            case ASK_STARTING:
+                CloseSaiDialog.leave(activity, R.string.saipen_exit_starting_title, R.string.saipen_exit_starting,
+                    () -> exitCovered(exit));
+                break;
+            case ASK_CLOSING:
+                CloseSaiDialog.leave(activity, R.string.saipen_exit_closing_title, R.string.saipen_exit_closing,
+                    () -> exitCovered(exit));
+                break;
+            case CLOSE:
+                closeAndLook(activity, e);
+                break;
+            default:
+        }
+    }
+
+    private static void closeAndLook(XServerDisplayActivity activity, SaiExit e) {
+        final com.winlator.winhandler.WinHandler h = activity.getWinHandler();
+        final long from = SystemClock.uptimeMillis();
+        Guard.run("Exit: letting go of the keys", FloatingKeys::letGo);
+        SaiPenRequests.askState(h);
+        if (!"silent".equals(PenInput.systemProperty(PROP_EXIT).trim())) SaiPenRequests.closeSai(h);
+        final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+        final android.app.AlertDialog[] told = {null};
+        ui.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                SaiExit.Step step = e.look(closesAlready(), SystemClock.uptimeMillis());
+                if (step != SaiExit.Step.NONE)
+                    Log.i(TAG, "Exit: " + step + " after " + (SystemClock.uptimeMillis() - from) + " ms");
+                switch (step) {
+                    case DONE:
+                        if (told[0] != null) told[0].dismiss();
+                        break;
+                    case TELL_WINDOW:
+                        CloseSaiDialog.tell(activity, R.string.saipen_exit_window_title,
+                            activity.getString(R.string.saipen_exit_window));
+                        break;
+                    case TELL_SILENT:
+                        told[0] = CloseSaiDialog.tell(activity, R.string.saipen_exit_silent_title,
+                            activity.getString(R.string.saipen_exit_silent, (int) (SaiExit.ANSWER_MS / 1000)));
+                        /* read: without this the next Exit would do nothing */
+                        told[0].setOnDismissListener(d -> e.stop());
+                        break;
+                    default:
+                }
+                if (!e.waiting()) return;
+                SaiPenRequests.askState(h);
+                ui.postDelayed(this, SaiExit.LOOK_MS);
+            }
+        }, SaiExit.LOOK_MS);
+    }
+
+    /* for closeStuck(): this session's SAI, its exit, and how far it is */
+    private static volatile String sai;
+    private static volatile Runnable exitNow;
+    private static volatile boolean closedStuck, ending;
+
+    /** A SAI that was ended is gone from the process list well before this;
+     *  if not, Pen's screen comes back all the same. */
+    private static final long STUCK_GONE_MS = 5000;
+
+    /**
+     * Ends a SAI that does not answer (CloseSaiDialog, after a yes). Asking
+     * it, as the red cross does, is no use: it would have to answer. Its
+     * process is ended, and then everything goes on as after any close
+     * (watch() sees it gone): the timelapse's last frames, the drawings, the
+     * time per drawing, Pen's screen. SAI has no time to tidy up, so its own
+     * copies of the drawing stay for its Recover Work. Before that, one last
+     * look at what it is doing, for the report. On the UI thread.
+     */
+    public static void closeStuck() {
+        String exe = sai;
+        Runnable exit = exitNow;
+        if (exe == null || exit == null || closedStuck) return;
+        closedStuck = true;
+        SpeedSession.closedStuck();
+        Runnable up = coverUp;
+        if (up != null) Guard.run("the closing cover", up);
+        ScheduledExecutorService t = Guard.timer("sai-close-stuck");
+        t.execute(() -> {
+            File container = SaiPenSetup.containerRoot;
+            if (container != null) SpeedSession.lastLook(new File(container, ".wine/drive_c"));
+            java.util.List<Integer> pids = SaiProcessWatch.pids(new File("/proc"), exe);
+            Log.i(TAG, "SAI does not answer, closed by hand: ending process " + pids);
+            for (int pid : pids) com.winlator.core.ProcessHelper.killProcess(pid);
+        });
+        t.schedule(() -> {
+            if (ending) return;
+            Log.w(TAG, "SAI's process still there " + STUCK_GONE_MS + " ms after it was ended: leaving without it");
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(exit);
+        }, SpeedSession.LAST_LOOK_MAX_MS + STUCK_GONE_MS, TimeUnit.MILLISECONDS);
     }
 
     /** How often the process list is read. Cheap: the app sees only its
@@ -110,6 +242,11 @@ public final class SaiSession {
             ReferencePanel.showAfterClosing();
         };
         coverUp = showCover;
+        closingNow = closing;
+        saiRuns = saiRan = false;
+        leaving = new SaiExit();
+        sai = exeName;
+        exitNow = exitSession;
         final Runnable checkBack = () -> {
             if (closing.stillBack(SystemClock.uptimeMillis())) {
                 Log.i(TAG, "SAI's window stayed back: closing cover down");
@@ -117,7 +254,7 @@ public final class SaiSession {
             }
         };
 
-        xServer.windowManager.addOnWindowModificationListener(new WindowManager.OnWindowModificationListener() {
+        xServer.windowManager.addOnWindowModificationListener(SessionGuard.windows("SAI's window coming and going", new WindowManager.OnWindowModificationListener() {
             @Override
             public void onUnmapWindow(Window window) {
                 if (window.isDesktopWindow() || !SaiStartup.isSaiTitle(window.getName())) return;
@@ -153,7 +290,7 @@ public final class SaiSession {
                     root.postDelayed(checkBack, SaiClosing.BACK_STAY_MS + 50);
                 }
             }
-        });
+        }));
 
         /* gestures' Bring SAI back reaches this session's winhandler.exe */
         if (activity instanceof XServerDisplayActivity)
@@ -163,7 +300,9 @@ public final class SaiSession {
         SaiEnded.catchAppErrors(activity.getFilesDir());
         final boolean[] onScreen = {true};
 
-        final TimelapseRecorder timelapse = TimelapseRecorder.start(SaiPenSetup.containerRoot);
+        /* the container is only being set up now: its folder is asked for later */
+        final TimelapseRecorder timelapse = TimelapseRecorder.start(() -> SaiPenSetup.containerRoot,
+            xServer, activity.getFilesDir());
 
         final File drawingsDir = SaiPenSetup.drawingsFolder();
         drawingsDir.mkdirs();
@@ -199,7 +338,7 @@ public final class SaiSession {
             observerTemp.startWatching();
         }
         catch (Throwable t) {
-            Log.w(TAG, "drawings FileObserver not started", t);
+            Guard.caught("drawings FileObserver not started", t);
         }
         final android.os.FileObserver observer = observerTemp;
 
@@ -222,14 +361,12 @@ public final class SaiSession {
             };
         activity.getApplication().registerActivityLifecycleCallbacks(lifecycle);
 
-        final ScheduledExecutorService thread = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "sai-process-watch");
-            t.setDaemon(true);
-            return t;
-        });
+        final ScheduledExecutorService thread = Guard.timer("sai-process-watch");
         thread.scheduleWithFixedDelay(() -> {
             long now = SystemClock.uptimeMillis();
             boolean running = SaiProcessWatch.isRunning(new File("/proc"), exeName);
+            saiRuns = running;
+            if (running) saiRan = true;
             if (closing.giveUp(running, now)) {
                 Log.i(TAG, "SAI still runs " + SaiClosing.GIVE_UP_MS + " ms after its window went: closing cover down");
                 activity.runOnUiThread(hideCover);
@@ -239,31 +376,40 @@ public final class SaiSession {
                 activity.runOnUiThread(hideCover);
             }
             if (!watch.onPoll(running, now)) return;
+            ending = true;
             thread.shutdown();
             if (observer != null) {
                 try { observer.stopWatching(); } catch (Throwable ignored) {}
             }
-            activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
-            /* SAI's exit code from winhandler.exe: it may come a moment
-             * after the process has gone from /proc */
-            long code = SaiEnded.programExitCode();
-            for (int i = 0; code < 0 && i < EXIT_CODE_WAIT_MS / 50; i++) {
-                SystemClock.sleep(50);
-                code = SaiEnded.programExitCode();
-            }
-            Log.i(TAG, "SAI's exit code: " + (code < 0 ? "not told" : SaiEnded.code(code)));
-            if (!onScreen[0]) {
-                /* nobody closes SAI with its cross from another app: Android ended it */
-                Log.i(TAG, "SAI went away while SAI Pen was in the background");
-                SaiEnded.goneInBackground(activity.getFilesDir());
-            }
-            else if (SaiEnded.saiCrashed(code)) {
-                Log.i(TAG, "SAI stopped with an error of its own");
-                SaiEnded.saiError(activity.getFilesDir(), code);
-            }
+            /* SAI is gone and this runs once: whatever fails below, the rest
+             * is still done and Pen's screen comes back (exitSession at the
+             * end). An error here left "SAI closed" on the screen for good. */
+            Guard.run("the end of SAI: Android's callbacks",
+                () -> activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle));
+            /* closed by hand because it did not answer: no error of SAI's, and nothing to ask about */
+            if (!closedStuck) Guard.run("the end of SAI: how it ended", () -> {
+                /* SAI's exit code from winhandler.exe: it may come a moment
+                 * after the process has gone from /proc */
+                long code = SaiEnded.programExitCode();
+                for (int i = 0; code < 0 && i < EXIT_CODE_WAIT_MS / 50; i++) {
+                    SystemClock.sleep(50);
+                    code = SaiEnded.programExitCode();
+                }
+                Log.i(TAG, "SAI's exit code: " + (code < 0 ? "not told" : SaiEnded.code(code)));
+                if (!onScreen[0]) {
+                    /* nobody closes SAI with its cross from another app: Android ended it */
+                    Log.i(TAG, "SAI went away while SAI Pen was in the background");
+                    SaiEnded.goneInBackground(activity.getFilesDir());
+                }
+                else if (SaiEnded.saiCrashed(code)) {
+                    Log.i(TAG, "SAI stopped with an error of its own");
+                    SaiEnded.saiError(activity.getFilesDir(), code);
+                    StartHelp.saiCrashed(androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity));
+                }
+            });
             Log.i(TAG, "SAI closed: back to SAI Pen's screen");
-            SpeedSession.finish();
-            if (timelapse != null) timelapse.finish();
+            Guard.run("the end of SAI: the speed log", SpeedSession::finish);
+            Guard.run("the end of SAI: the timelapse", timelapse::finish);
             /* what SAI saved inside the app shows on the device at once,
              * behind the closing cover; SAI's process is gone, its files closed.
              * keepOriginals = true: a copy stays inside the app so SAI's
@@ -271,24 +417,26 @@ public final class SaiSession {
              * on the next moveDrawingsOut, sameContent() recognises it and
              * does not copy it again (it only takes space inside the app). */
             File container = SaiPenSetup.containerRoot;
-            if (container != null) SaiPenSetup.moveDrawingsOut(container, true);
-            SaiPenSetup.scanDrawings(activity);
+            if (container != null) Guard.run("the end of SAI: the drawings", () -> SaiPenSetup.moveDrawingsOut(container, true));
+            Guard.run("the end of SAI: telling Android of the drawings", () -> SaiPenSetup.scanDrawings(activity));
             activity.runOnUiThread(() -> {
-                boolean wasUp = cover[0] != null;
-                showCover.run();
-                long wait = wasUp ? 100 : 400;
-                /* with the closing fade: the picture and words fade out first,
-                 * plain grey goes on through the app's restart (a grey start-up
-                 * screen) and fades into SAI Pen's screen (CloseFade) */
-                if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
-                        .getBoolean(CloseFade.PREF, CloseFade.BY_DEFAULT) && cover[0] instanceof ViewGroup) {
-                    ViewGroup g = (ViewGroup) cover[0];
-                    for (int i = 0; i < g.getChildCount(); i++)
-                        g.getChildAt(i).animate().alpha(0f).setDuration(CloseFade.CONTENT_OUT_MS).start();
-                    wait = Math.max(wait, CloseFade.CONTENT_OUT_MS + 50);
-                }
+                long[] wait = {400};
+                Guard.run("the end of SAI: the closing cover", () -> {
+                    if (cover[0] != null) wait[0] = 100;
+                    showCover.run();
+                    /* with the closing fade: the picture and words fade out first,
+                     * plain grey goes on through the app's restart (a grey start-up
+                     * screen) and fades into SAI Pen's screen (CloseFade) */
+                    if (androidx.preference.PreferenceManager.getDefaultSharedPreferences(activity)
+                            .getBoolean(CloseFade.PREF, CloseFade.BY_DEFAULT) && cover[0] instanceof ViewGroup) {
+                        ViewGroup g = (ViewGroup) cover[0];
+                        for (int i = 0; i < g.getChildCount(); i++)
+                            g.getChildAt(i).animate().alpha(0f).setDuration(CloseFade.CONTENT_OUT_MS).start();
+                        wait[0] = Math.max(wait[0], CloseFade.CONTENT_OUT_MS + 50);
+                    }
+                });
                 /* a moment for a new cover to show before the app restarts */
-                root.postDelayed(exitSession, wait);
+                root.postDelayed(exitSession, wait[0]);
             });
         }, 2000, POLL_MS, TimeUnit.MILLISECONDS);
     }
