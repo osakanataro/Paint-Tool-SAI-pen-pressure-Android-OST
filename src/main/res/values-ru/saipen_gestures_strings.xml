@@ -19,6 +19,8 @@
     <string name="saipen_gestures_reset">Вернуть стандартные</string>
     <string name="saipen_gestures_reset_all">Вернуть стандартные для всех жестов</string>
     <string name="saipen_gestures_more_devices">Другие устройства</string>
+    <string name="saipen_gestures_two_drag">Два пальца двигают холст плавно (экспериментально)</string>
+    <string name="saipen_gestures_two_drag_note">Экспериментальная функция, по умолчанию выключена. Холст идёт за пальцами, как с инструментом «рука» в SAI, а не шагами. Начинайте обоими пальцами на холсте: на панели это сработает как нажатие. Пока она включена, сохраняйте рисунок почаще. Если SAI зависнет или холст станет двигаться хуже, выключите её и напишите мне.</string>
     <string name="saipen_gestures_pinch_reverse">Щипок масштабирует наоборот</string>
     <string name="saipen_gestures_pinch_reverse_note">Включите, если в SAI отмечено обратное направление масштаба колесом мыши: SAI переворачивает и щипок.</string>
     <string name="saipen_gestures_edge_note">Свайпы от края работают в середине каждой стороны: остальное Android оставляет для своего жеста «Назад».</string>
@@ -85,4 +87,6 @@
     <string name="saipen_action_pad_keyboard">Показать или скрыть клавиатуру Pen</string>
     <string name="saipen_action_bring_back">Вернуть SAI на весь экран</string>
     <string name="saipen_gestures_cancel">Отмена</string>
+    <string name="saipen_gestures_pen_tablet">Внешний перьевой планшет (перезапустите SAI 2)</string>
+    <string name="saipen_gestures_pen_tablet_note">Включите для перьевого планшета, подключённого по USB, например Wacom Intuos или XP-Pen: Winlator перестанет захватывать указатель, и перо будет работать 1:1. Это та же настройка, что \"Capture pointer on external mouse\" в настройках Winlator, только наоборот. Начнёт действовать при следующем запуске SAI 2. Для мыши оставьте выключенным.</string>
 </resources>

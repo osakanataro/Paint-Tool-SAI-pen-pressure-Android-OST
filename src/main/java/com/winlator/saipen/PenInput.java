@@ -14,12 +14,14 @@ package com.winlator.saipen;
  * - every sample, including the ones Android batched into one event
  *   (the "historical" samples), goes to the DLL with its pressure, so a
  *   quick stroke is not cut down to the screen's frame rate;
- * - the Windows cursor, though, moves once per event, to its newest sample.
- *   Each cursor move travels Winlator's X server, Wine, wineserver and SAI's
- *   message loop, all but the first emulated, while SAI takes the stroke's
- *   points from the DLL anyway. On the Galaxy Tab S6 Lite (2026-11-18) a
- *   move per sample meant 25 to 30 thousand context switches a second while
- *   drawing, with five busy threads queueing for the two fast cores.
+ * - the Windows cursor, though, moves once per screen refresh, to the newest
+ *   sample. Each cursor move travels Winlator's X server, Wine, wineserver and
+ *   SAI's message loop, all but the first emulated, while SAI takes the
+ *   stroke's points from the DLL anyway. On the Galaxy Tab S6 Lite (2026-11-18)
+ *   a move per sample meant 25 to 30 thousand context switches a second while
+ *   drawing, with five busy threads queueing for the two fast cores. Android
+ *   hands over an event per refresh by itself; when the samples come one by one
+ *   (FasterInk.POINTS), {@link #setCursorEvery} keeps the cursor to the same.
  *
  * No Android types here, so the JVM unit tests run it on the Mac.
  * TouchpadView wraps a MotionEvent in {@link Event} and calls in.
@@ -66,66 +68,6 @@ public final class PenInput {
      */
     public static final String PROP_CURSOR_MS = "debug.saipen.cursor_ms";
 
-    /**
-     * Speed test only, no switch in the app: "1" asks Android for the pen's
-     * samples one by one, as they come from the digitizer, while the pen
-     * touches (View.requestUnbufferedDispatch). Otherwise Android hands them
-     * over once per frame, the ones in between as history, which holds each
-     * back by up to a frame (measured on a Surface Pro 7 at 60 Hz, 2026-12-09:
-     * 8 ms at the median).
-     *
-     * The original left this out because every event was a cursor move, and
-     * every cursor move a trip through the X server, Wine and SAI (see the
-     * class note). So with it the cursor moves at most once per
-     * UNBUFFERED_CURSOR_MS, as PROP_CURSOR_MS does, unless PROP_CURSOR_MS
-     * says otherwise; every sample still goes to the DLL at once.
-     * Read when SAI starts:
-     *     adb shell setprop debug.saipen.unbuffered 1   (0: off, "": as the launcher's switch says)
-     */
-    public static final String PROP_UNBUFFERED = "debug.saipen.unbuffered";
-    /** A cursor move per frame of a 60 Hz display, as with buffered events. */
-    public static final int UNBUFFERED_CURSOR_MS = 16;
-
-    /** The launcher's switch for the same (Speed page), off unless the user
-     *  turns it on. Read when SAI starts. */
-    public static final String PREF_UNBUFFERED = "saipen_pen_unbuffered";
-    public static final boolean UNBUFFERED_BY_DEFAULT = false;
-
-    /** Whether the pen's events come unbuffered: what PROP_UNBUFFERED says
-     *  when it is "1" or "0" (a speed test compares the two without a visit
-     *  to the launcher), else the launcher's switch. */
-    public static boolean unbuffered(boolean setting, String prop) {
-        String v = prop == null ? "" : prop.trim();
-        if ("1".equals(v)) return true;
-        if ("0".equals(v)) return false;
-        return setting;
-    }
-
-    /** Whether to ask Android now for the rest of the stroke unbuffered
-     *  (View.requestUnbufferedDispatch). Android takes the request only with
-     *  an event whose own action is ACTION_DOWN or ACTION_MOVE: a pen that
-     *  lands while a palm rests on the glass comes as ACTION_POINTER_DOWN, and
-     *  asking then does nothing. So: at the first event of the stroke that
-     *  Android will listen to, once per stroke.
-     *  rawAction: MotionEvent.getAction(), not masked. */
-    public static boolean askUnbufferedNow(boolean wanted, boolean askedThisStroke, int rawAction) {
-        return wanted && !askedThisStroke && (rawAction == ACTION_DOWN || rawAction == ACTION_MOVE);
-    }
-
-    /** The cursor's interval in ms: what PROP_CURSOR_MS says if it is set (0
-     *  too: a move per event), else UNBUFFERED_CURSOR_MS when the events come
-     *  unbuffered, else 0. */
-    public static int cursorIntervalFor(boolean unbuffered, String cursorMs) {
-        String v = cursorMs == null ? "" : cursorMs.trim();
-        if (!v.isEmpty()) {
-            try {
-                return Math.max(0, Math.min(1000, Integer.parseInt(v)));
-            }
-            catch (NumberFormatException e) { /* as if unset */ }
-        }
-        return unbuffered ? UNBUFFERED_CURSOR_MS : 0;
-    }
-
     /** A number property for a speed test: def when unset or not a number, clamped to 0..max. */
     public static int intProperty(String name, int def, int max) {
         String v = systemProperty(name).trim();
@@ -145,6 +87,10 @@ public final class PenInput {
         float x(int pos);
         float y(int pos);
         float pressure(int pos);
+        /** Which way the pen points and how far it leans, in radians
+         *  (AXIS_ORIENTATION, AXIS_TILT); 0 on pens without tilt. */
+        default float orientation(int pos) { return 0f; }
+        default float tilt(int pos) { return 0f; }
         /** event time in microseconds, monotonic clock */
         long timeUs(int pos);
         boolean sideButton();
@@ -197,8 +143,9 @@ public final class PenInput {
         void movePointer(int x, int y);
         void pressButton(int button);
         void releaseButton(int button);
-        /** p: 0 = hovering, 1..pmax touching; sx, sy: X screen point */
-        void sample(int p, float sx, float sy, long evUs);
+        /** p: 0 = hovering, 1..pmax touching; sx, sy: X screen point;
+         *  azimuth: which way the pen leans (PenDirection) */
+        void sample(int p, float sx, float sy, int azimuth, long evUs);
         void setInRange(boolean inRange);
     }
 
@@ -225,10 +172,16 @@ public final class PenInput {
     private boolean hoverSide = false;   /* the side button was down at the last hover */
     private boolean hoverSecond = false; /* and the second side button */
     private float lastX, lastY;
+    private int lastAzimuth = 0;         /* PenDirection.azimuth of the last point */
     private boolean hoveredSinceLift = false;
     private boolean ignoreHover = false;
     private long cursorMinUs = 0;        /* PROP_CURSOR_MS; 0: a move per event */
     private long cursorAtUs = Long.MIN_VALUE / 2;
+    private long cursorEveryUs = 0;      /* setCursorEvery; 0: a move per event */
+    private long cursorDueUs = Long.MIN_VALUE / 2;
+    private boolean cursorBehind = false;    /* the newest sample has not moved the cursor yet */
+    private boolean cursorAsked = false;     /* catchUp is scheduled */
+    private final Runnable catchUp = this::cursorCatchesUp;
 
     /* THE STROKE START WAIT (PenPressure.startWaitMs, Pen pressure > More).
      * While `starting`, the pen touches but the click has not gone out yet:
@@ -239,10 +192,12 @@ public final class PenInput {
     private boolean starting = false;
     private boolean startSide, startSecond, startEraser;
     private float startX, startY, startPressure;
+    private int startAzimuth;
     private long startUs;
     private static final int START_CAP = 512;   /* points kept; later ones replace the newest */
     private final float[] waitX = new float[START_CAP], waitY = new float[START_CAP], waitP = new float[START_CAP];
     private final long[] waitUs = new long[START_CAP];
+    private final int[] waitAzimuth = new int[START_CAP];
     private int waitN = 0;
     private boolean startLifted = false;
     /* SAI Pen OST: what the hover events said after the lift, while the click waited (see onHover()) */
@@ -257,18 +212,23 @@ public final class PenInput {
         this.pmax = pmax;
         this.screenW = screenW;
         this.screenH = screenH;
-        setUnbuffered(false);
-    }
-
-    /** Tells whether the events come unbuffered (unbuffered(setting, prop)):
-     *  the cursor's interval follows, see cursorIntervalFor. */
-    public void setUnbuffered(boolean unbuffered) {
-        setCursorInterval(cursorIntervalFor(unbuffered, systemProperty(PROP_CURSOR_MS)));
+        setCursorInterval(intProperty(PROP_CURSOR_MS, 0, 1000));
     }
 
     /** PROP_CURSOR_MS: while touching, at most one cursor move per ms (0: one per event). */
     public void setCursorInterval(int ms) {
         cursorMinUs = ms * 1000L;
+    }
+
+    /**
+     * While touching, move the cursor once per this many microseconds, a screen
+     * refresh, also when the samples come one by one (0: once per event). Of the
+     * samples in between only the DLL gets to know; when none follows, the last
+     * one still moves the cursor, a refresh later.
+     */
+    public void setCursorEvery(long us) {
+        cursorEveryUs = Math.max(0, us);
+        cursorDueUs = Long.MIN_VALUE / 2;
     }
 
     /** An Android system property, "" when unset or unreadable. Reflection,
@@ -286,6 +246,39 @@ public final class PenInput {
 
     public static boolean isPenTool(int toolType) {
         return toolType == TOOL_TYPE_STYLUS || toolType == TOOL_TYPE_ERASER;
+    }
+
+    /* MotionEvent.getButtonState() bits (android.view.MotionEvent), copied
+     * so the button decisions below run in the JVM tests too */
+    public static final int MOTION_BUTTON_SECONDARY = 2;
+    public static final int MOTION_BUTTON_TERTIARY = 4;
+    public static final int MOTION_BUTTON_STYLUS_PRIMARY = 32;
+    public static final int MOTION_BUTTON_STYLUS_SECONDARY = 64;
+
+    /**
+     * The pen's other end, on pens that have an eraser end: the Gestures row
+     * "the eraser end" (Gestures.Input.PEN_ERASER) acts on it.
+     *
+     * THE TRAP: this is decided here, not in TouchpadView's MotionEvent
+     * wrapper alone. That wrapper is in the Winlator patch, which the JVM
+     * tests cannot reach; until 2026-12-14 it never said "eraser", so the
+     * eraser end always drew, whatever its Gestures row said, while every
+     * test here passed with a made-up event that did.
+     */
+    public static boolean isEraserTool(int toolType) {
+        return toolType == TOOL_TYPE_ERASER;
+    }
+
+    /** The pen's (first) side button in a MotionEvent's button state:
+     *  Android's own name for it, or the right button some pens send. */
+    public static boolean sideButtonIn(int buttonState) {
+        return (buttonState & (MOTION_BUTTON_STYLUS_PRIMARY | MOTION_BUTTON_SECONDARY)) != 0;
+    }
+
+    /** The pen's second side button: Android's own name for it, or the
+     *  middle button that some tablets' drivers send instead. */
+    public static boolean secondButtonIn(int buttonState) {
+        return (buttonState & (MOTION_BUTTON_STYLUS_SECONDARY | MOTION_BUTTON_TERTIARY)) != 0;
     }
 
     /** Testing only (PROP_TEST_NO_HOVER): drop every hover event. */
@@ -376,6 +369,22 @@ public final class PenInput {
         }
     }
 
+    /** After an error in the middle of a touch: the stroke ends where it
+     *  was, nothing stays held, and what waited for its click is dropped. */
+    public void letGo() {
+        if (starting) {
+            scheduler.cancel(startNow);
+            starting = false;
+            /* SAI Pen OST (review of the 0.7.5 merge): the click is dropped, but
+             * what the hover events said while it waited is still owed, or the
+             * sender goes on saying "a pen is here" after the pen left */
+            if (startLifted) sayStartRange();
+            startLifted = false;
+            waitN = 0;
+        }
+        if (heldButton != 0) lift(0);    /* 0: no event time */
+    }
+
     /** A hover event of the pen (it is near the glass, not touching). */
     public void onHover(int action, Event e) {
         if (ignoreHover) return;
@@ -394,7 +403,7 @@ public final class PenInput {
                 for (int pos = 0; pos <= e.historySize(); pos++) {
                     if (pos == e.historySize()) place(e, pos);
                     else locate(e, pos);
-                    sink.sample(0, lastX, lastY, e.timeUs(pos));
+                    send(0, e.timeUs(pos));
                 }
                 sink.setInRange(true);
                 /* the side button pressed in the air: once per press */
@@ -441,7 +450,7 @@ public final class PenInput {
          */
         int wait = scheduler == null ? 0 : PenPressure.startWaitMs();
         if (wait > 0) {
-            sink.sample(0, lastX, lastY, e.timeUs(pos));
+            send(0, e.timeUs(pos));
             starting = true;
             startSide = e.sideButton();
             startSecond = e.secondButton();
@@ -449,6 +458,7 @@ public final class PenInput {
             startX = lastX;
             startY = lastY;
             startPressure = e.pressure(pos);
+            startAzimuth = lastAzimuth;
             startUs = e.timeUs(pos);
             waitN = 0;
             startLifted = false;
@@ -456,7 +466,7 @@ public final class PenInput {
             scheduler.schedule(startNow, wait);
             return;
         }
-        if (!hoveredSinceLift) sink.sample(0, lastX, lastY, e.timeUs(pos));
+        if (!hoveredSinceLift) send(0, e.timeUs(pos));
         press(e.sideButton(), e.secondButton(), e.eraser(), e.pressure(pos), e.timeUs(pos));
     }
 
@@ -469,7 +479,7 @@ public final class PenInput {
         if (heldButton != BUTTON_RIGHT && heldButton != NO_BUTTON) heldButton = BUTTON_LEFT;
         /* the sample goes out BEFORE the button: on the Mac, too, our
          * pen-down datagram reaches the DLL before Wine's click does */
-        sink.sample(pressureOf(pressure), lastX, lastY, evUs);
+        send(pressureOf(pressure), evUs);
         if (heldButton != NO_BUTTON) sink.pressButton(heldButton);
     }
 
@@ -491,7 +501,7 @@ public final class PenInput {
                 scheduler.cancel(startNow);
                 starting = false;
                 waitN = 0;
-                sink.sample(0, lastX, lastY, e.timeUs(e.historySize()));
+                send(0, e.timeUs(e.historySize()));
                 return true;
             default:
                 /* a new touch-down: the waiting one goes out first, then
@@ -510,6 +520,8 @@ public final class PenInput {
         waitY[i] = pt[1];
         waitP[i] = e.pressure(pos);
         waitUs[i] = e.timeUs(pos);
+        lean(e, pos);
+        waitAzimuth[i] = lastAzimuth;
     }
 
     /** The wait is over: the click, then the points drawn meanwhile, then
@@ -520,12 +532,16 @@ public final class PenInput {
         starting = false;
         lastX = startX;
         lastY = startY;
+        int newest = lastAzimuth;
+        lastAzimuth = startAzimuth;
         press(startSide, startSecond, startEraser, startPressure, startUs);
         for (int i = 0; i < waitN; i++) {
             lastX = waitX[i];
             lastY = waitY[i];
-            sink.sample(pressureOf(waitP[i]), lastX, lastY, waitUs[i]);
+            lastAzimuth = waitAzimuth[i];
+            send(pressureOf(waitP[i]), waitUs[i]);
         }
+        lastAzimuth = newest;
         if (waitN > 0) {
             sink.movePointer(clampX(), clampY());
             cursorAtUs = waitUs[waitN - 1];
@@ -534,30 +550,62 @@ public final class PenInput {
         if (startLifted) {
             startLifted = false;
             lift(startLiftUs);
-            /* SAI Pen OST: what onHover() would have said meanwhile */
-            if (startRange == RANGE_LEFT) {
-                hoverSide = false;
-                hoverSecond = false;
-                sink.setInRange(false);
-            }
-            else if (startRange == RANGE_IN) sink.setInRange(true);
-            startRange = RANGE_UNSAID;
+            sayStartRange();
         }
+    }
+
+    /** SAI Pen OST: what onHover() would have said while the click waited. */
+    private void sayStartRange() {
+        if (startRange == RANGE_LEFT) {
+            hoverSide = false;
+            hoverSecond = false;
+            sink.setInRange(false);
+        }
+        else if (startRange == RANGE_IN) sink.setInRange(true);
+        startRange = RANGE_UNSAID;
     }
 
     /** moveCursor: only for the event's newest sample (see the class note) */
     private void touchingAt(Event e, int pos, boolean moveCursor) {
         long t = e.timeUs(pos);
-        if (moveCursor && (cursorMinUs == 0 || t - cursorAtUs >= cursorMinUs)) {
+        if (moveCursor && cursorDue(t)) {
             place(e, pos);
             cursorAtUs = t;
         }
-        else locate(e, pos);
-        sink.sample(pressureAt(e, pos), lastX, lastY, e.timeUs(pos));
+        else {
+            locate(e, pos);
+            if (moveCursor && cursorEveryUs > 0) cursorLater();
+        }
+        send(pressureAt(e, pos), e.timeUs(pos));
+    }
+
+    /** May the cursor move with this sample? Counted from when a move was due,
+     *  not from when it came: the pen's samples and the display's refreshes do
+     *  not fit, and counted from the move it would fall behind the display. */
+    private boolean cursorDue(long t) {
+        if (cursorMinUs > 0 && t - cursorAtUs < cursorMinUs) return false;
+        if (cursorEveryUs == 0) return true;
+        if (t < cursorDueUs) return false;
+        cursorDueUs = t - cursorDueUs >= cursorEveryUs ? t + cursorEveryUs : cursorDueUs + cursorEveryUs;
+        return true;
+    }
+
+    /** The cursor stayed behind this sample: if none follows, it still gets there. */
+    private void cursorLater() {
+        cursorBehind = true;
+        if (cursorAsked || scheduler == null) return;
+        cursorAsked = true;
+        scheduler.schedule(catchUp, cursorEveryUs / 1000 + 1);
+    }
+
+    private void cursorCatchesUp() {
+        cursorAsked = false;
+        if (cursorBehind && heldButton != 0) sink.movePointer(clampX(), clampY());
+        cursorBehind = false;
     }
 
     private void lift(long evUs) {
-        sink.sample(0, lastX, lastY, evUs);
+        send(0, evUs);
         PenPressure.lifted();
         if (heldButton != NO_BUTTON) sink.releaseButton(heldButton);
         heldButton = 0;
@@ -577,8 +625,19 @@ public final class PenInput {
         return PenWire.pressureLevel(PenPressure.apply(pressure), true, pmax);
     }
 
-    /** The sample's X screen point into lastX/lastY, cursor untouched. */
+    /** One sample at lastX/lastY, leaning lastAzimuth. */
+    private void send(int p, long evUs) {
+        sink.sample(p, lastX, lastY, PenDirection.isOn() ? lastAzimuth : 0, evUs);
+    }
+
+    /** Which way the pen leans at this point, into lastAzimuth. */
+    private void lean(Event e, int pos) {
+        lastAzimuth = PenDirection.azimuth(e.orientation(pos), e.tilt(pos), lastAzimuth);
+    }
+
+    /** The sample's X screen point into lastX/lastY and its lean, cursor untouched. */
     private void locate(Event e, int pos) {
+        lean(e, pos);
         transform.apply(e.x(pos), e.y(pos), pt);
         lastX = pt[0];
         lastY = pt[1];
@@ -589,6 +648,7 @@ public final class PenInput {
         locate(e, pos);
         /* THE TRAP: Winlator's XServer.injectPointerMove() does not clamp,
          * and a pen over the letterbox bars maps outside the X screen. */
+        cursorBehind = false;
         sink.movePointer(clampX(), clampY());
     }
 

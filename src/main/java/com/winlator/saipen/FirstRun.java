@@ -19,6 +19,11 @@ public final class FirstRun {
     public static final boolean TIMELAPSE = true;
     /** Speed logs: on, they fill the fast cores table. */
     public static final boolean SPEED_LOG = true;
+    /** Faster ink: on for everyone (the owner, 2026-12-25); off is Pen up to 0.7.4. */
+    public static final boolean FASTER_INK = true;
+    /** Its second part, every pen point right away: on in the test build; for a
+     *  release the owner decides after trying it on the tablet. */
+    public static final boolean POINTS_RIGHT_AWAY = true;
     /** Palm rejection: each check off until tried on that tablet. */
     public static final boolean PALM_ANDROID = false;
     public static final boolean PALM_PEN_NEAR = false;
@@ -34,4 +39,7 @@ public final class FirstRun {
     /** The cheat sheet (CheatSheetDialog): not seen yet, so it opens by
      *  itself the first time SAI Pen's screen opens. */
     public static final boolean CHEAT_SHEET_SEEN = false;
+    /** How big SAI's buttons and text are on a new install, in percent: the
+     *  same for everyone, not SaiSize.FIT (the owner, 2026-12-24). */
+    public static final int SAI_SIZE = 150;
 }

@@ -25,8 +25,9 @@
 
 /* one pen sample from the mac helper: pressure 0..g_max_press plus (optionally) a
  * position in mac coords — origin bottom-left, y-up, 8x fixed point — and the
- * virtual-desktop size in the same units. */
-typedef struct { int press, x, y, w, h, has_pos; } WTC_SAMPLE;
+ * virtual-desktop size in the same units. `az`: which way the pen leans
+ * (wtc_azimuth); 0 when the sender does not say. */
+typedef struct { int press, x, y, w, h, has_pos, az; } WTC_SAMPLE;
 
 /* Parse "p [x y w h]" into a sample. Returns 1 on success, 0 on a torn/invalid
  * read (caller keeps its previous sample — treating torn reads as pen-up caused
@@ -39,6 +40,7 @@ static int wtc_parse_sample(const char *buf, WTC_SAMPLE *out) {
     if (n < 1 || p < 0) return 0;
     if (p > WTC_MAX_PRESS) p = WTC_MAX_PRESS;
     out->press = p;
+    out->az = 0;                        /* the file never says */
     if (n == 5 && w > 0 && h > 0) { out->x = x; out->y = y; out->w = w; out->h = h; out->has_pos = 1; }
     else out->has_pos = 0;
     return 1;
@@ -191,8 +193,7 @@ static int wtc_cursor_streak(int streak, int32_t ourX, int32_t ourY,
 
 /* GETTING SAI TO RE-READ ITS TABLET AREA AFTER A SCREEN CHANGE (#37).
  *
- * Read from sai2.exe (static disassembly, SAI2 build of 5,171,200 bytes; see
- * MULTI-MONITOR-FINDINGS.md for addresses). SAI copies the tablet area out of
+ * (More in MULTI-MONITOR-FINDINGS.md.) SAI copies the tablet area out of
  * WTGetW() into its own fields and maps every packet with those copies. It
  * calls WTGetW() at start-up and in exactly one other place: on WT_CTXOVERLAP
  * (base + 4) arriving at its WinTab control window, class
@@ -203,7 +204,7 @@ static int wtc_cursor_streak(int streak, int32_t ourX, int32_t ourY,
  *
  * So the extra message goes out only when the window SAI gave us is the
  * control window. THE TRAP: the message number and the class name are what
- * SAI's code compares against; "tidying" either (base + 3, a different
+ * SAI goes by; "tidying" either (base + 3, a different
  * spelling, a case-insensitive guess at another class) silently brings back
  * "restart SAI for pressure there" with nothing failing at build time. */
 #define WTC_CTXOVERLAP_OFFSET 4
@@ -700,26 +701,216 @@ typedef struct { int has; uint32_t ev, tx, n; int ev_bad; } WTC_TIMES;
 /* a - b for two wire values, right across the 2^31 wrap */
 static uint32_t wtc_wire_diff(uint32_t a, uint32_t b) { return (a - b) & WTC_WIRE_MASK; }
 
-typedef struct { long seq; int p, x, y, w, h; WTC_TIMES tm; } WTC_DGRAM;
+typedef struct { long seq; int p, x, y, w, h; WTC_TIMES tm; int az; } WTC_DGRAM;
 
-/* One datagram: "seq p x y w h [ev tx n [evok]]". Returns 1 when it holds a
+/* Which way the pen leans, as WinTab's orAzimuth: tenths of a degree
+ * clockwise, 0 = the pen's body leans to the top, 900 = to the right. SAI
+ * turns bristle and scatter brushes set to "Pen Direction" to it. Anything
+ * out of range is 0, what every packet carried before there was a direction. */
+#define WTC_AZIMUTH_TURN 3600
+static int wtc_azimuth(int az) { return az > 0 && az < WTC_AZIMUTH_TURN ? az : 0; }
+
+/* One datagram: "seq p x y w h [ev tx n [evok [az]]]". Returns 1 when it holds a
  * sample. The three extra fields count only if all three are there. `evok` is
  * 1 when `ev` is a real event time; an app that does not send it (nine fields)
- * is taken at its word. */
+ * is taken at its word. `az` (wtc_azimuth) comes from the Android app only. */
 static int wtc_parse_datagram(const char *buf, WTC_DGRAM *d) {
     unsigned ev = 0, tx = 0, n = 0;
-    int got, evok = 1;
+    int got, evok = 1, az = 0;
     memset(d, 0, sizeof *d);
     d->seq = -1; d->p = -1;
-    got = sscanf(buf, "%ld %d %d %d %d %d %u %u %u %d",
-                 &d->seq, &d->p, &d->x, &d->y, &d->w, &d->h, &ev, &tx, &n, &evok);
+    got = sscanf(buf, "%ld %d %d %d %d %d %u %u %u %d %d",
+                 &d->seq, &d->p, &d->x, &d->y, &d->w, &d->h, &ev, &tx, &n, &evok, &az);
     if (got < 6 || d->p < 0) return 0;
     if (got >= 9) {
         d->tm.has = 1;
         d->tm.ev = ev & WTC_WIRE_MASK; d->tm.tx = tx & WTC_WIRE_MASK; d->tm.n = n & WTC_WIRE_MASK;
         d->tm.ev_bad = (got >= 10 && evok != 1);
     }
+    if (got >= 11) d->az = wtc_azimuth(az);
     return 1;
+}
+
+/* ---- THE INK PAGE (Android only, 2026-12-25) --------------------------------
+ * One small file, C:\saipen_ink.bin, that the Android app makes before SAI
+ * starts and that both sides map into memory. No file (the Mac, an older app):
+ * all of this stays off and the DLL does what it always did.
+ *
+ * WHAT IT IS FOR. SAI's brush thread draws the waiting points, puts the picture
+ * into its window (SetDIBitsToDevice, then ReleaseDC) and goes on with the next
+ * points. But Wine only keeps that picture ("window surface") and sends it to
+ * the X server when a thread of SAI runs out of messages. In practice that is
+ * SAI's UI thread, asleep until the next pen or mouse message, and those come
+ * once per refresh of the display. So a finished picture lay there for up to a
+ * refresh, 17 ms at 60 Hz. With WTC_INK_SEND_NOW the brush thread sends it
+ * itself, right after ReleaseDC (my_ReleaseDC in wintab32.c).
+ *
+ *  - app -> DLL: `want`, read at every picture, so the app can turn it on and
+ *    off while SAI runs and nothing can get lost on the way;
+ *  - DLL -> app: one word per picture, when SAI's brush finished it and how old
+ *    the pen sample in it was. Without it nobody outside SAI knows how long a
+ *    finished picture waits;
+ *  - DLL -> app, for the speed log: how long the first points of a stroke waited
+ *    for SAI to take its click (the HOLD), and how many of the pen's points SAI
+ *    got.
+ *
+ * WTC_INK_NEWEST: with three points posted that SAI has not fetched, the next
+ * one waits (wtc_should_post). Until now it left when the next datagram came or
+ * after 15 ms without one, so the newest point of every bundle of four, which is
+ * what a 60 Hz tablet gets from its pen, came late or was replaced by the next.
+ * With this it goes the moment SAI fetches one of the three (WTPacket).
+ *
+ * WTC_INK_ZOOM, for the pinch. SAI draws its whole canvas again for every zoom
+ * step, on a thread of its own, and nobody outside could see when that was done:
+ * the app waited until no window had changed for 40 ms, and then for its own next
+ * look, so on a Galaxy Tab S6 Lite the next step left 122 ms after the last one,
+ * while the drawing itself took 75. And the steps of one line became as many
+ * wheel messages: SAI began to draw at the first, so the others needed one more
+ * drawing. With this
+ *  - all steps of a line go to SAI in one wheel message (wtc_zoom_delta): SAI adds
+ *    them up and draws once;
+ *  - `zoomed` goes up when the canvas for the line is in SAI's window, and that
+ *    picture leaves Wine at once: when the app gets it, the next step can go.
+ * `views` counts every picture put into the window the last zoom went to, with
+ * this bit or without, for the app's zoom log.
+ *
+ * All times are in the APP's clock, in microseconds modulo 2^31, like ev and tx
+ * on the wire. The app reads the same layout: InkPage.java, and both sides'
+ * tests read tests/fixtures/android-ink-words.txt in the Android repository. */
+#define WTC_INK_MAGIC    0x314B4E49u    /* the bytes "INK1" */
+#define WTC_INK_BYTES    4096
+#define WTC_INK_SEND_NOW 1u             /* want: send SAI's finished picture at once */
+#define WTC_INK_NEWEST   2u             /* want: a point that waits goes when SAI fetches one */
+#define WTC_INK_ZOOM     4u             /* want: a zoom goes in one message, and `zoomed` says when it is drawn */
+#define WTC_INK_READY    1u             /* state: the DLL sees SAI finish its pictures */
+#define WTC_INK_NO_HOOK  2u             /* state: it could not get in, `want` does nothing */
+#define WTC_INK_RING     64
+typedef struct {
+    uint32_t magic;                     /* app, before SAI starts */
+    uint32_t want;                      /* app, any time */
+    uint32_t state;                     /* DLL, once */
+    uint32_t count;                     /* DLL: the number of the newest picture, from 1 */
+    uint32_t hold;                      /* DLL: how the newest stroke start's wait ended (wtc_ink_hold) */
+    uint32_t got, taken;                /* DLL: the pen's points while it touches: come in, fetched by SAI */
+    uint32_t zoomed;                    /* DLL: zoom lines whose canvas is in SAI's window (WTC_INK_ZOOM) */
+    uint32_t views;                     /* DLL: pictures SAI put into the window the last zoom went to */
+    uint32_t spare[7];
+    uint64_t ring[WTC_INK_RING];        /* DLL: picture n in slot n % WTC_INK_RING (wtc_ink_word) */
+} WTC_INKPAGE;
+
+/* One picture in one 64-bit word, written with one store: the reader can never
+ * see half of it, and the number in it tells a new word from the old one in the
+ * same slot. So neither side needs a lock, which matters: SAI's brush thread runs
+ * at a low priority and must never hold something the pen waits for.
+ *   bits  0..30  when it was finished, the app's clock
+ *   bits 31..52  how old the newest pen sample in it was then, in microseconds
+ *   bits 53..63  the picture's number */
+#define WTC_INK_AGE_NONE 0x3FFFFFu      /* no time known for the sample */
+#define WTC_INK_N_MASK   0x7FFu
+static uint64_t wtc_ink_word(uint32_t n, uint32_t t_us, uint32_t age_us) {
+    if (age_us > WTC_INK_AGE_NONE) age_us = WTC_INK_AGE_NONE;
+    return ((uint64_t)(n & WTC_INK_N_MASK) << 53) | ((uint64_t)age_us << 31) | (t_us & WTC_WIRE_MASK);
+}
+
+/* One stroke start's wait for its click in one 32-bit word, so it too can never
+ * be read half. `why` as in hold_release (wintab32.c): 0 the time limit, 1 the
+ * click, 2 the pen lifted first.
+ *   bits  0..19  how long, in microseconds
+ *   bits 20..21  why it ended
+ *   bits 22..31  the number of the wait, from 1 */
+static uint32_t wtc_ink_hold(uint32_t n, int why, uint32_t us) {
+    if (us > 0xFFFFFu) us = 0xFFFFFu;
+    return (n & 0x3FFu) << 22 | ((uint32_t)why & 3u) << 20 | us;
+}
+
+/* WHICH PEN POINT IS IN WHICH PICTURE. SAI's brush thread takes every point that
+ * waits, draws them all and shows one picture.
+ * So a picture holds every point SAI had fetched when the thread began it: if
+ * points were waiting when the last picture was done, all of those; if none was,
+ * the first one that came after and woke it. Points that came while it was
+ * drawing may be in as well; what is said here is the least that is surely in,
+ * so the ink is never called newer than it is.
+ * Points are counted from 1 in the order SAI fetched them. */
+typedef struct { uint32_t in, seen; } WTC_INKTRACK;   /* the newest point in the last picture;
+                                                         points fetched when it was done */
+/* A picture is done and SAI has fetched `fetched` points so far. The number of
+ * the newest point surely in it, 0 if there is no new one in it. */
+static uint32_t wtc_ink_point(WTC_INKTRACK *k, uint32_t fetched) {
+    uint32_t p = 0;
+    if (k->seen != k->in)          p = k->seen;
+    else if (fetched != k->seen)   p = k->seen + 1u;
+    if (p) k->in = p;
+    k->seen = fetched;
+    return p;
+}
+
+/* THE WHEEL FOR A PINCH. SAI divides a wheel message's amount by 120 (one notch)
+ * and zooms by that many steps of its list with one redraw, so all steps of a
+ * line fit into one message. At most 8: a violent pinch shouldn't fling the zoom. */
+#define WTC_ZOOM_AT_ONCE 8
+static int wtc_zoom_delta(int steps) {
+    if (steps > WTC_ZOOM_AT_ONCE) steps = WTC_ZOOM_AT_ONCE;
+    if (steps < -WTC_ZOOM_AT_ONCE) steps = -WTC_ZOOM_AT_ONCE;
+    return steps * 120;
+}
+
+/* WHEN HAS SAI DRAWN A ZOOM? Our producer posts the line's message, SAI's UI thread
+ * takes it off its queue and works out the new view, another thread of SAI's draws
+ * it. Then there are two kinds of SAI:
+ *  - the Alpha versions: the drawing thread puts the canvas into the window itself.
+ *    The first such picture after SAI took the message is the one;
+ *  - Preview.2026.07.02b, SAI's stable version: the drawing thread sends the UI
+ *    thread SAI's "work done" message, and the UI thread paints the window while it
+ *    acts on that. (Or did just before it: with a selection SAI paints the whole
+ *    canvas 20 times a second for the moving dashes, and a new view that is ready
+ *    goes with them. So the message is watched, not the painting.)
+ * A line counts once, however often SAI draws after it.
+ *
+ * THE TRAP: a picture SAI had begun before (its last ink, say) can end just after
+ * the message was taken, and counts for it. Then the app sends one step early; SAI
+ * still draws it. One that ends while the message waits does not count: it cannot
+ * have the new view in it. */
+#define WTC_ZOOM_NONE   0u
+#define WTC_ZOOM_POSTED 1u
+#define WTC_ZOOM_TAKEN  2u
+static void wtc_zoom_posted(uint32_t *st) {           /* the newest line counts; one SAI never drew is forgotten */
+    __atomic_store_n(st, WTC_ZOOM_POSTED, __ATOMIC_SEQ_CST);
+}
+static void wtc_zoom_taken(uint32_t *st) {
+    uint32_t was = WTC_ZOOM_POSTED;
+    __atomic_compare_exchange_n(st, &was, WTC_ZOOM_TAKEN, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+}
+static int wtc_zoom_is_taken(const uint32_t *st) { return __atomic_load_n(st, __ATOMIC_SEQ_CST) == WTC_ZOOM_TAKEN; }
+/* The canvas went into the zoomed window. 1: a line waited for it. */
+static int wtc_zoom_drawn(uint32_t *st) {
+    uint32_t was = WTC_ZOOM_TAKEN;
+    return __atomic_compare_exchange_n(st, &was, WTC_ZOOM_NONE, 0, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+}
+
+/* THE APP'S CLOCK. Every datagram says when the app sent it, in its own clock.
+ * Ours minus that is how far the two clocks are apart plus how long the datagram
+ * took, and the smallest one lately is the one that took least. (Wine's counter
+ * and Android's clock are different Linux clocks: they drift apart slowly, so an
+ * old smallest value must not stay for ever.) */
+#define WTC_INKCLOCK_US 5000000u
+typedef struct { int have, have_old; uint32_t off, old, since; } WTC_INKCLOCK;
+static int wtc_wire_less(uint32_t a, uint32_t b) {    /* a before b, across the wrap */
+    return wtc_wire_diff(b, a) != 0 && wtc_wire_diff(b, a) < 0x40000000u;
+}
+static void wtc_inkclock_step(WTC_INKCLOCK *c, uint32_t ours_us, uint32_t tx_us) {
+    uint32_t d = wtc_wire_diff(ours_us, tx_us), gone = wtc_wire_diff(ours_us, c->since);
+    if (!c->have || gone >= WTC_INKCLOCK_US) {
+        c->have_old = c->have && gone < 2u * WTC_INKCLOCK_US;    /* after a long pause: too old */
+        c->old = c->off;
+        c->off = d;
+        c->since = ours_us & WTC_WIRE_MASK;
+        c->have = 1;
+    }
+    else if (wtc_wire_less(d, c->off)) c->off = d;
+}
+/* ours - this = the app's clock. Only when c->have. */
+static uint32_t wtc_inkclock_off(const WTC_INKCLOCK *c) {
+    return c->have_old && wtc_wire_less(c->old, c->off) ? c->old : c->off;
 }
 
 /* ---- STROKE-START TRACE (diagnostic, debug log only) ------------------------

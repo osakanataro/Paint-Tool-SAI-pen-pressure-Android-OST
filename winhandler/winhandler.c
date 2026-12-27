@@ -40,8 +40,16 @@
  *     CLOSE_SAI 100          nothing more: SAI Pen's own, closes SAI the way
  *                            its red cross does (close_sai below)
  *     TYPE_TEXT 104          int n, n UTF-16LE units: typed as Unicode
+ *     GATHER_SAI 106         -: each of SAI's windows back on the screen
  *                            characters (type_text below); 0x08 is a
  *                            Backspace key press
+ *     SAI_LAYOUT 105         int shown width, int shown height, int strip x,
+ *                            int strip width, int mode: SAI Pen's own, a
+ *                            second screen (sai_layout below)
+ *     WHERE_SAI 107          -: SAI does not answer, or is about to be ended:
+ *                            where it is in its code, into C:\saipen_stuck.txt
+ *                            (where_sai below)
+ *     SAI_STATE 108          -                     -> SAI_STATE back
  *
  *   us -> app
  *     INIT 1                 nothing more; until it comes the app sends nothing
@@ -50,6 +58,9 @@
  *     CURSOR_POS_FEEDBACK 13 short x, short y
  *     OPEN_URL 15            int n, then a second datagram of n bytes (UTF-8)
  *     GET_EXECUTABLE_PATH 21 int n, then a second datagram of n bytes (UTF-16LE), none if n = 0
+ *     SAI_STATE 108          byte: SAI has no window 0, takes input 1, waits for an answer 2
+ *     SAI_LOST 109           byte: 0 nobody has the focus, 1 somebody else; 40 bytes program
+ *                            (0-terminated): SAI is not the active window (wh_lost_step)
  *
  * Left out, as SAI Pen does not use them: the gamepad and MIDI requests
  * (Wine's own drivers talk to the app for those) and PRE_EXEC (sent by
@@ -71,6 +82,10 @@
 #include <wchar.h>
 
 #include "protocol.h"
+#include <stdio.h>
+
+#define WH_WIDE_(s) L##s
+#define WH_WIDE(s) WH_WIDE_(s)
 
 static SOCKET sock = INVALID_SOCKET;
 static struct sockaddr_in app_addr;
@@ -280,6 +295,33 @@ static HANDLE run(const wchar_t *file, const wchar_t *args, const wchar_t *dir)
     return info.hProcess;
 }
 
+/* SAI's start, made shorter: saistart.dll (saistart/saistart.c says what it does)
+ * has to be inside SAI when SAI makes its first window. A Windows hook does that
+ * the documented way: Wine loads the hook's DLL into a program at that moment. It
+ * is set just before SAI starts and taken away as soon as the DLL is in. Without
+ * the DLL, which the app then left out, SAI starts as always. */
+#define START_DLL L"C:\\windows\\system32\\saistart.dll"
+#define START_HOOK_MS 60000          /* SAI did not start: no hook for longer than this */
+static HHOOK start_hook;
+static HANDLE start_in;
+
+static void start_help_on(void)
+{
+    HMODULE dll = LoadLibraryW(START_DLL);
+    HOOKPROC proc = dll ? (HOOKPROC)(void *)GetProcAddress(dll, "SaiStartHook") : NULL;
+    if (!proc) return;
+    start_in = CreateEventW(NULL, TRUE, FALSE, L"saipen_start_in");
+    if (start_in) start_hook = SetWindowsHookExW(WH_CBT, proc, dll, 0);
+}
+
+static DWORD WINAPI start_help_off(LPVOID unused)
+{
+    (void)unused;
+    WaitForSingleObject(start_in, START_HOOK_MS);
+    UnhookWindowsHookEx(start_hook);
+    return 0;
+}
+
 /* Waits for the started program (SAI) to end and tells the app how: its
  * exit code is 0 when SAI closed itself, an exception code when it crashed
  * (PROGRAM_EXIT, protocol.h). The app decides on it once sai2.exe is gone. */
@@ -299,9 +341,15 @@ static DWORD WINAPI watch_program(LPVOID process)
 /* ---- requests --------------------------------------------------------- */
 
 static void close_sai(void);
+static void send_sai_state(void);
 static void restore_sai(void);
 static void bring_back_sai(void);
+static void gather_sai(void);
 static void type_text(const uint16_t *text, int n);
+static void sai_layout(const struct wh_layout *l);
+static DWORD WINAPI where_sai(LPVOID unused);
+static int main_zoomed(HWND w);
+static void fit_main(HWND w);
 
 static void handle(const unsigned char *d, int n)
 {
@@ -407,16 +455,33 @@ static void handle(const unsigned char *d, int n)
     case WH_CLOSE_SAI:
         close_sai();
         break;
+    case WH_SAI_STATE:
+        send_sai_state();
+        break;
     case WH_RESTORE_SAI:
         restore_sai();
         break;
     case WH_BRING_BACK_SAI:
         bring_back_sai();
         break;
+    case WH_GATHER_SAI:
+        gather_sai();
+        break;
+    case WH_WHERE_SAI: {
+        /* on a thread of its own: it takes a second, and keys and clicks go on */
+        HANDLE t = CreateThread(NULL, 0, where_sai, NULL, 0, NULL);
+        if (t) CloseHandle(t);
+        break;
+    }
     case WH_TYPE_TEXT: {
         uint16_t text[WH_TEXT_MAX];
         int n = wh_read_text(&r, text);
         if (n > 0) type_text(text, n);
+        break;
+    }
+    case WH_SAI_LAYOUT: {
+        struct wh_layout l;
+        if (wh_read_layout(&r, &l)) sai_layout(&l);
         break;
     }
     default:
@@ -523,6 +588,200 @@ static BOOL CALLBACK find_sai_main_to_maximize(HWND w, LPARAM p)
 }
 
 /*
+ * SAI's question behind its own window (wh_hidden_question, protocol.h):
+ * brought to the front and given the focus once. And the window log
+ * (wh_sai_state_of): a line in C:\saipen_windows.txt each time the state of
+ * SAI's windows changes, for Report a problem (SaiWindowLog.java). Only
+ * SetWindowPos and SetForegroundWindow on SAI's question: no keys, no clicks.
+ */
+#define WH_TOPS_MAX 64
+
+struct sai_tops {
+    HWND main;
+    DWORD pid;
+    int n;
+    HWND w[WH_TOPS_MAX];
+    struct wh_top t[WH_TOPS_MAX];
+};
+
+/* SAI's shown top-level windows, front first (EnumWindows goes in that order) */
+static BOOL CALLBACK list_sai_tops(HWND w, LPARAM p)
+{
+    struct sai_tops *s = (struct sai_tops *)p;
+    DWORD pid = 0;
+    if (s->n >= WH_TOPS_MAX) return FALSE;
+    GetWindowThreadProcessId(w, &pid);
+    if (pid != s->pid || !IsWindowVisible(w)) return TRUE;
+    s->w[s->n] = w;
+    s->t[s->n].is_main = w == s->main;
+    s->t[s->n].enabled = IsWindowEnabled(w) ? 1 : 0;
+    s->t[s->n].owned = GetWindow(w, GW_OWNER) != NULL;
+    s->n++;
+    return TRUE;
+}
+
+static void list_sai(struct sai_tops *s, HWND main, DWORD pid)
+{
+    s->main = main;
+    s->pid = pid;
+    s->n = 0;
+    if (main) EnumWindows(list_sai_tops, (LPARAM)s);
+}
+
+/* a question's title (SAI's own text), one line, no quotes */
+static void question_title(HWND q, char *u, int size)
+{
+    wchar_t t[64] = L"";
+    GetWindowTextW(q, t, 64);
+    if (WideCharToMultiByte(CP_UTF8, 0, t, -1, u, size, NULL, NULL) <= 0) u[0] = 0;
+    for (char *c = u; *c; c++)
+        if (*c == '"' || *c == '\n' || *c == '\r') *c = ' ';
+}
+
+/* a line of the window log, with the time; the file kept small */
+static void log_line(const char *text)
+{
+    FILE *f = _wfopen(L"C:\\saipen_windows.txt", L"a");
+    if (!f) return;
+    if (fseek(f, 0, SEEK_END) == 0 && ftell(f) > 16384) {
+        fclose(f);
+        f = _wfopen(L"C:\\saipen_windows.txt", L"w");
+        if (!f) return;
+    }
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    fprintf(f, "%04u-%02u-%02u %02u:%02u:%02u %s\n", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond,
+            text);
+    fclose(f);
+}
+
+/* the last question given the focus by the look: once each, not on every look */
+static HWND question_focused;
+
+static void bring_out_question(const struct sai_tops *s, int always)
+{
+    if (!s->main || IsWindowEnabled(s->main)) return;
+    int i = wh_hidden_question(s->t, s->n, always);
+    if (i < 0) return;
+    HWND q = s->w[i];
+    int behind = 0;
+    for (int k = 0; k < i; k++)
+        if (s->t[k].is_main) behind = 1;
+    RECT r;
+    int32_t to[2];
+    int moved = 0;
+    if (always && GetWindowRect(q, &r)) {
+        int32_t rect[4] = { r.left, r.top, r.right - r.left, r.bottom - r.top };
+        moved = wh_into_screen(rect, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN), to);
+    }
+    if (moved) SetWindowPos(q, HWND_TOP, to[0], to[1], 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
+    else SetWindowPos(q, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    if (always || q != question_focused) {
+        SetForegroundWindow(q);
+        question_focused = q;
+    }
+    if (behind || moved) {
+        char u[200], line[300];
+        question_title(q, u, sizeof u);
+        snprintf(line, sizeof line, "question \"%s\" %s%s", u,
+                 behind ? "was behind SAI's window: brought to the front" : "was off the screen: moved onto it",
+                 always ? " (Bring SAI back or Exit SAI)" : "");
+        log_line(line);
+    }
+}
+
+/* Bring SAI back, Exit SAI: SAI waiting on a question brings that out, with the focus */
+static void show_question(HWND main, DWORD pid, int always)
+{
+    if (!main || IsWindowEnabled(main)) return;   /* no question open: the usual case, one call */
+    struct sai_tops s;
+    list_sai(&s, main, pid);
+    bring_out_question(&s, always);
+}
+
+static struct wh_sai_state logged;
+static int have_logged;
+static struct wh_lost lost;
+
+/* SAI is not the active window: told to the app, which makes it active
+ * (SaiWake). The window log says who has the focus: a program's file name
+ * and the kind of its window, never a title. */
+static void tell_lost(HWND fg)
+{
+    char exe[MAX_PATH] = "", cls[64] = "", line[300];
+    if (fg) {
+        DWORD pid = 0;
+        GetWindowThreadProcessId(fg, &pid);
+        process_file_name(pid, exe, sizeof exe);
+        GetClassNameA(fg, cls, sizeof cls);
+    }
+    unsigned char out[WH_LOST_SIZE];
+    wh_pack_lost(out, fg != NULL, exe);
+    send_to_app(out, sizeof out);
+    if (fg) snprintf(line, sizeof line, "SAI is not active, %.80s (%.60s) is: SAI to be made active", exe[0] ? exe : "?", cls);
+    else snprintf(line, sizeof line, "SAI is not active, nothing is: SAI to be made active");
+    log_line(line);
+}
+
+/* Is our DLL (third_party/wintab) in this SAI yet? SAI loads it last, and only
+ * through it can the app make SAI active. It rewrites C:\wt_status.txt about
+ * once a second from then on; a file older than this SAI is an earlier one's. */
+static int dll_in_sai(DWORD pid)
+{
+    static DWORD known;   /* it was in this one */
+    WIN32_FILE_ATTRIBUTE_DATA file;
+    FILETIME started, ended, kernel, user;
+    if (!pid || pid == known) return pid != 0;
+    if (!GetFileAttributesExA("C:\\wt_status.txt", GetFileExInfoStandard, &file)) return 0;
+    HANDLE h = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, pid);
+    if (!h) return 0;
+    int in = GetProcessTimes(h, &started, &ended, &kernel, &user) && CompareFileTime(&file.ftLastWriteTime, &started) > 0;
+    CloseHandle(h);
+    if (in) known = pid;
+    return in;
+}
+
+/* every look: the window log, then a question behind SAI's window to the front */
+static void look_at_sai(HWND main, DWORD pid)
+{
+    struct sai_tops s;
+    list_sai(&s, main, pid);
+    HWND fg = GetForegroundWindow();
+    int fgi = fg ? -1 : -2;
+    for (int k = 0; k < s.n; k++)
+        if (s.w[k] == fg) fgi = k;
+    struct wh_sai_state st;
+    int q;
+    wh_sai_state_of(s.t, s.n, fgi, &st, &q);
+    if (have_logged ? !wh_sai_state_same(&st, &logged) : st.found) {
+        char u[200] = "", line[300];
+        if (q >= 0) question_title(s.w[q], u, sizeof u);
+        wh_sai_state_text(&st, u, line, sizeof line);
+        log_line(line);
+        logged = st;
+        have_logged = 1;
+    }
+    bring_out_question(&s, 0);
+    DWORD owner = 0;
+    if (fg) GetWindowThreadProcessId(fg, &owner);
+    switch (wh_lost_step(&lost, pid, &st, fg && owner == pid, dll_in_sai(pid), (int64_t)GetTickCount64())) {
+    case WH_LOST_TELL:
+        tell_lost(fg);
+        break;
+    case WH_LOST_QUESTION: {
+        char u[200], line[300];
+        SetForegroundWindow(s.w[q]);
+        question_title(s.w[q], u, sizeof u);
+        snprintf(line, sizeof line, "question \"%s\" did not have the focus: given it", u);
+        log_line(line);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+/*
  * Exit SAI on the on-screen keys (wh_close_step, protocol.h): the message
  * SAI's red cross sends, posted to SAI's main window. SAI then does what it
  * always does on its red cross: asks about unsaved drawings, and stays open
@@ -541,10 +800,25 @@ static void close_sai(void)
         break;
     case WH_CLOSE_SHOW_DIALOG:
         SetForegroundWindow(dialog);
+        show_question(m.w, m.pid, 1);   /* behind SAI's window, or never active (GetLastActivePopup misses it) */
         break;
     default:
+        /* disabled, and GetLastActivePopup knows no question: one that never
+         * became active (2026-12-11), still brought out */
+        show_question(m.w, m.pid, 1);
         break;
     }
+}
+
+/* SAI_STATE (wh_sai_state_answer, protocol.h). Nothing is asked of SAI
+ * itself: a frozen one is told apart by the app, from the time. */
+static void send_sai_state(void)
+{
+    struct sai_main m = { NULL, 0 };
+    EnumWindows(find_sai_main, (LPARAM)&m);
+    unsigned char out[2] = { WH_SAI_STATE,
+                             (unsigned char)wh_sai_state_answer(m.w != NULL, m.w && IsWindowEnabled(m.w)) };
+    send_to_app(out, sizeof(out));
 }
 
 /* RESTORE_SAI (wh_restore_step, protocol.h): a minimized SAI back on screen */
@@ -562,10 +836,51 @@ static void bring_back_sai(void)
 {
     struct sai_main m = { NULL, 0 };
     EnumWindows(find_sai_main, (LPARAM)&m);
-    int what = wh_bring_back_step(m.w != NULL, m.w && IsIconic(m.w), m.w && IsZoomed(m.w));
+    int what = wh_bring_back_step(m.w != NULL, m.w && IsIconic(m.w), m.w && main_zoomed(m.w));
     if (what & WH_BACK_RESTORE) ShowWindow(m.w, SW_RESTORE);
-    if (what & WH_BACK_MAXIMIZE) ShowWindow(m.w, SW_MAXIMIZE);
+    if (what & WH_BACK_MAXIMIZE) {
+        ShowWindow(m.w, SW_MAXIMIZE);
+        fit_main(m.w);   /* with a second screen: the tablet's part, not the strip too */
+    }
     if (what & WH_BACK_FRONT) SetForegroundWindow(m.w);
+    if (m.w) show_question(m.w, m.pid, 1);   /* SAI waiting on a question: that in front, with the focus */
+}
+
+/* GATHER_SAI (wh_gather_target, protocol.h): the Windows tab over SAI, for a
+ * window that went where nobody can reach it (a floating view maximized past
+ * the screen, a question off it). Each of SAI's shown windows that it owns:
+ * made normal if maximized, then no bigger than the screen and on it; then
+ * Bring SAI back (its window to the whole screen, a question in front). Only
+ * ShowWindow and SetWindowPos: no keys, no clicks. */
+static void tablet_part(int32_t *sw, int32_t *sh);
+
+static void gather_screen(int32_t *sw, int32_t *sh)
+{
+    *sw = GetSystemMetrics(SM_CXSCREEN);
+    *sh = GetSystemMetrics(SM_CYSCREEN);
+    tablet_part(sw, sh);   /* with a second screen: the tablet's part, not the strip */
+}
+
+static void gather_sai(void)
+{
+    struct sai_main m = { NULL, 0 };
+    EnumWindows(find_sai_main, (LPARAM)&m);
+    if (!m.w) return;
+    struct sai_tops s;
+    list_sai(&s, m.w, m.pid);
+    int32_t sw, sh;
+    gather_screen(&sw, &sh);
+    for (int i = 0; i < s.n; i++) {
+        HWND w = s.w[i];
+        if (s.t[i].is_main || !s.t[i].owned) continue;
+        if (IsZoomed(w)) ShowWindow(w, SW_SHOWNOACTIVATE);   /* normal again, its own size */
+        RECT r;
+        if (!GetWindowRect(w, &r)) continue;
+        int32_t rect[4] = { r.left, r.top, r.right - r.left, r.bottom - r.top }, to[4];
+        if (wh_gather_target(rect, sw, sh, to))
+            SetWindowPos(w, NULL, to[0], to[1], to[2], to[3], SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    bring_back_sai();
 }
 
 /* TYPE_TEXT: each UTF-16 unit as a Unicode key press and release
@@ -595,6 +910,418 @@ static void type_text(const uint16_t *text, int n)
     SendInput((UINT)(2 * n), in, sizeof(INPUT));
 }
 
+/*
+ * SAI_LAYOUT (saipen/SecondScreen.java): the X screen is wider than the tablet,
+ * and a second screen (a TV) shows the strip right of the tablet's part. We do
+ * what a window manager does, nothing more: SAI's main window fills the
+ * tablet's part as if maximized there, dialogs stay where the artist sees them,
+ * and the floating view of the canvas in front goes into the strip once the
+ * artist is back in the main window. SAI draws that view itself, as it draws
+ * any view that nothing covers. Only window positions and sizes (ShowWindow,
+ * SetWindowPos): no keys, no clicks, no messages to SAI, nothing of its memory
+ * or code. wh_layout_target (protocol.h) decides where each window goes.
+ */
+/* the last SAI_LAYOUT, for the maximize at SAI's start and Bring SAI back */
+static struct wh_layout last_layout;
+static volatile LONG have_layout;
+
+/* SAI's main window is maximized, or fitted to the tablet's part in its place */
+static int main_zoomed(HWND w)
+{
+    if (IsZoomed(w)) return 1;
+    if (!have_layout) return 0;
+    RECT r;
+    if (!GetWindowRect(w, &r)) return 0;
+    int32_t rect[4] = { r.left, r.top, r.right - r.left, r.bottom - r.top };
+    return wh_main_fitted(rect, &last_layout);
+}
+
+/* A maximized window of SAI's (its main window, or a floating view the artist
+ * maximized) that reaches into the strip: made normal again, then given the
+ * tablet's part as its size, neither activated nor raised.
+ * - Not SetWindowPlacement: Wine refuses it for another program's window
+ *   (returns 0), so the window stayed over the strip (tablet, 2026-12-11).
+ * - SAI handles the restore by itself and puts its window back where it was
+ *   last (70 px lower on the tablet: the black strip above it). Hence a short
+ *   wait before the move, and the move once more if SAI moved it after. */
+static int fit_rect_is(HWND w, const int32_t to[4])
+{
+    RECT r;
+    return GetWindowRect(w, &r) && r.left == to[0] && r.top == to[1] && r.right - r.left == to[2]
+        && r.bottom - r.top == to[3];
+}
+
+static void fit_main(HWND w)
+{
+    if (!have_layout || !IsZoomed(w)) return;
+    RECT r;
+    if (!GetWindowRect(w, &r)) return;
+    int32_t rect[4] = { r.left, r.top, r.right - r.left, r.bottom - r.top }, to[4];
+    if (!wh_layout_target(WH_WIN_MAIN, rect, 0, 1, &last_layout, to)) return;
+    ShowWindow(w, SW_RESTORE);
+    for (int i = 0; i < 3; i++) {
+        Sleep(150);
+        if (IsZoomed(w)) return;   /* maximized again meanwhile: the next look sees to it */
+        if (fit_rect_is(w, to)) return;
+        SetWindowPos(w, NULL, to[0], to[1], to[2], to[3], SWP_NOACTIVATE | SWP_NOZORDER);
+    }
+}
+
+/* the tablet's part, for Gather SAI's windows: not the strip too */
+static void tablet_part(int32_t *sw, int32_t *sh)
+{
+    if (!have_layout) return;
+    *sw = last_layout.shown_w;
+    *sh = last_layout.shown_h;
+}
+
+struct layout {
+    struct wh_layout l;
+    DWORD sai;                /* SAI's process */
+    HWND front;               /* the foreground window */
+    char canvas[300];         /* the canvas named in the main window's title */
+};
+
+static void window_text_utf8(HWND w, char *out, int size)
+{
+    wchar_t t[256];
+    int n = GetWindowTextW(w, t, 256);
+    int k = n > 0 ? WideCharToMultiByte(CP_UTF8, 0, t, n, out, size - 1, NULL, NULL) : 0;
+    out[k > 0 ? k : 0] = 0;
+}
+
+static BOOL CALLBACK place_sai_window(HWND w, LPARAM p)
+{
+    struct layout *y = (struct layout *)p;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (pid != y->sai || !IsWindowVisible(w)) return TRUE;
+    char t[600];
+    window_text_utf8(w, t, sizeof t);
+    RECT r;
+    if (!GetWindowRect(w, &r)) return TRUE;
+    int kind = WH_WIN_OTHER;
+    if (GetWindow(w, GW_OWNER) == NULL && strncmp(t, "PaintTool SAI", 13) == 0) kind = WH_WIN_MAIN;
+    if (kind == WH_WIN_OTHER && wh_is_view_text(t)) {
+        char c[300];
+        wh_view_canvas(t, c, sizeof c);
+        kind = c[0] && strcmp(c, y->canvas) == 0 ? WH_WIN_VIEW_ACTIVE : WH_WIN_VIEW_OTHER;
+    }
+    if (IsZoomed(w)) {   /* the main window, or a view the artist maximized */
+        fit_main(w);
+        return TRUE;
+    }
+    int32_t rect[4] = { r.left, r.top, r.right - r.left, r.bottom - r.top }, to[4];
+    if (!wh_layout_target(kind, rect, w == y->front, 0, &y->l, to)) return TRUE;
+    UINT flags = SWP_NOACTIVATE | SWP_NOZORDER;
+    if (to[2] == rect[2] && to[3] == rect[3]) flags |= SWP_NOSIZE;
+    SetWindowPos(w, NULL, to[0], to[1], to[2], to[3], flags);
+    return TRUE;
+}
+
+static BOOL CALLBACK find_main_canvas(HWND w, LPARAM p)
+{
+    struct layout *y = (struct layout *)p;
+    DWORD pid = 0;
+    GetWindowThreadProcessId(w, &pid);
+    if (pid != y->sai || !IsWindowVisible(w) || GetWindow(w, GW_OWNER) != NULL) return TRUE;
+    char t[600];
+    window_text_utf8(w, t, sizeof t);
+    if (strncmp(t, "PaintTool SAI", 13) != 0) return TRUE;
+    wh_main_canvas(t, y->canvas, sizeof y->canvas);
+    return FALSE;
+}
+
+static void sai_layout(const struct wh_layout *l)
+{
+    /* (SPI_SETWORKAREA would be the window manager's way, but Wine keeps the work
+     * area per process: SAI would never see it. Hence fit_main.) */
+    last_layout = *l;
+    have_layout = 1;
+    struct sai_main m = { NULL, 0 };
+    EnumWindows(find_sai_main, (LPARAM)&m);
+    if (!m.w) return;
+    static struct layout y;
+    memset(&y, 0, sizeof y);
+    y.l = *l;
+    y.sai = m.pid;
+    y.front = GetForegroundWindow();
+    EnumWindows(find_main_canvas, (LPARAM)&y);
+    EnumWindows(place_sai_window, (LPARAM)&y);
+}
+
+/*
+ * WHERE_SAI (protocol.h): in whose code a frozen SAI goes round: SAI's own,
+ * Wine's, or our DLL's inside it. Asked for only once SAI has not answered for
+ * half a minute, and after Close SAI: its threads are stopped for a moment each
+ * time, so never for a SAI whose picture still changes under the pen
+ * (SpeedSession.stuckTick). They all go on after it.
+ *
+ * SAI's threads' processor time twice, WH_WHERE_MS apart, names the busiest
+ * one. It is looked at WH_WHERE_LOOKS times, the thread of SAI's window a few
+ * times: SuspendThread, GetThreadContext, ResumeThread, the way every debugger
+ * and profiler does it. Written down are places in programs, "sai2.exe+0x2f41a0"
+ * (wh_place), and the last places that called on the way there, from the
+ * thread's stack. Nothing in SAI is changed, and nothing else of it is kept.
+ */
+#define WH_WHERE_MS 400
+#define WH_WHERE_LOOKS 20
+#define WH_WHERE_END_MS 1500      /* no new look after this long: the app waits 2.5 s */
+#define WH_THREADS_MAX 128
+#define WH_CALLERS 8
+#define WH_KINDS 10
+
+struct where {
+    HANDLE process;
+    BOOL wow64;                   /* a 32-bit SAI */
+    struct wh_module m[WH_MODULES_MAX];
+    int modules;
+    ULONGLONG end;
+    FILE *f;
+};
+
+struct where_thread {
+    DWORD id;
+    HANDLE h;
+    uint64_t used;                /* 100 ns */
+};
+
+static uint64_t thread_time(HANDLE h)
+{
+    FILETIME made, ended, kernel, user;
+    if (!GetThreadTimes(h, &made, &ended, &kernel, &user)) return 0;
+    return (((uint64_t)kernel.dwHighDateTime << 32) | kernel.dwLowDateTime)
+         + (((uint64_t)user.dwHighDateTime << 32) | user.dwLowDateTime);
+}
+
+static void where_modules(struct where *w, DWORD pid)
+{
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, pid);
+    if (snap == INVALID_HANDLE_VALUE) return;
+    MODULEENTRY32 me = { .dwSize = sizeof(me) };
+    for (BOOL ok = Module32First(snap, &me); ok && w->modules < WH_MODULES_MAX; ok = Module32Next(snap, &me)) {
+        struct wh_module *m = &w->m[w->modules++];
+        m->base = (uint64_t)(uintptr_t)me.modBaseAddr;
+        m->size = me.modBaseSize;
+        lstrcpynA(m->name, me.szModule, sizeof(m->name));
+    }
+    CloseHandle(snap);
+}
+
+/* where the thread is now, and its stack: 0 if it could not be asked */
+static int where_now(const struct where *w, HANDLE h, uint64_t *at, uint64_t *stack)
+{
+    int ok = 0;
+    if (SuspendThread(h) == (DWORD)-1) return 0;
+    if (w->wow64) {
+        WOW64_CONTEXT c;
+        memset(&c, 0, sizeof(c));
+        c.ContextFlags = WOW64_CONTEXT_CONTROL;
+        if (Wow64GetThreadContext(h, &c)) {
+            *at = c.Eip;
+            *stack = c.Esp;
+            ok = 1;
+        }
+    } else {
+        CONTEXT c;
+        memset(&c, 0, sizeof(c));
+        c.ContextFlags = CONTEXT_CONTROL;
+        if (GetThreadContext(h, &c)) {
+            *at = c.Rip;
+            *stack = c.Rsp;
+            ok = 1;
+        }
+    }
+    ResumeThread(h);
+    return ok;
+}
+
+/* the first `most` places that called, nearest first: numbers on the stack that
+ * point just behind a call (wh_after_call). A guess, as in any debugger without
+ * the program's own notes: an old one left on the stack may be among them. */
+static void where_callers(struct where *w, uint64_t stack, const char *begin, int most)
+{
+    unsigned char page[4096];
+    int slot = w->wow64 ? 4 : 8, named = 0;
+    for (int k = 0; k < 4 && named < most; k++) {
+        /* page by page: reading past the stack's end fails as a whole */
+        SIZE_T want = 4096 - (SIZE_T)(stack & 4095), got = 0;
+        if (!ReadProcessMemory(w->process, (LPCVOID)(uintptr_t)stack, page, want, &got) || got != want) break;
+        for (SIZE_T i = 0; i + slot <= got && named < most; i += slot) {
+            uint64_t v = 0;
+            memcpy(&v, page + i, (size_t)slot);
+            char place[64];
+            unsigned char before[7];
+            SIZE_T n = 0;
+            if (!wh_place(w->m, w->modules, v, place, sizeof(place))) continue;
+            if (!ReadProcessMemory(w->process, (LPCVOID)(uintptr_t)(v - 7), before, 7, &n) || n != 7) continue;
+            if (!wh_after_call(before)) continue;
+            fprintf(w->f, "%s%s", named++ ? ", " : begin, place);
+        }
+        stack += want;
+    }
+}
+
+/* the function a thread began with: whose thread it is */
+static void where_began(const struct where *w, HANDLE h, char *out, size_t size)
+{
+    void *start = NULL;
+    /* 9: ThreadQuerySetWin32StartAddress */
+    typedef LONG (WINAPI *query_fn)(HANDLE, int, void *, ULONG, ULONG *);
+    query_fn query = (query_fn)(void *)GetProcAddress(GetModuleHandleA("ntdll.dll"), "NtQueryInformationThread");
+    if (!query || query(h, 9, &start, sizeof(start), NULL) != 0) start = NULL;
+    wh_place(w->m, w->modules, (uint64_t)(uintptr_t)start, out, size);
+}
+
+/* A thread that waits is always in one of these two: in a system call. */
+static int where_waits(const struct where *w, const struct where_thread *t)
+{
+    uint64_t at = 0, stack = 0;
+    char place[64];
+    if (!where_now(w, t->h, &at, &stack)) return 1;
+    wh_place(w->m, w->modules, at, place, sizeof(place));
+    return strncmp(place, "ntdll.dll", 9) == 0 || strncmp(place, "win32u.dll", 10) == 0;
+}
+
+/* percent: of a core, -1 if this system does not say */
+static void where_thread(struct where *w, const char *who, const struct where_thread *t, int percent, int looks)
+{
+    char place[64];
+    where_began(w, t->h, place, sizeof(place));
+    if (percent < 0) fprintf(w->f, "%s, began at %s\n", who, place);
+    else fprintf(w->f, "%s: %d%% of a core, began at %s\n", who, percent, place);
+
+    struct wh_spots spots = { 0 };
+    uint64_t at = 0, stack = 0;
+    for (int i = 0; i < looks && GetTickCount64() < w->end; i++) {
+        if (i) Sleep(10);
+        if (where_now(w, t->h, &at, &stack)) wh_seen(&spots, at);
+    }
+    if (!spots.looks) {
+        fprintf(w->f, "it could not be looked at\n");
+        return;
+    }
+    char text[500];
+    wh_spots_text(&spots, w->m, w->modules, 6, text, sizeof(text));
+    fprintf(w->f, "it was at %s\n", text);
+    where_callers(w, stack, "called from ", WH_CALLERS);
+    fputc('\n', w->f);
+}
+
+/* and the rest, one look each: whose threads they are and what they wait in.
+ * The same ones together: SAI keeps several that do the same work. */
+static void where_others(struct where *w, const struct where_thread *t, int n, int busiest, int ui)
+{
+    static struct {
+        uint64_t at, stack;
+        char began[64];
+        int times;
+    } kind[WH_KINDS];
+    int kinds = 0;
+    for (int i = 0; i < n && GetTickCount64() < w->end; i++) {
+        uint64_t at = 0, stack = 0;
+        char began[64];
+        int k = 0;
+        if (i == busiest || i == ui || !where_now(w, t[i].h, &at, &stack)) continue;
+        where_began(w, t[i].h, began, sizeof(began));
+        while (k < kinds && (kind[k].at != at || strcmp(kind[k].began, began))) k++;
+        if (k == WH_KINDS) continue;
+        if (k == kinds) {
+            kind[kinds].at = at;
+            kind[kinds].stack = stack;
+            kind[kinds].times = 0;
+            lstrcpynA(kind[kinds++].began, began, sizeof(began));
+        }
+        kind[k].times++;
+    }
+    for (int k = 0; k < kinds; k++) {
+        char place[64];
+        wh_place(w->m, w->modules, kind[k].at, place, sizeof(place));
+        fprintf(w->f, "%s", k ? "; " : "the other threads: ");
+        if (kind[k].times > 1) fprintf(w->f, "%d times ", kind[k].times);
+        fprintf(w->f, "one that began at %s is at %s", kind[k].began, place);
+        where_callers(w, kind[k].stack, " from ", 2);
+    }
+    if (kinds) fputc('\n', w->f);
+}
+
+static void where_pid(DWORD pid, void *ctx)
+{
+    *(DWORD *)ctx = pid;
+}
+
+static DWORD WINAPI where_sai(LPVOID unused)
+{
+    (void)unused;
+    static struct where w;
+    static struct where_thread t[WH_THREADS_MAX];
+    static volatile LONG running;
+    if (InterlockedExchange(&running, 1)) return 0;
+    memset(&w, 0, sizeof(w));
+    int n = 0;
+    ULONGLONG began = GetTickCount64();
+    w.end = began + WH_WHERE_END_MS;
+
+    struct sai_main m = { NULL, 0 };
+    EnumWindows(find_sai_main, (LPARAM)&m);
+    DWORD window = m.w ? GetWindowThreadProcessId(m.w, NULL) : 0;
+    if (!m.pid) for_each_named("sai2.exe", where_pid, &m.pid);
+    w.process = m.pid ? OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ, FALSE, m.pid) : NULL;
+    w.f = w.process ? _wfopen(L"C:\\saipen_stuck.tmp", L"wb") : NULL;
+    if (!w.f) goto out;
+    IsWow64Process(w.process, &w.wow64);
+
+    /* does its window still take messages? An empty one, waited for shortly */
+    DWORD_PTR answer = 0;
+    if (m.w) fprintf(w.f, "SAI's window %s\n",
+                     SendMessageTimeoutW(m.w, WM_NULL, 0, 0, SMTO_ABORTIFHUNG, 200, &answer) ? "answers" : "does not answer");
+
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+    if (snap != INVALID_HANDLE_VALUE) {
+        THREADENTRY32 te = { .dwSize = sizeof(te) };
+        for (BOOL ok = Thread32First(snap, &te); ok && n < WH_THREADS_MAX; ok = Thread32Next(snap, &te)) {
+            if (te.th32OwnerProcessID != m.pid) continue;
+            HANDLE h = OpenThread(THREAD_QUERY_INFORMATION | THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME, FALSE, te.th32ThreadID);
+            if (!h) continue;
+            t[n].id = te.th32ThreadID;
+            t[n].h = h;
+            t[n++].used = thread_time(h);
+        }
+        CloseHandle(snap);
+    }
+    where_modules(&w, m.pid);
+    ULONGLONG from = GetTickCount64();
+    Sleep(WH_WHERE_MS);
+    ULONGLONG ms = GetTickCount64() - from;
+    int busiest = -1, ui = -1;
+    for (int i = 0; i < n; i++) {
+        t[i].used = thread_time(t[i].h) - t[i].used;
+        if (busiest < 0 || t[i].used > t[busiest].used) busiest = i;
+        if (t[i].id == window) ui = i;
+    }
+    /* no times at all (Wine takes them from Linux's /proc): the first one that does not wait */
+    BOOL timed = busiest >= 0 && t[busiest].used;
+    for (int i = 0; !timed && i < n; i++)
+        if (!where_waits(&w, &t[i])) {
+            busiest = i;
+            break;
+        }
+#define WH_PERCENT(x) (timed ? (int)((x).used / 100 / (ms ? ms : 1)) : -1)
+    if (busiest >= 0) where_thread(&w, busiest == ui ? "the busiest thread, SAI's window's" : "the busiest thread",
+                                   &t[busiest], WH_PERCENT(t[busiest]), WH_WHERE_LOOKS);
+    if (ui >= 0 && ui != busiest) where_thread(&w, "SAI's window's thread", &t[ui], WH_PERCENT(t[ui]), 5);
+#undef WH_PERCENT
+    where_others(&w, t, n, busiest, ui);
+    fclose(w.f);
+    /* whole or not there: the app reads it as soon as it sees it */
+    MoveFileExW(L"C:\\saipen_stuck.tmp", L"C:\\" WH_WIDE(WH_WHERE_FILE), MOVEFILE_REPLACE_EXISTING);
+out:
+    for (int i = 0; i < n; i++) CloseHandle(t[i].h);
+    if (w.process) CloseHandle(w.process);
+    InterlockedExchange(&running, 0);
+    return 0;
+}
+
 static DWORD WINAPI maximize_sai(LPVOID unused)
 {
     (void)unused;
@@ -602,10 +1329,11 @@ static DWORD WINAPI maximize_sai(LPVOID unused)
     for (;;) {
         struct sai_main m = { NULL, 0 };
         EnumWindows(find_sai_main_to_maximize, (LPARAM)&m);
-        switch (m.w ? wh_maximize_step(&state, m.pid, IsZoomed(m.w), IsIconic(m.w), (int64_t)GetTickCount64())
+        switch (m.w ? wh_maximize_step(&state, m.pid, main_zoomed(m.w), IsIconic(m.w), (int64_t)GetTickCount64())
                     : WH_SHOW_NOTHING) {
         case WH_SHOW_MAXIMIZE:
             ShowWindow(m.w, SW_MAXIMIZE);
+            fit_main(m.w);   /* with a second screen: the tablet's part, not the strip too */
             break;
         case WH_SHOW_RESTORE:
             ShowWindow(m.w, SW_RESTORE);
@@ -613,7 +1341,14 @@ static DWORD WINAPI maximize_sai(LPVOID unused)
         default:
             break;
         }
-        Sleep((DWORD)wh_maximize_next_ms(&state, (int64_t)GetTickCount64()));
+        /* SAI Pen OST (review of the 0.7.5 merge): the original looks at
+         * whatever find_sai_main finds, the licence notice too. The window
+         * above leaves the notice out (it must not be maximized), so while
+         * only the notice is there, the look still gets it. */
+        struct sai_main seen = m;
+        if (!seen.w) EnumWindows(find_sai_main, (LPARAM)&seen);
+        look_at_sai(seen.w, seen.pid);   /* the window log; a question behind SAI's window: in front */
+        Sleep((DWORD)wh_lost_next_ms(&lost, wh_maximize_next_ms(&state, (int64_t)GetTickCount64())));
     }
     return 0;
 }
@@ -621,6 +1356,15 @@ static DWORD WINAPI maximize_sai(LPVOID unused)
 int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show)
 {
     (void)inst; (void)prev; (void)cmdline; (void)show;
+    /* True pixels, whatever size SAI has. THE TRAP: SaiSize.java makes SAI
+     * bigger through Wine's dpi (LogPixels, 144 for 150%), and Wine hands a
+     * program that says nothing about dpi, as this one was, positions and
+     * sizes divided by that, while the app sends and reads real pixels (the
+     * second screen's layout, the cursor). With real SAI at 150% a window
+     * meant for x = -6 landed at -9, and at -6 with this line (2026-12-24).
+     * At 100% it changes nothing. */
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+
     int argc = 0;
     wchar_t **argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (!argv) return 1;
@@ -646,7 +1390,9 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE prev, PWSTR cmdline, int show)
         static wchar_t args[8192];
         args[0] = 0;
         for (int i = 4; i < argc; i++) append_quoted(args, sizeof(args) / sizeof(args[0]), argv[i]);
+        start_help_on();
         program = run(argv[3], args, argv[2]);
+        if (start_hook && !CreateThread(NULL, 0, start_help_off, NULL, 0, NULL)) UnhookWindowsHookEx(start_hook);
     }
     LocalFree(argv);
     if (sock == INVALID_SOCKET) {

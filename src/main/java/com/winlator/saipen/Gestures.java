@@ -49,6 +49,8 @@ public final class Gestures {
      *  "reverse the wheel's zoom" option, which SAI applies to the pinch as
      *  well, since the pinch reaches SAI as wheel turns (the DLL's Z line). */
     public static final String PINCH_REVERSE_PREF = "saipen_pinch_reverse";
+    /** Two fingers move the canvas with SAI's hand, not in notches (TwoFingerGesture). */
+    public static final String TWO_FINGER_DRAG_PREF = "saipen_two_finger_drag";
 
     /** A pinch's zoom steps (+ in), turned round when the switch is on. */
     public static int pinchSteps(int steps, boolean reverse) {
@@ -78,6 +80,8 @@ public final class Gestures {
         SETTINGS("settings"),
         /** the pen pressure panel floating over SAI (PenPanel), shown or hidden */
         PEN_PANEL("pen_panel"),
+        /** the reference picture window floating over SAI (ReferencePanel), shown or hidden */
+        REFERENCE("reference"),
         /** a mouse wheel notch goes to SAI as it is (wheel inputs only) */
         SAI_WHEEL("sai_wheel"),
         /** the canvas moves up or down a notch, as two fingers drag it
@@ -173,22 +177,22 @@ public final class Gestures {
         if (in.kind == Kind.CONTROLLER) {
             return Collections.unmodifiableList(Arrays.asList(
                 Type.NONE, Type.LEFT_CLICK, Type.RIGHT_CLICK, Type.KEYBOARD, Type.PAD_KEYBOARD, Type.ON_SCREEN_KEYS,
-                Type.MENU, Type.BRING_BACK, Type.SETTINGS, Type.PEN_PANEL, Type.KEY));
+                Type.MENU, Type.BRING_BACK, Type.SETTINGS, Type.PEN_PANEL, Type.REFERENCE, Type.KEY));
         }
         if (in.kind == Kind.PEN_TOUCH) {
             return Collections.unmodifiableList(Arrays.asList(
                 Type.DRAW, Type.RIGHT_CLICK, Type.KEYBOARD, Type.PAD_KEYBOARD, Type.ON_SCREEN_KEYS, Type.MENU,
-                Type.BRING_BACK, Type.SETTINGS, Type.PEN_PANEL, Type.KEY));
+                Type.BRING_BACK, Type.SETTINGS, Type.PEN_PANEL, Type.REFERENCE, Type.KEY));
         }
         /* a hold is no click: the fingers are not on one point */
         if (in == Input.THREE_HOLD) {
             return Collections.unmodifiableList(Arrays.asList(
                 Type.NONE, Type.KEYBOARD, Type.PAD_KEYBOARD, Type.ON_SCREEN_KEYS, Type.MENU, Type.BRING_BACK,
-                Type.SETTINGS, Type.PEN_PANEL, Type.KEY));
+                Type.SETTINGS, Type.PEN_PANEL, Type.REFERENCE, Type.KEY));
         }
         return Collections.unmodifiableList(Arrays.asList(
             Type.NONE, Type.LEFT_CLICK, Type.RIGHT_CLICK, Type.KEYBOARD, Type.PAD_KEYBOARD, Type.ON_SCREEN_KEYS,
-            Type.MENU, Type.BRING_BACK, Type.SETTINGS, Type.PEN_PANEL, Type.KEY));
+            Type.MENU, Type.BRING_BACK, Type.SETTINGS, Type.PEN_PANEL, Type.REFERENCE, Type.KEY));
     }
 
     /** Whether a key may be held: only while a pen touch lasts. A finger

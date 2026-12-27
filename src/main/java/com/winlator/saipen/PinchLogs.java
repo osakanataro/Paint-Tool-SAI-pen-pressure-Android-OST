@@ -14,7 +14,6 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * Where PinchLog's lines go: logcat (SaiPen), the speed log, and FILE in the
@@ -27,20 +26,12 @@ public final class PinchLogs {
     /** The SAI screen's PinchLog now, for the frame and upload hooks (SpeedSession). */
     public static volatile PinchLog current;
 
-    private static final ExecutorService writer = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "sai-pinch-log");
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService writer = Guard.worker("sai-pinch-log");
 
     /* what SAI's process and the cores did during a gesture (PinchProbe),
      * on a thread of its own: reading /proc for every SAI thread takes a few ms */
     private static final java.util.concurrent.ScheduledExecutorService probeThread =
-        Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "sai-pinch-probe");
-            t.setDaemon(true);
-            return t;
-        });
+        Guard.timer("sai-pinch-probe");
     private static final PinchProbe probe = new PinchProbe(new File("/proc"),
         new File("/sys/devices/system/cpu/cpufreq"), SaiProcessWatch.commOf("sai2.exe"));
     private static PinchProbe.Snapshot before;
@@ -137,9 +128,8 @@ public final class PinchLogs {
             String first = head;
             String line = now + " " + text;
             writer.execute(() -> {
-                /* SAI Pen OST (review of the 0.7.1 merge): `file` is the file
-                 * itself; lines() takes the folder and looked for the file
-                 * inside the file, so every write began from nothing */
+                /* the file itself (lines() takes the folder: given the file, it
+                 * read nothing, and every gesture wrote over the ones before) */
                 List<String> lines = read(file);
                 if (first != null) lines = PinchLog.appended(lines, first, PinchLog.MAX_LINES);
                 lines = PinchLog.appended(lines, line, PinchLog.MAX_LINES);
@@ -147,7 +137,7 @@ public final class PinchLogs {
                     Files.write(file.toPath(), (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8));
                 }
                 catch (IOException e) {
-                    Log.w(TAG, "pinch log not saved: " + e);
+                    Guard.caught("pinch log not saved", e);
                 }
             });
         }), android.os.SystemClock.uptimeMillis());
@@ -174,7 +164,7 @@ public final class PinchLogs {
             + ", Android " + android.os.Build.VERSION.RELEASE + (oneUi != null ? ", One UI " + oneUi : "")
             + ", SAI's screen " + saiWidth + "x" + saiHeight + ", display " + Math.round(hz) + " Hz"
             + ", screen drawing " + FrontBuffer.state
-            + ", zoom pacing: quiet " + ZoomPacer.QUIET_MS + " ms, at most " + ZoomPacer.MAX_WAIT_MS + " ms"
+            + ", zoom pacing: when SAI has drawn, else quiet " + ZoomPacer.QUIET_MS + " ms, at most " + ZoomPacer.MAX_WAIT_MS + " ms"
             + contextWords(context);
     }
 

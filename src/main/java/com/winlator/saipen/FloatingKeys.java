@@ -181,12 +181,19 @@ public final class FloatingKeys {
     /* hides the keys while SAI closes, and brings them back if SAI does not
      * close after all (SaiSession's closing cover); null when there are none */
     private static Runnable hideClosing, showClosing;
+    /* no key held down any more, the buttons closed into the dot */
+    private static Runnable letGo;
     private static boolean hiddenForClosing;
 
     /** SAI is closing (its window went): the keys go at once, so none is
      *  left on the screen on the way out. */
     public static void hideForClosing() {
         if (hideClosing != null) hideClosing.run();
+    }
+
+    /** SAI is asked to close from the side menu: no key left down under its question. */
+    static void letGo() {
+        if (letGo != null) letGo.run();
     }
 
     /** SAI did not close after all: the keys back as they were. */
@@ -397,6 +404,10 @@ public final class FloatingKeys {
                     views.get(i).setBackground(rounded(Color.TRANSPARENT, 9 * dp));
                     continue;
                 }
+                if (buttons.get(i).reference) {
+                    views.get(i).setBackground(rounded(ReferencePanel.isShown() ? lit : Color.TRANSPARENT, 9 * dp));
+                    continue;
+                }
                 int c = !held.isDown(i) ? Color.TRANSPARENT : held.isLatched(i) ? lit : pressed;
                 views.get(i).setBackground(rounded(c, 9 * dp));
             }
@@ -478,12 +489,14 @@ public final class FloatingKeys {
                 g.held.releaseAll();
                 g.view.setVisibility(View.GONE);
             }
-            /* the processor meter goes and comes with them */
+            /* the processor meter and the Ref button go and come with them */
             CpuMeter.setHidden(true);
+            ReferencePanel.setOwnHidden(true);
         };
         final Runnable unhide = () -> {
             shown[0] = true;
             CpuMeter.setHidden(false);
+            ReferencePanel.setOwnHidden(false);
             if (hasKeys) {
                 panel.setVisibility(View.VISIBLE);
                 panel.post(keepInside);
@@ -510,6 +523,8 @@ public final class FloatingKeys {
             else unhide.run();
         };
         toggle = flip;
+        /* the Ref button hidden with the keys from the start */
+        ReferencePanel.setOwnHidden(!shown[0]);
         hiddenForClosing = false;
         hideClosing = () -> {
             if (!shown[0]) return;
@@ -523,10 +538,14 @@ public final class FloatingKeys {
         };
         /* Exit SAI's second tap, in the row or on its own: no key left down
          * under SAI's own Save dialog, the buttons out of its way */
-        final Runnable closeSai = () -> {
+        final Runnable letAllGo = () -> {
             held.releaseAll();
             for (Group g : built) g.held.releaseAll();
             if (isOpen[0]) closeButtons.run();
+        };
+        letGo = letAllGo;
+        final Runnable closeSai = () -> {
+            letAllGo.run();
             if (activity instanceof XServerDisplayActivity)
                 SaiPenRequests.closeSai(((XServerDisplayActivity) activity).getWinHandler());
         };
@@ -553,6 +572,11 @@ public final class FloatingKeys {
             if (buttons.get(i).keyboard) {
                 t.setOnClickListener(v -> {
                     PadKeyboard.toggle();
+                    paint.run();
+                });
+            } else if (buttons.get(i).reference) {
+                t.setOnClickListener(v -> {
+                    ReferencePanel.toggle();
                     paint.run();
                 });
             } else if (buttons.get(i).bringBack) {
@@ -600,9 +624,10 @@ public final class FloatingKeys {
             @Override public void onViewAttachedToWindow(View v) {}
             @Override public void onViewDetachedFromWindow(View v) {
                 held.releaseAll();
-                if (toggle == flip) toggle = null;
+                if (toggle == flip) { toggle = null; ReferencePanel.setOwnHidden(false); }
                 hideClosing = null;
                 showClosing = null;
+                if (letGo == letAllGo) letGo = null;
                 if (repaint == paintAll) repaint = null;
             }
         });
@@ -842,6 +867,7 @@ public final class FloatingKeys {
                 if (s.exitSai) c = exitTaps.asking(SystemClock.uptimeMillis()) ? lit : Color.TRANSPARENT;
                 else if (s.keyboard) c = PadKeyboard.isShown() ? lit : Color.TRANSPARENT;
                 else if (s.bringBack) c = Color.TRANSPARENT;
+                else if (s.reference) c = ReferencePanel.isShown() ? lit : Color.TRANSPARENT;
                 else c = !held.isDown(i) ? Color.TRANSPARENT : held.isLatched(i) ? lit : pressed;
                 views.get(i).setBackground(rounded(c, 9 * dp));
             }
@@ -854,6 +880,11 @@ public final class FloatingKeys {
             final TextView t = views.get(i);
             if (s.keyboard) {
                 t.setOnClickListener(v -> PadKeyboard.toggle());
+            } else if (s.reference) {
+                t.setOnClickListener(v -> {
+                    ReferencePanel.toggle();
+                    g.paint.run();
+                });
             } else if (s.bringBack) {
                 t.setOnClickListener(v -> {
                     if (activity instanceof XServerDisplayActivity)
@@ -1120,7 +1151,8 @@ public final class FloatingKeys {
     static String keysText(Context c, Shortcut s) {
         return s.exitSai ? c.getString(R.string.saipen_keys_exit)
             : s.keyboard ? c.getString(R.string.saipen_keys_keyboard)
-            : s.bringBack ? c.getString(R.string.saipen_keys_bring_back) : s.label();
+            : s.bringBack ? c.getString(R.string.saipen_keys_bring_back)
+            : s.reference ? c.getString(R.string.saipen_keys_reference) : s.label();
     }
 
     /** A button's name: the artist's for its keys (KeyNames), else SAI's

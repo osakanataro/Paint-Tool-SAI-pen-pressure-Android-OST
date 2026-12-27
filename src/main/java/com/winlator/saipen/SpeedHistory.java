@@ -53,7 +53,7 @@ public final class SpeedHistory {
             if (s.isEmpty()) continue;
             sessions.add(s);
             int h = sharpnessOf(log);
-            if (h <= 0) continue;
+            if (h <= 0 || CoresCompare.slowedByOldSwitch(log)) continue;
             CoresCompare.Result r = by.computeIfAbsent(h, k -> new CoresCompare.Result());
             r.sessions++;
             r.toScreen.addAll(s);
