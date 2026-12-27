@@ -37,6 +37,14 @@ public class FreezeFixTest {
         assertEquals("0.4.5", FreezeFix.name("0.4.5", BUILT_IN));
     }
 
+    /* SAI Pen OST: where Wine runs SAI's code as it is, the report does not say "SAI has not run" */
+    @Test public void theReportSaysWhereNoBox64Runs() {
+        assertEquals("not needed (no Box64 on this processor)", FreezeFix.forReport(null, false));
+        assertEquals(FreezeFix.words(null), FreezeFix.forReport(null, true));
+        String ours = FreezeFix.name(BUILT_IN, BUILT_IN);
+        assertEquals(FreezeFix.words(ours), FreezeFix.forReport(ours, true));
+    }
+
     /* ---- unpacking ---- */
 
     private File root() {

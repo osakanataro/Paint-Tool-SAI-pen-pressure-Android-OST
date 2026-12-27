@@ -82,6 +82,16 @@ public final class FreezeFix {
         return name == null ? "" : "; freeze fix: " + words(name);
     }
 
+    /**
+     * SAI Pen OST: for the report on any processor. On x86_64 Wine runs SAI's
+     * code as it is, Box64 is never unpacked and started() never called; the
+     * report said "not known yet (SAI has not run)" there for good, which reads
+     * as if SAI never started (review of the 0.7.5 merge).
+     */
+    static String forReport(String unpacked, boolean box64Runs) {
+        return box64Runs ? words(unpacked) : "not needed (no Box64 on this processor)";
+    }
+
     /** For the report, as SAI's last start left it (PREF). */
     static String words(String unpacked) {
         if (unpacked == null || unpacked.isEmpty()) return "not known yet (SAI has not run)";

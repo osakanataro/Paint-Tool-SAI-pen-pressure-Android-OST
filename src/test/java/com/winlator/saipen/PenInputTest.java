@@ -767,6 +767,20 @@ public class PenInputTest {
         assertEquals(0, rec.only("release").size());
     }
 
+    /** SAI Pen OST: the pen left its range while the click waited, then an error dropped the click. */
+    @Test
+    public void lettingGoDuringTheWaitStillSaysThePenLeft() {
+        Later later = waiting(40);
+        hoverAt(200, 100, 9);
+        pen.onTouch(PenInput.ACTION_DOWN, ev(false, pt(200, 100, 0.5f, 10)));
+        pen.onTouch(PenInput.ACTION_UP, ev(false, pt(200, 100, 0.4f, 20)));
+        pen.onHover(PenInput.ACTION_HOVER_EXIT, ev(false, pt(200, 100, 0f, 30)));
+        assertEquals("not said yet: the click waits", Boolean.TRUE, rec.inRange);
+        pen.letGo();
+        assertEquals(Boolean.FALSE, rec.inRange);
+        assertEquals(0, rec.only("press").size());
+    }
+
     // --- which way the pen leans (PenDirection) ---
 
     /** A pen pointer that leans: points[i] = {x, y, pressure, timeUs, orientation, tilt} in degrees. */

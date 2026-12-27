@@ -375,6 +375,10 @@ public final class PenInput {
         if (starting) {
             scheduler.cancel(startNow);
             starting = false;
+            /* SAI Pen OST (review of the 0.7.5 merge): the click is dropped, but
+             * what the hover events said while it waited is still owed, or the
+             * sender goes on saying "a pen is here" after the pen left */
+            if (startLifted) sayStartRange();
             startLifted = false;
             waitN = 0;
         }
@@ -546,15 +550,19 @@ public final class PenInput {
         if (startLifted) {
             startLifted = false;
             lift(startLiftUs);
-            /* SAI Pen OST: what onHover() would have said meanwhile */
-            if (startRange == RANGE_LEFT) {
-                hoverSide = false;
-                hoverSecond = false;
-                sink.setInRange(false);
-            }
-            else if (startRange == RANGE_IN) sink.setInRange(true);
-            startRange = RANGE_UNSAID;
+            sayStartRange();
         }
+    }
+
+    /** SAI Pen OST: what onHover() would have said while the click waited. */
+    private void sayStartRange() {
+        if (startRange == RANGE_LEFT) {
+            hoverSide = false;
+            hoverSecond = false;
+            sink.setInRange(false);
+        }
+        else if (startRange == RANGE_IN) sink.setInRange(true);
+        startRange = RANGE_UNSAID;
     }
 
     /** moveCursor: only for the event's newest sample (see the class note) */

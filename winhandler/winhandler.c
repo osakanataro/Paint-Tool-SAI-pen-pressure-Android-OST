@@ -1341,7 +1341,13 @@ static DWORD WINAPI maximize_sai(LPVOID unused)
         default:
             break;
         }
-        look_at_sai(m.w, m.pid);   /* the window log; a question behind SAI's window: in front */
+        /* SAI Pen OST (review of the 0.7.5 merge): the original looks at
+         * whatever find_sai_main finds, the licence notice too. The window
+         * above leaves the notice out (it must not be maximized), so while
+         * only the notice is there, the look still gets it. */
+        struct sai_main seen = m;
+        if (!seen.w) EnumWindows(find_sai_main, (LPARAM)&seen);
+        look_at_sai(seen.w, seen.pid);   /* the window log; a question behind SAI's window: in front */
         Sleep((DWORD)wh_lost_next_ms(&lost, wh_maximize_next_ms(&state, (int64_t)GetTickCount64())));
     }
     return 0;

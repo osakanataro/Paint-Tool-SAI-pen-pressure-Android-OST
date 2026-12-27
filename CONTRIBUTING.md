@@ -64,8 +64,8 @@ If you share it, see [Licences](README.md#licences). Building needs macOS, JDK 1
 For x86_64 Android (Googlebook OS, Android-x86), or one APK for both processors:
 
 ```sh
-SAIPEN_ABI=x86_64 ./build.sh      # dist/SAI-Pen-<version>-x86_64.apk
-SAIPEN_ABI=universal ./build.sh   # dist/SAI-Pen-<version>-universal.apk
+SAIPEN_ABI=x86_64 ./build.sh      # dist/SAI-Pen-OST-<version>-x86_64.apk
+SAIPEN_ABI=universal ./build.sh   # dist/SAI-Pen-OST-<version>.apk
 ```
 
 That part builds on an x86_64 Linux host only, and also needs `patchelf` and `curl`; the

@@ -769,7 +769,7 @@ public class SaiLauncherActivity extends AppCompatActivity {
         r.item("Processors SAI sees", (seen == SaiProcessors.ALL ? "all" : String.valueOf(seen))
             + (stored == SaiProcessors.AUTO ? " (recommended)" : " (chosen)"));
         /* by itself, no switch: as SAI's last start left it */
-        r.item("Freeze fix", FreezeFix.words(prefs.getString(FreezeFix.PREF, null)));
+        r.item("Freeze fix", FreezeFix.forReport(prefs.getString(FreezeFix.PREF, null), !Arch.X86_64));
         PenPressure.Feel feel = PenPressure.read(prefs);
         int preset = PenPressure.presetIndex(feel);
         r.item("Pen pressure", (preset < 0 ? "custom" : "preset " + preset) + ", shape " + feel.gamma
